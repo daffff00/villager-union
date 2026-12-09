@@ -54,6 +54,7 @@ public final class FairTradeConfig {
 	public Witness witness = new Witness();
 	public Outcast outcast = new Outcast();
 	public Gifts gifts = new Gifts();
+	public Greetings greetings = new Greetings();
 	public Contract contract = new Contract();
 	public Shops shops = new Shops();
 	public Laws laws = new Laws();
@@ -710,6 +711,19 @@ public final class FairTradeConfig {
 		public int parcelTrades = 1;
 	}
 
+	/** Villagers meet a player who comes near with a gesture, by what the village thinks of them: no words. */
+	public static final class Greetings {
+		public boolean enabled = true;
+		/** How near, in blocks, a player comes before a villager that sees them greets them. */
+		public double radius = 6.0;
+		/** Real minutes before the same villager greets the same player again (20 is a game day). */
+		public int cooldownMinutes = 20;
+		/** The step from which villagers bow. */
+		public TrustMath.Step bowFrom = TrustMath.Step.ONE_OF_US;
+		/** The step from which villagers nod (a villager that is the player's friend nods anyway). */
+		public TrustMath.Step nodFrom = TrustMath.Step.REGULAR;
+	}
+
 	/** Sounds and particles. */
 	public static final class Effects {
 		/** Tired villagers sigh and yawn now and then. */
@@ -945,6 +959,15 @@ public final class FairTradeConfig {
 		this.gifts.deedsPerParcel = Math.clamp(this.gifts.deedsPerParcel, 0.1, 100.0);
 		this.gifts.parcelsPerDay = Math.clamp(this.gifts.parcelsPerDay, 1, 64);
 		this.gifts.parcelTrades = Math.clamp(this.gifts.parcelTrades, 1, 64);
+
+		if (this.greetings == null) {
+			this.greetings = new Greetings();
+		}
+
+		this.greetings.radius = Math.clamp(this.greetings.radius, 1.0, 32.0);
+		this.greetings.cooldownMinutes = Math.clamp(this.greetings.cooldownMinutes, 1, 1440);
+		this.greetings.bowFrom = this.greetings.bowFrom == null ? TrustMath.Step.ONE_OF_US : this.greetings.bowFrom;
+		this.greetings.nodFrom = this.greetings.nodFrom == null ? TrustMath.Step.REGULAR : this.greetings.nodFrom;
 
 		if (this.contract == null) {
 			this.contract = new Contract();

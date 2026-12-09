@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.5.1 (in progress)
+
+### New
+- **Greetings.** A villager that sees you come near meets you without words, by what its village thinks of you: one
+  of its own gets a bow, a regular or this villager's friend a nod, an outcast a head shake and a turned back.
+  Strangers and acquaintances are met as before. The sparkles are yours alone, once a game day per villager. Settings
+  under `greetings`: on or off, distance, how often, and from which step villagers bow and nod.
+
 ## 0.5.0: village trust, an elder, and a bell you have to earn
 
 For Minecraft **26.2**, **26.3** and **1.21.1**, on Fabric and NeoForge. Worlds from 0.4.x and 0.3 load as they are:

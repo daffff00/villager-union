@@ -16,6 +16,7 @@ import com.vvvlg.fairtrade.leisure.Leisure;
 import com.vvvlg.fairtrade.order.Orders;
 import com.vvvlg.fairtrade.trader.TradeController;
 import com.vvvlg.fairtrade.trust.Elders;
+import com.vvvlg.fairtrade.trust.Greetings;
 import com.vvvlg.fairtrade.trust.VillageTrust;
 import com.vvvlg.fairtrade.union.Union;
 
@@ -77,6 +78,7 @@ public abstract class VillagerMixin {
 		VillageDays.tick((Villager) (Object) this, level);
 		VillageTrust.tick((Villager) (Object) this, level);
 		Elders.tick((Villager) (Object) this, level);
+		Greetings.tick((Villager) (Object) this, level);
 		BellLocks.tick((Villager) (Object) this, level);
 		ModProfiler.stop(ModProfiler.Section.UNION, started);
 	}

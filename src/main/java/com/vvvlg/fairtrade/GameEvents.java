@@ -28,6 +28,7 @@ import com.vvvlg.fairtrade.trader.Competition;
 import com.vvvlg.fairtrade.trust.ElderSlate;
 import com.vvvlg.fairtrade.trust.ElderCall;
 import com.vvvlg.fairtrade.trust.Elders;
+import com.vvvlg.fairtrade.trust.Greetings;
 import com.vvvlg.fairtrade.trust.VillageTrust;
 import com.vvvlg.fairtrade.union.Petitions;
 import com.vvvlg.fairtrade.union.ThanksGift;
@@ -195,6 +196,7 @@ public final class GameEvents {
 		VillageTrust.clear();
 		Elders.clear();
 		ElderCall.clear();
+		Greetings.clear();
 		BellLocks.clear();
 		Speech.clear();
 		Competition.clear();
