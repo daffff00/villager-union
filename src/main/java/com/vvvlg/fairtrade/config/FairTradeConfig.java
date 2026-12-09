@@ -56,6 +56,7 @@ public final class FairTradeConfig {
 	public Gifts gifts = new Gifts();
 	public Greetings greetings = new Greetings();
 	public Repair repair = new Repair();
+	public Perks perks = new Perks();
 	public Contract contract = new Contract();
 	public Shops shops = new Shops();
 	public Laws laws = new Laws();
@@ -731,6 +732,29 @@ public final class FairTradeConfig {
 		public int confirmSeconds = 10;
 	}
 
+	/** What a step with the village gives a player, on top of the bond with each villager. */
+	public static final class Perks {
+		public boolean enabled = true;
+		/** The step from which special orders cost less. */
+		public TrustMath.Step orderDiscountFrom = TrustMath.Step.REGULAR;
+		/** How much less a special order costs from that step (0.1 is a tenth). */
+		public double orderDiscount = 0.1;
+		/** The step from which special orders are made faster. */
+		public TrustMath.Step orderFasterFrom = TrustMath.Step.ONE_OF_US;
+		/** How much less time a special order takes from that step (0.25 is a quarter). */
+		public double orderFaster = 0.25;
+		/** The step from which the village's iron golem goes for a monster that attacks the player. */
+		public TrustMath.Step golemFrom = TrustMath.Step.ONE_OF_US;
+		/** How far, in blocks, a golem comes from to defend the player. */
+		public double golemRadius = 32.0;
+		/** The step from which a trade tells the player where in the village the same is sold cheaper. */
+		public TrustMath.Step tipFrom = TrustMath.Step.KEEPER;
+		/** How far, in blocks, from the trader other traders are looked at for the tip. */
+		public double tipRadius = 48.0;
+		/** Minutes before the same villager gives the same player a tip again. */
+		public int tipCooldownMinutes = 1;
+	}
+
 	/** Villagers meet a player who comes near with a gesture, by what the village thinks of them: no words. */
 	public static final class Greetings {
 		public boolean enabled = true;
@@ -1000,6 +1024,20 @@ public final class FairTradeConfig {
 		this.repair.priceDiamond = Math.clamp(this.repair.priceDiamond, 1, 64);
 		this.repair.minStep = this.repair.minStep == null ? TrustMath.Step.STRANGER : this.repair.minStep;
 		this.repair.confirmSeconds = Math.clamp(this.repair.confirmSeconds, 2, 60);
+		if (this.perks == null) {
+			this.perks = new Perks();
+		}
+
+		Perks perk = this.perks;
+		perk.orderDiscountFrom = perk.orderDiscountFrom == null ? TrustMath.Step.REGULAR : perk.orderDiscountFrom;
+		perk.orderDiscount = clamp(perk.orderDiscount, 0.0, 0.9);
+		perk.orderFasterFrom = perk.orderFasterFrom == null ? TrustMath.Step.ONE_OF_US : perk.orderFasterFrom;
+		perk.orderFaster = clamp(perk.orderFaster, 0.0, 0.9);
+		perk.golemFrom = perk.golemFrom == null ? TrustMath.Step.ONE_OF_US : perk.golemFrom;
+		perk.golemRadius = clamp(perk.golemRadius, 4.0, 64.0);
+		perk.tipFrom = perk.tipFrom == null ? TrustMath.Step.KEEPER : perk.tipFrom;
+		perk.tipRadius = clamp(perk.tipRadius, 8.0, 128.0);
+		perk.tipCooldownMinutes = Math.clamp(perk.tipCooldownMinutes, 0, 60);
 
 		if (this.contract == null) {
 			this.contract = new Contract();

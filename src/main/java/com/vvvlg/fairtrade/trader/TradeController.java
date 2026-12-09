@@ -32,6 +32,7 @@ import com.vvvlg.fairtrade.speech.SpeechLines;
 import com.vvvlg.fairtrade.text.ServerText;
 import com.vvvlg.fairtrade.tips.Tips;
 import com.vvvlg.fairtrade.trust.Outcasts;
+import com.vvvlg.fairtrade.trust.Perks;
 import com.vvvlg.fairtrade.union.Union;
 import com.vvvlg.fairtrade.union.UnionTablet;
 
@@ -122,6 +123,8 @@ public final class TradeController {
 		merchant.fairtrade$setSession(session);
 		// What a special order would cost at this trade's prices: the trading screen's button.
 		Orders.quote(villager, level, player, assessment.atShop() ? assessment.shopTier() : 0, session.multiplier(), floor(villager, level, session, config));
+		// A player high in the village's trust hears where the same is sold cheaper.
+		Perks.onTradeStart(villager, level, player);
 		return false;
 	}
 

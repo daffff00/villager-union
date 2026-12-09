@@ -30,6 +30,7 @@ import com.vvvlg.fairtrade.trust.ElderCall;
 import com.vvvlg.fairtrade.trust.Elders;
 import com.vvvlg.fairtrade.repair.Repairs;
 import com.vvvlg.fairtrade.trust.Greetings;
+import com.vvvlg.fairtrade.trust.Perks;
 import com.vvvlg.fairtrade.trust.VillageTrust;
 import com.vvvlg.fairtrade.union.Petitions;
 import com.vvvlg.fairtrade.union.ThanksGift;
@@ -184,6 +185,7 @@ public final class GameEvents {
 		ShopHighlights.tick(server);
 		BlueprintBuilder.tick(server);
 		SharedGhosts.tick(server);
+		Perks.tick(server);
 		if (server.getTickCount() % 6000 == 0) {
 			// Every five minutes: unions and trust left where a bell is gone for good.
 			Union.forgetLostBells(server);
@@ -207,6 +209,7 @@ public final class GameEvents {
 		Elders.clear();
 		ElderCall.clear();
 		Greetings.clear();
+		Perks.clear();
 		Repairs.clear();
 		BellLocks.clear();
 		Speech.clear();

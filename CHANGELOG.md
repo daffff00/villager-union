@@ -15,6 +15,10 @@
   with its enchantments and name; sneak with it to call the repair off and get everything back. Netherite is refused.
   A master that dies drops the item and the emeralds. Which items each trade repairs is in the item tags
   `fairtrade:repair/<profession>`; settings under `repair`.
+- **What a step gives.** Each player's own step with the village now opens more: a Regular pays 10% less for special
+  orders; One of us gets them a quarter faster, and the village's iron golem comes from up to 32 blocks for a monster
+  that attacks them in the village; the Keeper, when a trade opens, hears in chat where in the village the same is
+  sold cheaper (who, where, both prices). Steps and amounts under `perks`.
 
 ## 0.5.0: village trust, an elder, and a bell you have to earn
 

@@ -27,6 +27,7 @@ import com.vvvlg.fairtrade.platform.Platform;
 import com.vvvlg.fairtrade.speech.Speech;
 import com.vvvlg.fairtrade.speech.SpeechLines;
 import com.vvvlg.fairtrade.text.ServerText;
+import com.vvvlg.fairtrade.trust.Perks;
 import com.vvvlg.fairtrade.trader.VanillaDiscounts;
 import com.vvvlg.fairtrade.version.VersionBridge;
 
@@ -214,8 +215,8 @@ public final class Orders {
 		Component reason = tier < 3 ? ServerText.tr("fairtrade.order.needs_store")
 			: missing != null ? ServerText.tr("fairtrade.order.needs_station", Crafting.need(missing)) : null;
 		VanillaDiscounts discounts = VanillaDiscounts.of(villager, player);
-		OrderMath.Quote price = OrderMath.quote(config.price, discounts.reputation(), discounts.cured(), discounts.heroAmplifier(), multiplier, floor);
-		int duration = (int) Math.round(Math.max(0.01, config.workDays) * WORK_DAY);
+		OrderMath.Quote price = OrderMath.quote(config.price, discounts.reputation(), discounts.cured(), discounts.heroAmplifier(), multiplier * Perks.orderPrice(villager, level, player), floor);
+		int duration = (int) Math.round(Math.max(0.01, config.workDays) * WORK_DAY * Perks.orderTime(villager, level, player));
 		QUOTE.set(villager, new Quote(player.getUUID(), price, duration, reason, level.getGameTime() + QUOTE_TICKS));
 		if (reason == null && !Platform.INSTANCE.canSend(player, OrderQuotePayload.TYPE)) {
 			int id = 1 + villager.getRandom().nextInt(Integer.MAX_VALUE - 1);
