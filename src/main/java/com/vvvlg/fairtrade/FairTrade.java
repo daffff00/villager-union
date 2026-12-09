@@ -10,6 +10,7 @@ import com.vvvlg.fairtrade.config.ConfigManager;
 import com.vvvlg.fairtrade.contract.Contracts;
 import com.vvvlg.fairtrade.crafting.Crafting;
 import com.vvvlg.fairtrade.order.Orders;
+import com.vvvlg.fairtrade.repair.Repairs;
 import com.vvvlg.fairtrade.jobsite.JobSites;
 import com.vvvlg.fairtrade.laws.BellLink;
 import com.vvvlg.fairtrade.laws.Laws;
@@ -62,6 +63,7 @@ public final class FairTrade {
 		Lunch.init();
 		Crafting.init();
 		Orders.init();
+		Repairs.init();
 		TradeController.init();
 		Markets.init();
 		Demand.init();

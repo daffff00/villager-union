@@ -1,0 +1,29 @@
+{
+	"values": [
+		"minecraft:wooden_pickaxe",
+		"minecraft:wooden_axe",
+		"minecraft:wooden_shovel",
+		"minecraft:wooden_hoe",
+		"minecraft:stone_pickaxe",
+		"minecraft:stone_axe",
+		"minecraft:stone_shovel",
+		"minecraft:stone_hoe",
+		"minecraft:iron_pickaxe",
+		"minecraft:iron_axe",
+		"minecraft:iron_shovel",
+		"minecraft:iron_hoe",
+		"minecraft:golden_pickaxe",
+		"minecraft:golden_axe",
+		"minecraft:golden_shovel",
+		"minecraft:golden_hoe",
+		"minecraft:diamond_pickaxe",
+		"minecraft:diamond_axe",
+		"minecraft:diamond_shovel",
+		"minecraft:diamond_hoe",
+		{"id": "minecraft:copper_pickaxe", "required": false},
+		{"id": "minecraft:copper_axe", "required": false},
+		{"id": "minecraft:copper_shovel", "required": false},
+		{"id": "minecraft:copper_hoe", "required": false},
+		"minecraft:shears"
+	]
+}

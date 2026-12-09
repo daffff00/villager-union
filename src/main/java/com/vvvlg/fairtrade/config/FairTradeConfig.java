@@ -55,6 +55,7 @@ public final class FairTradeConfig {
 	public Outcast outcast = new Outcast();
 	public Gifts gifts = new Gifts();
 	public Greetings greetings = new Greetings();
+	public Repair repair = new Repair();
 	public Contract contract = new Contract();
 	public Shops shops = new Shops();
 	public Laws laws = new Laws();
@@ -711,6 +712,25 @@ public final class FairTradeConfig {
 		public int parcelTrades = 1;
 	}
 
+	/** Repair at masters: an armorer, a toolsmith or a weaponsmith takes a worn item of its trade and gives it back mended. */
+	public static final class Repair {
+		public boolean enabled = true;
+		/** The level a master must have to repair (4 is an expert). */
+		public int minLevel = 4;
+		/** Working hours a worn-out item takes; less worn, less time. */
+		public int maxHours = 6;
+		/** Emeralds for a worn-out item of wood, leather, stone, gold or copper; less worn, less. */
+		public int priceCheap = 3;
+		/** Emeralds for a worn-out item of iron or chainmail. */
+		public int priceIron = 6;
+		/** Emeralds for a worn-out diamond item. */
+		public int priceDiamond = 12;
+		/** The step with the village from which its masters repair for a player. */
+		public TrustMath.Step minStep = TrustMath.Step.STRANGER;
+		/** Seconds to use the master again to hand the item over after it named the price. */
+		public int confirmSeconds = 10;
+	}
+
 	/** Villagers meet a player who comes near with a gesture, by what the village thinks of them: no words. */
 	public static final class Greetings {
 		public boolean enabled = true;
@@ -968,6 +988,18 @@ public final class FairTradeConfig {
 		this.greetings.cooldownMinutes = Math.clamp(this.greetings.cooldownMinutes, 1, 1440);
 		this.greetings.bowFrom = this.greetings.bowFrom == null ? TrustMath.Step.ONE_OF_US : this.greetings.bowFrom;
 		this.greetings.nodFrom = this.greetings.nodFrom == null ? TrustMath.Step.REGULAR : this.greetings.nodFrom;
+
+		if (this.repair == null) {
+			this.repair = new Repair();
+		}
+
+		this.repair.minLevel = Math.clamp(this.repair.minLevel, 1, 5);
+		this.repair.maxHours = Math.clamp(this.repair.maxHours, 1, 48);
+		this.repair.priceCheap = Math.clamp(this.repair.priceCheap, 1, 64);
+		this.repair.priceIron = Math.clamp(this.repair.priceIron, 1, 64);
+		this.repair.priceDiamond = Math.clamp(this.repair.priceDiamond, 1, 64);
+		this.repair.minStep = this.repair.minStep == null ? TrustMath.Step.STRANGER : this.repair.minStep;
+		this.repair.confirmSeconds = Math.clamp(this.repair.confirmSeconds, 2, 60);
 
 		if (this.contract == null) {
 			this.contract = new Contract();

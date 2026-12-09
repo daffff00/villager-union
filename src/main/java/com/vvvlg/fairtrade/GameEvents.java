@@ -28,6 +28,7 @@ import com.vvvlg.fairtrade.trader.Competition;
 import com.vvvlg.fairtrade.trust.ElderSlate;
 import com.vvvlg.fairtrade.trust.ElderCall;
 import com.vvvlg.fairtrade.trust.Elders;
+import com.vvvlg.fairtrade.repair.Repairs;
 import com.vvvlg.fairtrade.trust.Greetings;
 import com.vvvlg.fairtrade.trust.VillageTrust;
 import com.vvvlg.fairtrade.union.Petitions;
@@ -93,6 +94,10 @@ public final class GameEvents {
 	public static InteractionResult useEntity(Player player, Level level, InteractionHand hand, Entity entity, @Nullable EntityHitResult hit) {
 		InteractionResult result = Orders.onUseEntity(player, level, hand, entity, hit);
 		if (result == InteractionResult.PASS) {
+			result = Repairs.onUseEntity(player, level, hand, entity, hit);
+		}
+
+		if (result == InteractionResult.PASS) {
 			result = LedgerActions.onUseEntity(player, level, hand, entity, hit);
 		}
 
@@ -127,6 +132,10 @@ public final class GameEvents {
 		}
 
 		if (result == InteractionResult.PASS) {
+			result = Repairs.onUseItem(player, level, hand);
+		}
+
+		if (result == InteractionResult.PASS) {
 			result = ThanksGift.onUseItem(player, level, hand);
 		}
 
@@ -152,6 +161,7 @@ public final class GameEvents {
 		Elders.gone(entity);
 		Union.gone(entity);
 		Orders.gone(entity);
+		Repairs.gone(entity);
 		JobSites.release(entity);
 	}
 
@@ -197,6 +207,7 @@ public final class GameEvents {
 		Elders.clear();
 		ElderCall.clear();
 		Greetings.clear();
+		Repairs.clear();
 		BellLocks.clear();
 		Speech.clear();
 		Competition.clear();

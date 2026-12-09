@@ -106,7 +106,7 @@ public final class Orders {
 	/** Not saved: the master handing an order over. Nothing is paid or given before the end of it. */
 	private static final Attachment<Ceremony> CEREMONY = Platform.INSTANCE.attachment(FairTrade.id("order_ceremony"), null);
 	/** The ticket's models, with the mod's content on (every client has them then). */
-	private static final Identifier MODEL = FairTrade.id("order_ticket");
+	public static final Identifier MODEL = FairTrade.id("order_ticket");
 	private static final Identifier DONE_MODEL = FairTrade.id("order_ticket_done");
 	/** Marks the copy of the order a master holds up before handing it over: only to look at. */
 	private static final String SHOWN = "fairtrade_order_shown";
@@ -1063,7 +1063,7 @@ public final class Orders {
 		}
 	}
 
-	private static int emeralds(Inventory inventory) {
+	public static int emeralds(Inventory inventory) {
 		int count = 0;
 		for (int slot = 0; slot < inventory.getContainerSize(); slot++) {
 			ItemStack stack = inventory.getItem(slot);
@@ -1075,7 +1075,7 @@ public final class Orders {
 		return count;
 	}
 
-	private static void takeEmeralds(Inventory inventory, int count) {
+	public static void takeEmeralds(Inventory inventory, int count) {
 		for (int slot = 0; slot < inventory.getContainerSize() && count > 0; slot++) {
 			ItemStack stack = inventory.getItem(slot);
 			if (stack.is(Items.EMERALD)) {
@@ -1088,7 +1088,7 @@ public final class Orders {
 		inventory.setChanged();
 	}
 
-	private static void give(ServerPlayer player, ServerLevel level, ItemStack stack) {
+	public static void give(ServerPlayer player, ServerLevel level, ItemStack stack) {
 		if (!player.getInventory().add(stack) && !stack.isEmpty()) {
 			player.spawnAtLocation(level, stack);
 		}

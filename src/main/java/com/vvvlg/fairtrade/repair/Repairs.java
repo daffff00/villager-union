@@ -1,0 +1,382 @@
+package com.vvvlg.fairtrade.repair;
+
+import com.vvvlg.fairtrade.FairTrade;
+import com.vvvlg.fairtrade.affinity.Affinity;
+import com.vvvlg.fairtrade.config.ConfigManager;
+import com.vvvlg.fairtrade.config.FairTradeConfig;
+import com.vvvlg.fairtrade.content.FairTradeContent;
+import com.vvvlg.fairtrade.core.RepairMath;
+import com.vvvlg.fairtrade.core.TraderFacts;
+import com.vvvlg.fairtrade.crafting.Crafting;
+import com.vvvlg.fairtrade.laws.Laws;
+import com.vvvlg.fairtrade.order.Orders;
+import com.vvvlg.fairtrade.platform.Attachment;
+import com.vvvlg.fairtrade.platform.Platform;
+import com.vvvlg.fairtrade.text.ServerText;
+import com.vvvlg.fairtrade.trader.TraderInspector;
+import com.vvvlg.fairtrade.trust.Outcasts;
+import com.vvvlg.fairtrade.trust.VillageTrust;
+import com.vvvlg.fairtrade.version.VersionBridge;
+
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.UUID;
+
+import net.minecraft.ChatFormatting;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.tags.TagKey;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.npc.villager.Villager;
+import net.minecraft.world.entity.npc.villager.VillagerProfession;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.item.component.CustomData;
+import net.minecraft.world.item.component.ItemLore;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.phys.EntityHitResult;
+
+import org.jspecify.annotations.Nullable;
+
+/**
+ * Repair at masters: an armorer, a toolsmith or a weaponsmith from {@code repair.min_level} takes a worn item of its
+ * trade (the item tags {@code fairtrade:repair/<profession>}), with the emeralds, and gives a ticket. It works on it
+ * while it works at its shop, at most {@code repair.max_hours} working hours; the ticket brings the item back, its
+ * wear gone, its enchantments and name kept. Netherite is refused. One item at a time per master, none while it has a
+ * special order.
+ *
+ * <p>Sneak and use the master with the item: it names the price and the time; again within
+ * {@code repair.confirm_seconds} to hand it over. Use the master with the ticket to collect; sneak to call it off before
+ * it is ready, which gives the item and the emeralds back. Everything is said in lines over the hotbar, so a player
+ * without the mod can do it too.
+ */
+public final class Repairs {
+	public static final Attachment<RepairState> STATE = Platform.INSTANCE.attachment(FairTrade.id("repair"), RepairState.CODEC);
+	private static final String MARK = "fairtrade_repair";
+	/** The price a master named to a player, waiting for the second click. Not saved. */
+	private static final Map<UUID, Quote> QUOTES = new HashMap<>();
+
+	private Repairs() {
+	}
+
+	private record Quote(UUID villager, ItemStack item, int price, int ticks, long until) {
+	}
+
+	/** What a repair ticket says: its number, the master, what it holds. */
+	public record Ticket(int id, UUID villager, String master, String item) {
+	}
+
+	private static FairTradeConfig.Repair config() {
+		return ConfigManager.get().repair;
+	}
+
+	public static boolean enabled() {
+		return ConfigManager.get().enabled && config().enabled;
+	}
+
+	/** Loads the class, so its saved data is known while the game starts (NeoForge takes none later). */
+	public static void init() {
+	}
+
+	public static void clear() {
+		QUOTES.clear();
+	}
+
+	/** The items this villager's trade repairs, or null if it repairs nothing. */
+	public static @Nullable TagKey<Item> trade(Villager villager) {
+		var profession = villager.getVillagerData().profession();
+		String name = profession.is(VillagerProfession.ARMORER) ? "armorer" : profession.is(VillagerProfession.TOOLSMITH) ? "toolsmith"
+			: profession.is(VillagerProfession.WEAPONSMITH) ? "weaponsmith" : null;
+		return name != null ? TagKey.create(Registries.ITEM, FairTrade.id("repair/" + name)) : null;
+	}
+
+	// ---- Handing an item over ----------------------------------------------------------------------------------------
+
+	public static InteractionResult onUseEntity(Player player, Level level, InteractionHand hand, Entity entity, @Nullable EntityHitResult hit) {
+		if (!enabled() || hand != InteractionHand.MAIN_HAND || player.isSpectator() || !(entity instanceof Villager villager) || villager.isBaby()
+			|| !villager.isAlive()) {
+			return InteractionResult.PASS;
+		}
+
+		ItemStack held = player.getItemInHand(hand);
+		Ticket ticket = ticket(held);
+		if (ticket != null) {
+			if (player instanceof ServerPlayer serverPlayer && level instanceof ServerLevel serverLevel) {
+				collect(serverPlayer, serverLevel, villager, ticket, held);
+			}
+
+			return InteractionResult.SUCCESS;
+		}
+
+		TagKey<Item> trade = trade(villager);
+		if (trade == null || !player.isShiftKeyDown() || !held.isDamageableItem()) {
+			return InteractionResult.PASS;
+		}
+
+		if (player instanceof ServerPlayer serverPlayer && level instanceof ServerLevel serverLevel) {
+			offer(serverPlayer, serverLevel, villager, held, trade);
+		}
+
+		return InteractionResult.SUCCESS;
+	}
+
+	private static void offer(ServerPlayer player, ServerLevel level, Villager villager, ItemStack held, TagKey<Item> trade) {
+		FairTradeConfig.Repair config = config();
+		Component name = villager.getDisplayName();
+		RepairMath.Material material = RepairMath.material(BuiltInRegistries.ITEM.getKey(held.getItem()).getPath());
+		if (material == RepairMath.Material.NETHERITE) {
+			refuse(player, villager, ServerText.tr("fairtrade.repair.netherite", name));
+			return;
+		}
+
+		if (!held.is(trade)) {
+			refuse(player, villager, ServerText.tr("fairtrade.repair.not_mine", name));
+			return;
+		}
+
+		if (!held.isDamaged()) {
+			refuse(player, villager, ServerText.tr("fairtrade.repair.not_worn", name));
+			return;
+		}
+
+		if (villager.getVillagerData().level() < config.minLevel) {
+			refuse(player, villager, ServerText.tr("fairtrade.repair.too_green", name, ServerText.tr("merchant.level." + config.minLevel)));
+			return;
+		}
+
+		if (Outcasts.outcast(villager, level, player)) {
+			Outcasts.turnAway(villager, level);
+			player.sendOverlayMessage(ServerText.tr("fairtrade.outcast.refused").withStyle(ChatFormatting.RED));
+			return;
+		}
+
+		BlockPos bell = Laws.bellOf(villager, level);
+		VillageTrust.View view = bell != null ? VillageTrust.view(level, bell, player) : null;
+		if (view != null && view.step().ordinal() < config.minStep.ordinal()) {
+			refuse(player, villager, ServerText.tr("fairtrade.repair.step", name, ServerText.tr("fairtrade.trust.step." + config.minStep.key())));
+			return;
+		}
+
+		TraderFacts facts = TraderInspector.inspect(villager, level, ConfigManager.get(), false).facts();
+		if (!facts.hasShop() || facts.confined() || facts.inVehicle()) {
+			refuse(player, villager, ServerText.tr("fairtrade.repair.no_shop", name));
+			return;
+		}
+
+		if (STATE.has(villager) || Orders.STATE.has(villager)) {
+			refuse(player, villager, ServerText.tr("fairtrade.repair.busy", name));
+			return;
+		}
+
+		double wear = RepairMath.wear(held.getDamageValue(), held.getMaxDamage());
+		int full = switch (material) {
+			case CHEAP -> config.priceCheap;
+			case DIAMOND -> config.priceDiamond;
+			default -> config.priceIron;
+		};
+		double multiplier = Affinity.priceMultiplier(villager, level, player, null) * Outcasts.priceMultiplier(villager, level, player);
+		int price = RepairMath.price(wear, full, multiplier);
+		int ticks = RepairMath.ticks(wear, config.maxHours);
+		long now = level.getGameTime();
+		Quote quote = QUOTES.get(player.getUUID());
+		villager.getLookControl().setLookAt(player);
+		if (quote != null && quote.villager().equals(villager.getUUID()) && ItemStack.matches(quote.item(), held) && now <= quote.until()
+			&& now >= quote.until() - config.confirmSeconds * 20L) {
+			take(player, level, villager, held, quote);
+			return;
+		}
+
+		QUOTES.put(player.getUUID(), new Quote(villager.getUUID(), held.copy(), price, ticks, now + config.confirmSeconds * 20L));
+		villager.makeSound(SoundEvents.VILLAGER_AMBIENT);
+		player.sendOverlayMessage(ServerText.tr("fairtrade.repair.quote", name, price, RepairMath.hoursLeft(ticks)).withStyle(ChatFormatting.GOLD));
+	}
+
+	private static void take(ServerPlayer player, ServerLevel level, Villager villager, ItemStack held, Quote quote) {
+		QUOTES.remove(player.getUUID());
+		if (Orders.emeralds(player.getInventory()) < quote.price()) {
+			refuse(player, villager, ServerText.tr("fairtrade.repair.no_emeralds", villager.getDisplayName(), quote.price()));
+			return;
+		}
+
+		Orders.takeEmeralds(player.getInventory(), quote.price());
+		int id = 1 + villager.getRandom().nextInt(9999);
+		ItemStack item = held.copy();
+		STATE.set(villager, new RepairState(id, player.getUUID(), item, quote.price(), 0, quote.ticks()));
+		player.setItemInHand(InteractionHand.MAIN_HAND, ticket(new Ticket(id, villager.getUUID(), villager.getDisplayName().getString(),
+			item.getHoverName().getString())));
+		villager.makeSound(SoundEvents.VILLAGER_YES);
+		player.sendOverlayMessage(ServerText.tr("fairtrade.repair.taken", villager.getDisplayName(), item.getHoverName(),
+			RepairMath.hoursLeft(quote.ticks())).withStyle(ChatFormatting.GREEN));
+	}
+
+	private static void refuse(ServerPlayer player, Villager villager, Component line) {
+		QUOTES.remove(player.getUUID());
+		villager.makeSound(SoundEvents.VILLAGER_NO);
+		player.sendOverlayMessage(line.copy().withStyle(ChatFormatting.GRAY));
+	}
+
+	// ---- Collecting --------------------------------------------------------------------------------------------------
+
+	private static void collect(ServerPlayer player, ServerLevel level, Villager villager, Ticket ticket, ItemStack held) {
+		RepairState state = STATE.get(villager);
+		if (state == null || state.id() != ticket.id() || !villager.getUUID().equals(ticket.villager())) {
+			player.sendOverlayMessage(ServerText.tr("fairtrade.repair.not_here", ticket.master()).withStyle(ChatFormatting.GRAY));
+			return;
+		}
+
+		if (!state.ready() && player.isShiftKeyDown()) {
+			// Called off: the item as it was, and the emeralds.
+			STATE.remove(villager);
+			held.shrink(1);
+			Orders.give(player, level, state.item().copy());
+			Orders.give(player, level, new ItemStack(Items.EMERALD, state.paid()));
+			villager.makeSound(SoundEvents.VILLAGER_NO);
+			player.sendOverlayMessage(ServerText.tr("fairtrade.repair.called_off", villager.getDisplayName()).withStyle(ChatFormatting.GRAY));
+			return;
+		}
+
+		if (!state.ready()) {
+			player.sendOverlayMessage(ServerText.tr("fairtrade.repair.not_ready", villager.getDisplayName(), RepairMath.hoursLeft(state.ticksLeft()))
+				.withStyle(ChatFormatting.GRAY));
+			return;
+		}
+
+		STATE.remove(villager);
+		held.shrink(1);
+		ItemStack item = state.item().copy();
+		item.setDamageValue(0);
+		Orders.give(player, level, item);
+		villager.makeSound(SoundEvents.VILLAGER_YES);
+		level.playSound(null, villager.blockPosition(), SoundEvents.SMITHING_TABLE_USE, SoundSource.NEUTRAL, 0.8F, 1.0F);
+		level.sendParticles(player, ParticleTypes.HAPPY_VILLAGER, false, false, villager.getX(), villager.getEyeY() + 0.4, villager.getZ(), 8, 0.4, 0.3,
+			0.4, 0.0);
+		player.sendOverlayMessage(ServerText.tr("fairtrade.repair.done", villager.getDisplayName(), item.getHoverName()).withStyle(ChatFormatting.GREEN));
+	}
+
+	/** A ticket used in the air: where the item is and when it is ready. */
+	public static InteractionResult onUseItem(Player player, Level level, InteractionHand hand) {
+		Ticket ticket = ticket(player.getItemInHand(hand));
+		if (ticket == null) {
+			return InteractionResult.PASS;
+		}
+
+		if (player instanceof ServerPlayer serverPlayer && level instanceof ServerLevel serverLevel) {
+			RepairState state = null;
+			for (ServerLevel any : serverLevel.getServer().getAllLevels()) {
+				if (any.getEntity(ticket.villager()) instanceof Villager villager) {
+					state = STATE.get(villager);
+					break;
+				}
+			}
+
+			Component line = state == null || state.id() != ticket.id() ? ServerText.tr("fairtrade.repair.ticket.unknown", ticket.item(), ticket.master())
+				: state.ready() ? ServerText.tr("fairtrade.repair.ticket.ready", ticket.item(), ticket.master())
+				: ServerText.tr("fairtrade.repair.ticket.waiting", ticket.item(), ticket.master(), RepairMath.hoursLeft(state.ticksLeft()));
+			serverPlayer.sendOverlayMessage(line.copy().withStyle(ChatFormatting.GOLD));
+		}
+
+		return InteractionResult.SUCCESS;
+	}
+
+	// ---- The work ----------------------------------------------------------------------------------------------------
+
+	/** Once a second for a villager with an item to repair: work on it while it works at its shop. */
+	public static void tick(Villager villager, ServerLevel level) {
+		if ((villager.tickCount + villager.getId()) % 20 != 0) {
+			return;
+		}
+
+		RepairState state = STATE.get(villager);
+		if (state == null || state.ready() || !Crafting.working(villager, level)) {
+			return;
+		}
+
+		state = state.worked(20);
+		STATE.set(villager, state);
+		if (state.progress() % 100 == 0) {
+			level.playSound(null, villager.blockPosition(), SoundEvents.SMITHING_TABLE_USE, SoundSource.NEUTRAL, 0.3F, 1.0F);
+		}
+
+		if (state.ready()) {
+			level.sendParticles(ParticleTypes.HAPPY_VILLAGER, villager.getX(), villager.getEyeY() + 0.4, villager.getZ(), 6, 0.3, 0.2, 0.3, 0.0);
+			ServerPlayer owner = level.getServer().getPlayerList().getPlayer(state.owner());
+			if (owner != null) {
+				owner.sendSystemMessage(ServerText.tr("fairtrade.repair.ready", villager.getDisplayName(), state.item().getHoverName())
+					.withStyle(ChatFormatting.GREEN));
+			}
+		}
+	}
+
+	/** A master with an item dies (or turns into something else): the item and the emeralds fall where it was. */
+	public static void gone(Entity entity) {
+		if (entity instanceof Villager villager && entity.level() instanceof ServerLevel level) {
+			RepairState state = STATE.get(villager);
+			if (state != null) {
+				STATE.remove(villager);
+				villager.spawnAtLocation(level, state.item().copy());
+				villager.spawnAtLocation(level, new ItemStack(Items.EMERALD, state.paid()));
+			}
+		}
+	}
+
+	// ---- The ticket --------------------------------------------------------------------------------------------------
+
+	public static ItemStack ticket(Ticket ticket) {
+		CompoundTag repair = new CompoundTag();
+		repair.putInt("id", ticket.id());
+		repair.putString("villager", ticket.villager().toString());
+		repair.putString("master", ticket.master());
+		repair.putString("item", ticket.item());
+		CompoundTag tag = new CompoundTag();
+		tag.put(MARK, repair);
+
+		ItemStack stack = new ItemStack(Items.PAPER);
+		stack.set(DataComponents.CUSTOM_DATA, CustomData.of(tag));
+		stack.set(DataComponents.MAX_STACK_SIZE, 1);
+		stack.set(DataComponents.ITEM_NAME, ServerText.tr("fairtrade.repair.ticket").withStyle(ChatFormatting.GOLD));
+		stack.set(DataComponents.ENCHANTMENT_GLINT_OVERRIDE, true);
+		if (FairTradeContent.isRegistered()) {
+			VersionBridge.itemModel(stack, Orders.MODEL);
+		}
+
+		stack.set(DataComponents.LORE, new ItemLore(List.of(
+			ServerText.tr("fairtrade.repair.ticket.what", ticket.item(), ticket.master()).withStyle(ChatFormatting.GRAY),
+			ServerText.tr("fairtrade.repair.ticket.how").withStyle(ChatFormatting.DARK_GRAY))));
+		return stack;
+	}
+
+	public static @Nullable Ticket ticket(ItemStack stack) {
+		CustomData data = stack.get(DataComponents.CUSTOM_DATA);
+		if (data == null || !stack.is(Items.PAPER)) {
+			return null;
+		}
+
+		Optional<CompoundTag> found = data.copyTag().getCompound(MARK);
+		if (found.isEmpty()) {
+			return null;
+		}
+
+		CompoundTag repair = found.get();
+		try {
+			return new Ticket(repair.getIntOr("id", 0), UUID.fromString(repair.getStringOr("villager", "")), repair.getStringOr("master", ""),
+				repair.getStringOr("item", ""));
+		} catch (IllegalArgumentException e) {
+			return null;
+		}
+	}
+}

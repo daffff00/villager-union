@@ -7,6 +7,14 @@
   of its own gets a bow, a regular or this villager's friend a nod, an outcast a head shake and a turned back.
   Strangers and acquaintances are met as before. The sparkles are yours alone, once a game day per villager. Settings
   under `greetings`: on or off, distance, how often, and from which step villagers bow and nod.
+- **Repair at masters.** An armorer, a toolsmith or a weaponsmith of level 4 or more repairs worn items of its trade
+  (armor and shields; tools and shears; swords and axes). Sneak and use it with the item: it names the price and the
+  time; sneak and use it again to hand the item over and get a ticket. The price goes by wear and material (a worn-out
+  item: 3 emeralds for wood, leather, stone or gold, 6 for iron or chainmail, 12 for diamond), the friend's discount
+  counts. It takes at most 6 working hours and the master works on it only at its shop. The ticket brings the item back
+  with its enchantments and name; sneak with it to call the repair off and get everything back. Netherite is refused.
+  A master that dies drops the item and the emeralds. Which items each trade repairs is in the item tags
+  `fairtrade:repair/<profession>`; settings under `repair`.
 
 ## 0.5.0: village trust, an elder, and a bell you have to earn
 
