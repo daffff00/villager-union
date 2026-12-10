@@ -69,6 +69,12 @@ public class VoiceTest implements FabricClientGameTest {
 			context.runOnClient(mc -> mc.gui.setScreen(new VoiceScreen()));
 			context.waitTicks(30);
 			context.takeScreenshot("fairtrade_voice_choice");
+			// The silent villager at the bottom of its nod (VoiceScreen: a 700 ms dip every 2200 ms): the head down, the body still.
+			for (int waited = 0; waited < 100 && !context.computeOnClient(mc -> System.currentTimeMillis() % 2200 >= 250 && System.currentTimeMillis() % 2200 < 400); waited++) {
+				context.waitTicks(1);
+			}
+
+			context.takeScreenshot("fairtrade_voice_nod");
 			Arena.press(context, "fairtrade.voice.words");
 			this.awaitImmersive(context, server, false);
 			require(ConfigManager.get().client.voice == SpeechVoice.NORMAL && !ConfigManager.get().client.askVoice,

@@ -10,7 +10,6 @@ import org.jspecify.annotations.Nullable;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.Screen;
-import net.minecraft.client.gui.screens.inventory.InventoryScreen;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.world.entity.EntitySpawnReason;
@@ -34,8 +33,9 @@ public class VoiceScreen extends Screen {
 	private static final int SLOTS = 9;
 	/** Entity ids the pictures' villagers draw with: far from any real entity's. */
 	private static final int PICTURE_ID = -2_000_000;
-	/** The silent villager nods this long in each cycle of this many milliseconds. */
-	private static final long NOD_MS = 500;
+	/** The silent villager nods this long in each cycle of this many milliseconds. As far down as this. */
+	private static final long NOD_MS = 700;
+	private static final float NOD_DEGREES = 30.0F;
 	private static final long CYCLE_MS = 2200;
 
 	private @Nullable Villager speaking;
@@ -149,12 +149,15 @@ public class VoiceScreen extends Screen {
 			graphics.outline(slot, hotbarTop, SLOT, SLOT, 0xFF8B8B8B);
 		}
 
-		// Eyes ahead, then a dip of the head: the mouse it follows moves below it for a moment.
-		boolean nodding = System.currentTimeMillis() % CYCLE_MS < NOD_MS;
+		// Eyes ahead, then the head alone dips once, smoothly, and comes up again.
+		long into = System.currentTimeMillis() % CYCLE_MS;
+		float pitch = into < NOD_MS ? NOD_DEGREES * (float) Math.sin(Math.PI * into / NOD_MS) : 0.0F;
 		int villagerTop = y + 8;
 		int villagerBottom = lineTop - 4;
-		int lookY = nodding ? villagerBottom + 200 : villagerTop + (villagerBottom - villagerTop) / 4;
-		this.drawVillager(graphics, this.silent, center, villagerTop, villagerBottom, center, lookY);
+		if (this.silent != null && villagerBottom - villagerTop >= 20) {
+			PictureEntity.draw(graphics, center - 30, villagerTop, center + 30, villagerBottom, Math.clamp((villagerBottom - villagerTop) / 2 - 4, 10, 40),
+				this.silent, 0.0F, pitch);
+		}
 	}
 
 	private void panel(GuiGraphicsExtractor graphics, int x, int y, int width) {
@@ -170,7 +173,10 @@ public class VoiceScreen extends Screen {
 		}
 
 		int size = Math.clamp((bottom - top) / 2 - 4, 10, 40);
-		InventoryScreen.extractEntityInInventoryFollowsMouse(graphics, center - half, top, center + half, bottom, size, 0.0625F, lookX, lookY, villager);
+		// The head follows the point as the inventory's player follows the mouse; the body stays still.
+		float yaw = (float) Math.atan((center - lookX) / 40.0) * 40.0F;
+		float pitch = -(float) Math.atan(((top + bottom) / 2.0 - lookY) / 40.0) * 20.0F;
+		PictureEntity.draw(graphics, center - half, top, center + half, bottom, size, villager, yaw, pitch);
 	}
 
 	private void wrapped(GuiGraphicsExtractor graphics, Component text, int x, int y, int width, int color) {
