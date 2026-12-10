@@ -6,6 +6,7 @@ import com.vvvlg.fairtrade.client.blueprint.BlueprintGhost;
 import com.vvvlg.fairtrade.client.config.ConfigScreen;
 import com.vvvlg.fairtrade.client.ledger.LedgerBookScreen;
 import com.vvvlg.fairtrade.client.market.MarketBoardScreen;
+import com.vvvlg.fairtrade.client.speech.VoiceScreen;
 import com.vvvlg.fairtrade.config.ConfigManager;
 import com.vvvlg.fairtrade.content.FairTradeContent;
 import com.vvvlg.fairtrade.content.ShowcaseBlock;
@@ -167,6 +168,13 @@ public final class SmokeTestClient {
 						+ (ghost != null ? ghost.done() + " of " + ghost.total() : "none"));
 					this.screenshot(minecraft, "smoke_ghost");
 					BlueprintGhost.hide();
+				}
+				case 274 -> minecraft.gui.setScreen(new VoiceScreen());
+				case 281 -> {
+					// The voice window with its two villagers drawn (1.21.1 draws them its own way).
+					this.check(minecraft.gui.screen() instanceof VoiceScreen, "the voice window opened: " + minecraft.gui.screen());
+					this.screenshot(minecraft, "smoke_voice");
+					minecraft.gui.setScreen(null);
 				}
 				case 285 -> this.finish(minecraft);
 				default -> {

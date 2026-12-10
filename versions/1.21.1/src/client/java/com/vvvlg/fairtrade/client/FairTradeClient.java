@@ -13,6 +13,7 @@ import com.vvvlg.fairtrade.client.laws.LawsScreen;
 import com.vvvlg.fairtrade.client.ledger.LedgerBookScreen;
 import com.vvvlg.fairtrade.client.market.MarketBoardScreen;
 import com.vvvlg.fairtrade.client.speech.SpeechBubbles;
+import com.vvvlg.fairtrade.client.speech.VoiceChoice;
 import com.vvvlg.fairtrade.client.union.ElderSlateScreen;
 import com.vvvlg.fairtrade.client.union.PetitionScreen;
 import com.vvvlg.fairtrade.client.union.UnionTabletScreen;
@@ -101,6 +102,7 @@ public final class FairTradeClient {
 	/** Runs at the start of every client tick, before the game handles the mouse and keys. */
 	public static void tick(Minecraft minecraft) {
 		BlueprintGhost.tick(minecraft);
+		VoiceChoice.tick(minecraft);
 	}
 
 	/**
@@ -127,6 +129,7 @@ public final class FairTradeClient {
 		BlueprintGhost.clear();
 		SelectionFrame.clear();
 		SpeechBubbles.clear();
+		VoiceChoice.disconnected();
 	}
 
 	/** @param handle  runs on the client thread */
