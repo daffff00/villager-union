@@ -26,6 +26,7 @@ import com.vvvlg.fairtrade.network.OrderFormPayload;
 import com.vvvlg.fairtrade.network.OrderQuotePayload;
 import com.vvvlg.fairtrade.network.PetitionScreenPayload;
 import com.vvvlg.fairtrade.network.PriceBreakdownPayload;
+import com.vvvlg.fairtrade.network.RepairFormPayload;
 import com.vvvlg.fairtrade.network.SelectionFramePayload;
 import com.vvvlg.fairtrade.network.SharedGhostPayload;
 import com.vvvlg.fairtrade.network.SpeechPayload;
@@ -72,6 +73,7 @@ public final class FairTradeClient {
 		new Handler<>(PriceBreakdownPayload.TYPE, PriceTooltip::receive),
 		new Handler<>(OrderQuotePayload.TYPE, SpecialOrderButton::receive),
 		new Handler<>(OrderFormPayload.TYPE, payload -> Minecraft.getInstance().gui.setScreen(new OrderFormScreen(payload))),
+		new Handler<>(RepairFormPayload.TYPE, payload -> Minecraft.getInstance().gui.setScreen(new RepairFormScreen(payload))),
 		new Handler<>(UnionTabletPayload.TYPE, payload -> Minecraft.getInstance().gui.setScreen(new UnionTabletScreen(payload))),
 		new Handler<>(ElderSlatePayload.TYPE, payload -> Minecraft.getInstance().gui.setScreen(new ElderSlateScreen(payload))),
 		new Handler<>(SpeechPayload.TYPE, SpeechBubbles::receive),

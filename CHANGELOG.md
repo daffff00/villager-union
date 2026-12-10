@@ -9,10 +9,13 @@
   under `greetings`: on or off, distance, how often, and from which step villagers bow and nod.
 - **Repair at masters.** An armorer, a toolsmith or a weaponsmith of level 4 or more repairs worn items of its trade
   (armor and shields; tools and shears; swords and axes). Sneak and use it with the item: it names the price and the
-  time; sneak and use it again to hand the item over and get a ticket. The price goes by wear and material (a worn-out
+  time on a form to sign, as a special order's; signed, the item and the emeralds go to it and you get a ticket
+  (without the mod on the client, sneak and use it again instead). The price goes by wear and material (a worn-out
   item: 3 emeralds for wood, leather, stone or gold, 6 for iron or chainmail, 12 for diamond), the friend's discount
   counts. It takes at most 6 working hours and the master works on it only at its shop. The ticket brings the item back
-  with its enchantments and name; sneak with it to call the repair off and get everything back. Netherite is refused.
+  with its enchantments and name: you sign for it on the form, and the ticket stays with you stamped COLLECTED. Brought
+  early, the form has a Call off button (sneaking with the ticket does the same) that gives everything back; the ticket
+  is stamped CALLED OFF. Use the ticket in the air to read its form. Netherite is refused.
   A master that dies drops the item and the emeralds. Which items each trade repairs is in the item tags
   `fairtrade:repair/<profession>`; settings under `repair`.
 - **What a step gives.** Each player's own step with the village now opens more: a Regular pays 10% less for special

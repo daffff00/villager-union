@@ -4,12 +4,16 @@ import static com.vvvlg.fairtrade.gametest.Arena.player;
 import static com.vvvlg.fairtrade.gametest.Arena.require;
 
 import com.vvvlg.fairtrade.GameEvents;
+import com.vvvlg.fairtrade.client.RepairFormScreen;
 import com.vvvlg.fairtrade.command.Workshops;
 import com.vvvlg.fairtrade.config.ConfigManager;
+import com.vvvlg.fairtrade.network.Signature;
+import com.vvvlg.fairtrade.order.OrderForm;
 import com.vvvlg.fairtrade.order.Orders;
 import com.vvvlg.fairtrade.repair.RepairState;
 import com.vvvlg.fairtrade.repair.Repairs;
 
+import java.util.List;
 import java.util.UUID;
 
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
@@ -43,7 +47,7 @@ import net.minecraft.world.phys.AABB;
 
 /**
  * Repair at a weaponsmith of level 4 in the demo's weaponsmith workshop: sneak and use it with a worn enchanted sword
- * names the price; again hands it over for a ticket and the emeralds. It works on it at its shop; the ticket brings it
+ * names the price and opens the form; signed, it hands the sword over for a ticket and the emeralds. It works on it at its shop; the ticket brings it
  * back mended, enchantment and name kept. Netherite and a master below level 4 refuse; a repair can be called off
  * (item and emeralds back); a master that dies drops the item and the emeralds. The repair survives being saved.
  */
@@ -51,6 +55,7 @@ public class RepairsTest implements FabricClientGameTest {
 	private static final BlockPos ORIGIN = new BlockPos(0, 200, 1300);
 	private static final BlockPos BELL = ORIGIN.offset(0, 0, -6);
 	private static final Component NAME = Component.literal("Old Faithful");
+	private static final List<Integer> SIGNATURE = List.of(Signature.point(4, 20, true), Signature.point(30, 6, false), Signature.point(60, 24, false));
 
 	private UUID master;
 
@@ -110,6 +115,21 @@ public class RepairsTest implements FabricClientGameTest {
 		}
 	}
 
+	/** The first click names the price and opens the form; the signature hands the sword over (as the client's Sign does). */
+	private static void handOver(MinecraftServer server, Villager villager) {
+		use(server, villager, true);
+		Repairs.handOver(player(server), villager, SIGNATURE);
+	}
+
+	private static void await(ClientGameTestContext context, String what, java.util.function.Predicate<net.minecraft.client.Minecraft> until) {
+		for (int waited = 0; !context.computeOnClient(until::test); waited += 2) {
+			require(waited < 100, what);
+			context.waitTicks(2);
+		}
+
+		context.waitTicks(2);
+	}
+
 	private void handOverAndCollect(ClientGameTestContext context, TestServerContext server) {
 		int full = ConfigManager.get().repair.priceIron;
 		server.runOnServer(s -> {
@@ -122,19 +142,48 @@ public class RepairsTest implements FabricClientGameTest {
 			require(use(s, villager, true) == InteractionResult.SUCCESS, "sneak-use with a worn sword did nothing");
 			require(!Repairs.STATE.has(villager), "the master took the sword at the first click, before the player saw the price");
 			require(player.getMainHandItem().is(Items.IRON_SWORD), "the sword left the hand at the first click");
+			// With the mod on the client a second click doesn't hand it over: only the signature does.
+			use(s, villager, true);
+			require(!Repairs.STATE.has(villager), "the second click handed the sword over without the form");
+			// Rubbish for a signature: nothing.
+			Repairs.handOver(player, villager, List.of(-1));
+			require(!Repairs.STATE.has(villager), "the master took the sword without a signature");
+		});
 
-			require(use(s, villager, true) == InteractionResult.SUCCESS, "the second click did nothing");
+		// The form to sign, the sword's picture on it.
+		await(context, "the master's price didn't open the repair form",
+			mc -> mc.gui.screen() instanceof RepairFormScreen form && form.mode() == OrderForm.Mode.SIGN_ORDER);
+		context.runOnClient(mc -> {
+			RepairFormScreen form = (RepairFormScreen) mc.gui.screen();
+			Arena.sign(form, form.customerX(), form.customerY());
+		});
+		context.waitTicks(2);
+		context.takeScreenshot("fairtrade_repair_form");
+		Arena.press(context, "fairtrade.petition.sign");
+		for (int waited = 0; !server.computeOnServer(s -> Repairs.STATE.has(this.villager(s))); waited += 2) {
+			require(waited < 100, "signing the form didn't hand the sword over");
+			context.waitTicks(2);
+		}
+
+		server.runOnServer(s -> {
+			ServerPlayer player = player(s);
+			Villager villager = this.villager(s);
 			RepairState state = Repairs.STATE.get(villager);
-			require(state != null, "the master didn't take the sword at the second click");
 			require(Orders.emeralds(player.getInventory()) == 20 - (full + 1) / 2, "the repair cost " + (20 - Orders.emeralds(player.getInventory()))
 				+ " emeralds, expected half the iron price " + full);
-			require(Repairs.ticket(player.getMainHandItem()) != null, "no ticket in the hand");
+			Repairs.Ticket ticket = Repairs.ticket(player.getMainHandItem());
+			require(ticket != null, "no ticket in the hand");
+			require(ticket.signature().length > 0, "the ticket doesn't keep the signature");
 			require(state.item().is(Items.IRON_SWORD) && state.item().isDamaged(), "the master holds " + state.item());
 
-			// Not ready yet: the ticket stays.
+			// Not ready yet: the ticket stays, and its form can call it off.
 			use(s, villager, false);
 			require(Repairs.STATE.has(villager) && Repairs.ticket(player.getMainHandItem()) != null, "a ticket for an unfinished repair was taken");
 		});
+		await(context, "the ticket brought early didn't open the form with Call off",
+			mc -> mc.gui.screen() instanceof RepairFormScreen form && form.mode() == OrderForm.Mode.READ && form.cancellable());
+		context.takeScreenshot("fairtrade_repair_waiting");
+		context.runOnClient(mc -> mc.gui.setScreen(null));
 
 		// At its shop in work hours, it works on it.
 		context.waitTicks(100);
@@ -144,7 +193,23 @@ public class RepairsTest implements FabricClientGameTest {
 			require(state != null && state.progress() > 0, "the master didn't work on the repair: " + state);
 			Repairs.STATE.set(villager, state.worked(state.duration()));
 			require(use(s, villager, false) == InteractionResult.SUCCESS, "the ticket did nothing");
-			require(!Repairs.STATE.has(villager), "the master still holds the sword");
+			require(Repairs.STATE.has(villager), "the master gave the sword back before it was signed for");
+		});
+		await(context, "the ready ticket didn't open the form to sign for the sword",
+			mc -> mc.gui.screen() instanceof RepairFormScreen form && form.mode() == OrderForm.Mode.SIGN_RECEIPT);
+		context.runOnClient(mc -> {
+			RepairFormScreen form = (RepairFormScreen) mc.gui.screen();
+			Arena.sign(form, form.receivedX(), form.receivedY());
+		});
+		context.waitTicks(2);
+		context.takeScreenshot("fairtrade_repair_receipt");
+		Arena.press(context, "fairtrade.petition.sign");
+		for (int waited = 0; server.computeOnServer(s -> Repairs.STATE.has(this.villager(s))); waited += 2) {
+			require(waited < 100, "signing for the sword didn't give it back");
+			context.waitTicks(2);
+		}
+
+		server.runOnServer(s -> {
 			ServerPlayer player = player(s);
 			ItemStack back = ItemStack.EMPTY;
 			for (int slot = 0; slot < player.getInventory().getContainerSize(); slot++) {
@@ -157,8 +222,16 @@ public class RepairsTest implements FabricClientGameTest {
 			require(!back.isDamaged(), "the sword came back worn: " + back.getDamageValue());
 			require(back.isEnchanted(), "the sword lost its enchantment");
 			require(NAME.equals(back.get(DataComponents.CUSTOM_NAME)), "the sword lost its name");
-			require(Repairs.ticket(player.getMainHandItem()) == null, "the ticket stayed after collecting");
+			Repairs.Ticket ticket = Repairs.ticket(player.getMainHandItem());
+			require(ticket != null && ticket.stage() == OrderForm.Stage.DONE, "the ticket wasn't stamped DONE: " + ticket);
+			require(ticket.received().length > 0, "the ticket doesn't keep the Received signature");
+			// A stamped ticket is paper: the master trades as usual.
+			require(use(s, this.villager(s), false) == InteractionResult.PASS, "a stamped ticket still does something at the master");
+			require(GameEvents.useItem(player, s.overworld(), InteractionHand.MAIN_HAND).consumesAction(), "using the stamped ticket did nothing");
 		});
+		await(context, "the stamped ticket's form didn't open", mc -> mc.gui.screen() instanceof RepairFormScreen form && form.mode() == OrderForm.Mode.READ);
+		context.takeScreenshot("fairtrade_repair_done");
+		context.runOnClient(mc -> mc.gui.setScreen(null));
 	}
 
 	private void refusals(TestServerContext server) {
@@ -196,11 +269,12 @@ public class RepairsTest implements FabricClientGameTest {
 			Villager villager = this.villager(s);
 			int before = Orders.emeralds(player.getInventory());
 			player.setItemInHand(InteractionHand.MAIN_HAND, sword(s.overworld(), 0.9));
-			use(s, villager, true);
-			use(s, villager, true);
+			handOver(s, villager);
 			require(Repairs.STATE.has(villager), "the master didn't take the sword");
 			use(s, villager, true);
 			require(!Repairs.STATE.has(villager), "sneaking with the ticket didn't call the repair off");
+			Repairs.Ticket stamped = Repairs.ticket(player.getMainHandItem());
+			require(stamped != null && stamped.stage() == OrderForm.Stage.CANCELLED, "the called off ticket wasn't stamped CANCELLED: " + stamped);
 			require(Orders.emeralds(player.getInventory()) == before, "calling off didn't give the emeralds back");
 			boolean worn = false;
 			for (int slot = 0; slot < player.getInventory().getContainerSize(); slot++) {
@@ -209,6 +283,15 @@ public class RepairsTest implements FabricClientGameTest {
 			}
 
 			require(worn, "calling off didn't give the worn sword back");
+
+			// The Call off button on the form: the same.
+			player.setItemInHand(InteractionHand.MAIN_HAND, sword(s.overworld(), 0.9));
+			handOver(s, villager);
+			RepairState state = Repairs.STATE.get(villager);
+			require(state != null, "the master didn't take the sword again");
+			Repairs.callOff(player, villager, state.id());
+			require(!Repairs.STATE.has(villager), "the form's Call off didn't call the repair off");
+			require(Orders.emeralds(player.getInventory()) == before, "the form's Call off didn't give the emeralds back");
 		});
 	}
 
@@ -231,8 +314,7 @@ public class RepairsTest implements FabricClientGameTest {
 			Villager villager = this.villager(s);
 			player.setItemInHand(InteractionHand.MAIN_HAND, sword(s.overworld(), 0.5));
 			player.getInventory().add(new ItemStack(Items.EMERALD, 20));
-			use(s, villager, true);
-			use(s, villager, true);
+			handOver(s, villager);
 			require(Repairs.STATE.has(villager), "the master didn't take the sword");
 			for (ItemEntity item : s.overworld().getEntitiesOfClass(ItemEntity.class, new AABB(ORIGIN).inflate(16))) {
 				item.discard();

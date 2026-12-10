@@ -7,6 +7,7 @@ import com.vvvlg.fairtrade.calendar.Calendars;
 import com.vvvlg.fairtrade.laws.LawActions;
 import com.vvvlg.fairtrade.market.MarketBoard;
 import com.vvvlg.fairtrade.order.Orders;
+import com.vvvlg.fairtrade.repair.Repairs;
 import com.vvvlg.fairtrade.speech.Speech;
 import com.vvvlg.fairtrade.union.Petitions;
 import com.vvvlg.fairtrade.union.UnionTablet;
@@ -37,6 +38,7 @@ public final class FairTradeNetwork {
 		new ToClient<>(PriceBreakdownPayload.TYPE, PriceBreakdownPayload.CODEC),
 		new ToClient<>(OrderQuotePayload.TYPE, OrderQuotePayload.CODEC),
 		new ToClient<>(OrderFormPayload.TYPE, OrderFormPayload.CODEC),
+		new ToClient<>(RepairFormPayload.TYPE, RepairFormPayload.CODEC),
 		new ToClient<>(UnionTabletPayload.TYPE, UnionTabletPayload.CODEC),
 		new ToClient<>(ElderSlatePayload.TYPE, ElderSlatePayload.CODEC),
 		new ToClient<>(UnionJournalPayload.TYPE, UnionJournalPayload.CODEC),
@@ -58,6 +60,7 @@ public final class FairTradeNetwork {
 		new ToServer<>(PetitionAnswerPayload.TYPE, PetitionAnswerPayload.CODEC, Petitions::answer),
 		new ToServer<>(OrderAnswerPayload.TYPE, OrderAnswerPayload.CODEC, Orders::answer),
 		new ToServer<>(OrderReceivePayload.TYPE, OrderReceivePayload.CODEC, Orders::receive),
+		new ToServer<>(RepairAnswerPayload.TYPE, RepairAnswerPayload.CODEC, Repairs::answer),
 		new ToServer<>(UnionJournalRequestPayload.TYPE, UnionJournalRequestPayload.CODEC, UnionTablet::sendJournal)
 	);
 

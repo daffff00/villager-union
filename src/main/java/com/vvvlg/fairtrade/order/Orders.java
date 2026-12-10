@@ -108,7 +108,7 @@ public final class Orders {
 	private static final Attachment<Ceremony> CEREMONY = Platform.INSTANCE.attachment(FairTrade.id("order_ceremony"), null);
 	/** The ticket's models, with the mod's content on (every client has them then). */
 	public static final Identifier MODEL = FairTrade.id("order_ticket");
-	private static final Identifier DONE_MODEL = FairTrade.id("order_ticket_done");
+	public static final Identifier DONE_MODEL = FairTrade.id("order_ticket_done");
 	/** Marks the copy of the order a master holds up before handing it over: only to look at. */
 	private static final String SHOWN = "fairtrade_order_shown";
 	/** An offer stands this long (ticks) after the trade it was made in. */
