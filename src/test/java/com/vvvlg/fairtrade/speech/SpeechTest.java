@@ -141,7 +141,7 @@ class SpeechTest {
 		assertTrue(SpeechLines.CHANTS >= 3 && SpeechLines.CHANTS <= 5);
 		for (SpeechLines.Family family : SpeechLines.all()) {
 			assertTrue(family.prefix().endsWith("."), family.prefix());
-			assertTrue(family.variants() >= 3 && family.variants() <= 5, family.prefix());
+			assertTrue(family.variants() >= 3 && family.variants() <= 8, family.prefix());
 		}
 
 		assertEquals("fairtrade.union.chant.free.2", SpeechLines.chant("free").key(2));

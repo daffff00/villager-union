@@ -28,26 +28,26 @@ public final class SpeechLines {
 	public static final Family CRAFTING_STARTED = new Family("fairtrade.crafting.started.", 3);
 	public static final Family CRAFTING_BUSY = new Family("fairtrade.crafting.busy.", 3);
 	/** A master asked to repair something (0.5.1). */
-	public static final Family REPAIR_NETHERITE = new Family("fairtrade.repair.netherite.", 3);
-	public static final Family REPAIR_NOT_MINE = new Family("fairtrade.repair.not_mine.", 3);
-	public static final Family REPAIR_NOT_WORN = new Family("fairtrade.repair.not_worn.", 3);
-	public static final Family REPAIR_TOO_GREEN = new Family("fairtrade.repair.too_green.", 3);
-	public static final Family REPAIR_STEP = new Family("fairtrade.repair.step.", 3);
-	public static final Family REPAIR_NO_SHOP = new Family("fairtrade.repair.no_shop.", 3);
-	public static final Family REPAIR_BUSY = new Family("fairtrade.repair.busy.", 3);
-	public static final Family REPAIR_QUOTE = new Family("fairtrade.repair.quote.", 3);
-	public static final Family REPAIR_NO_EMERALDS = new Family("fairtrade.repair.no_emeralds.", 3);
-	public static final Family REPAIR_TAKEN = new Family("fairtrade.repair.taken.", 3);
-	public static final Family REPAIR_NOT_HERE = new Family("fairtrade.repair.not_here.", 3);
-	public static final Family REPAIR_CALLED_OFF = new Family("fairtrade.repair.called_off.", 3);
-	public static final Family REPAIR_NOT_READY = new Family("fairtrade.repair.not_ready.", 3);
-	public static final Family REPAIR_DONE = new Family("fairtrade.repair.done.", 3);
+	public static final Family REPAIR_NETHERITE = new Family("fairtrade.repair.netherite.", 5);
+	public static final Family REPAIR_NOT_MINE = new Family("fairtrade.repair.not_mine.", 5);
+	public static final Family REPAIR_NOT_WORN = new Family("fairtrade.repair.not_worn.", 5);
+	public static final Family REPAIR_TOO_GREEN = new Family("fairtrade.repair.too_green.", 5);
+	public static final Family REPAIR_STEP = new Family("fairtrade.repair.step.", 5);
+	public static final Family REPAIR_NO_SHOP = new Family("fairtrade.repair.no_shop.", 5);
+	public static final Family REPAIR_BUSY = new Family("fairtrade.repair.busy.", 5);
+	public static final Family REPAIR_QUOTE = new Family("fairtrade.repair.quote.", 5);
+	public static final Family REPAIR_NO_EMERALDS = new Family("fairtrade.repair.no_emeralds.", 5);
+	public static final Family REPAIR_TAKEN = new Family("fairtrade.repair.taken.", 5);
+	public static final Family REPAIR_NOT_HERE = new Family("fairtrade.repair.not_here.", 5);
+	public static final Family REPAIR_CALLED_OFF = new Family("fairtrade.repair.called_off.", 5);
+	public static final Family REPAIR_NOT_READY = new Family("fairtrade.repair.not_ready.", 5);
+	public static final Family REPAIR_DONE = new Family("fairtrade.repair.done.", 5);
 	/** Greetings in words (0.5.1), with the gesture: no neutral line, the gesture says it. */
-	public static final Family GREET_BOW = new Family("fairtrade.greeting.bow.", 4);
-	public static final Family GREET_NOD = new Family("fairtrade.greeting.nod.", 4);
-	public static final Family GREET_COLD = new Family("fairtrade.greeting.cold.", 4);
+	public static final Family GREET_BOW = new Family("fairtrade.greeting.bow.", 8);
+	public static final Family GREET_NOD = new Family("fairtrade.greeting.nod.", 8);
+	public static final Family GREET_COLD = new Family("fairtrade.greeting.cold.", 8);
 	/** The keeper's tip about a cheaper offer (0.5.1). */
-	public static final Family TIP = new Family("fairtrade.perks.tip.", 3);
+	public static final Family TIP = new Family("fairtrade.perks.tip.", 5);
 	/** Rally chants: one family for each demand, and for a broken promise and a rally of thanks. */
 	public static final int CHANTS = 4;
 	public static final List<String> CHANT_TOPICS = List.of("prisoners", "killing", "overwork", "children", "homes", "broken", "thanks");
