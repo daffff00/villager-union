@@ -1,6 +1,8 @@
 # Changelog
 
-## 0.5.1 (in progress)
+## 0.5.1: villagers greet you, masters repair, and you choose how they speak
+
+For Minecraft **26.2**, **26.3** and **1.21.1**, on Fabric and NeoForge. Worlds from 0.5.0 and older load as they are.
 
 ### New
 - **Greetings.** A villager that sees you come near meets you without words, by what its village thinks of you: one
