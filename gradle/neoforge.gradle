@@ -97,6 +97,8 @@ neoForge {
 			// side (see SmokeTestClient).
 			if (project.findProperty('fairtrade.smoke') == 'client') {
 				systemProperty 'fairtrade.smoke', 'client'
+				// The window asking how villagers speak would stand in front of the client check.
+				systemProperty 'fairtrade.askVoice', 'false'
 				programArguments.addAll('--quickPlaySingleplayer', 'smoke')
 			}
 		}

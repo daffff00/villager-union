@@ -7,6 +7,7 @@ import com.vvvlg.fairtrade.calendar.Calendars;
 import com.vvvlg.fairtrade.laws.LawActions;
 import com.vvvlg.fairtrade.market.MarketBoard;
 import com.vvvlg.fairtrade.order.Orders;
+import com.vvvlg.fairtrade.speech.Speech;
 import com.vvvlg.fairtrade.union.Petitions;
 import com.vvvlg.fairtrade.union.UnionTablet;
 
@@ -45,6 +46,7 @@ public final class FairTradeNetwork {
 	);
 	public static final List<ToServer<?>> TO_SERVER = List.of(
 		new ToServer<>(LocateTraderPayload.TYPE, LocateTraderPayload.CODEC, MarketBoard::locate),
+		new ToServer<>(VoicePayload.TYPE, VoicePayload.CODEC, Speech::choose),
 		new ToServer<>(CalendarMarkPayload.TYPE, CalendarMarkPayload.CODEC, Calendars::mark),
 		new ToServer<>(SaveLawsPayload.TYPE, SaveLawsPayload.CODEC, LawActions::save),
 		new ToServer<>(CouncilPayload.TYPE, CouncilPayload.CODEC, LawActions::council),

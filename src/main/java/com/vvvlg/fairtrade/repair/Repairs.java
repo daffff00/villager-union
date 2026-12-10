@@ -12,6 +12,8 @@ import com.vvvlg.fairtrade.laws.Laws;
 import com.vvvlg.fairtrade.order.Orders;
 import com.vvvlg.fairtrade.platform.Attachment;
 import com.vvvlg.fairtrade.platform.Platform;
+import com.vvvlg.fairtrade.speech.Speech;
+import com.vvvlg.fairtrade.speech.SpeechLines;
 import com.vvvlg.fairtrade.text.ServerText;
 import com.vvvlg.fairtrade.trader.TraderInspector;
 import com.vvvlg.fairtrade.trust.Outcasts;
@@ -137,25 +139,24 @@ public final class Repairs {
 
 	private static void offer(ServerPlayer player, ServerLevel level, Villager villager, ItemStack held, TagKey<Item> trade) {
 		FairTradeConfig.Repair config = config();
-		Component name = villager.getDisplayName();
 		RepairMath.Material material = RepairMath.material(BuiltInRegistries.ITEM.getKey(held.getItem()).getPath());
 		if (material == RepairMath.Material.NETHERITE) {
-			refuse(player, villager, ServerText.tr("fairtrade.repair.netherite", name));
+			refuse(player, villager, SpeechLines.REPAIR_NETHERITE);
 			return;
 		}
 
 		if (!held.is(trade)) {
-			refuse(player, villager, ServerText.tr("fairtrade.repair.not_mine", name));
+			refuse(player, villager, SpeechLines.REPAIR_NOT_MINE);
 			return;
 		}
 
 		if (!held.isDamaged()) {
-			refuse(player, villager, ServerText.tr("fairtrade.repair.not_worn", name));
+			refuse(player, villager, SpeechLines.REPAIR_NOT_WORN);
 			return;
 		}
 
 		if (villager.getVillagerData().level() < config.minLevel) {
-			refuse(player, villager, ServerText.tr("fairtrade.repair.too_green", name, ServerText.tr("merchant.level." + config.minLevel)));
+			refuse(player, villager, SpeechLines.REPAIR_TOO_GREEN, ServerText.tr("merchant.level." + config.minLevel));
 			return;
 		}
 
@@ -168,18 +169,18 @@ public final class Repairs {
 		BlockPos bell = Laws.bellOf(villager, level);
 		VillageTrust.View view = bell != null ? VillageTrust.view(level, bell, player) : null;
 		if (view != null && view.step().ordinal() < config.minStep.ordinal()) {
-			refuse(player, villager, ServerText.tr("fairtrade.repair.step", name, ServerText.tr("fairtrade.trust.step." + config.minStep.key())));
+			refuse(player, villager, SpeechLines.REPAIR_STEP, ServerText.tr("fairtrade.trust.step." + config.minStep.key()));
 			return;
 		}
 
 		TraderFacts facts = TraderInspector.inspect(villager, level, ConfigManager.get(), false).facts();
 		if (!facts.hasShop() || facts.confined() || facts.inVehicle()) {
-			refuse(player, villager, ServerText.tr("fairtrade.repair.no_shop", name));
+			refuse(player, villager, SpeechLines.REPAIR_NO_SHOP);
 			return;
 		}
 
 		if (STATE.has(villager) || Orders.STATE.has(villager)) {
-			refuse(player, villager, ServerText.tr("fairtrade.repair.busy", name));
+			refuse(player, villager, SpeechLines.REPAIR_BUSY);
 			return;
 		}
 
@@ -203,13 +204,14 @@ public final class Repairs {
 
 		QUOTES.put(player.getUUID(), new Quote(villager.getUUID(), held.copy(), price, ticks, now + config.confirmSeconds * 20L));
 		villager.makeSound(SoundEvents.VILLAGER_AMBIENT);
-		player.sendOverlayMessage(ServerText.tr("fairtrade.repair.quote", name, price, RepairMath.hoursLeft(ticks)).withStyle(ChatFormatting.GOLD));
+		say(player, villager, SpeechLines.REPAIR_QUOTE, ChatFormatting.GOLD, ServerText.tr("fairtrade.repair.quote_how").withStyle(ChatFormatting.GRAY), price,
+			RepairMath.hoursLeft(ticks));
 	}
 
 	private static void take(ServerPlayer player, ServerLevel level, Villager villager, ItemStack held, Quote quote) {
 		QUOTES.remove(player.getUUID());
 		if (Orders.emeralds(player.getInventory()) < quote.price()) {
-			refuse(player, villager, ServerText.tr("fairtrade.repair.no_emeralds", villager.getDisplayName(), quote.price()));
+			refuse(player, villager, SpeechLines.REPAIR_NO_EMERALDS, quote.price());
 			return;
 		}
 
@@ -220,14 +222,19 @@ public final class Repairs {
 		player.setItemInHand(InteractionHand.MAIN_HAND, ticket(new Ticket(id, villager.getUUID(), villager.getDisplayName().getString(),
 			item.getHoverName().getString())));
 		villager.makeSound(SoundEvents.VILLAGER_YES);
-		player.sendOverlayMessage(ServerText.tr("fairtrade.repair.taken", villager.getDisplayName(), item.getHoverName(),
-			RepairMath.hoursLeft(quote.ticks())).withStyle(ChatFormatting.GREEN));
+		say(player, villager, SpeechLines.REPAIR_TAKEN, ChatFormatting.GREEN, ServerText.tr("fairtrade.repair.taken_how").withStyle(ChatFormatting.GRAY),
+			item.getHoverName(), RepairMath.hoursLeft(quote.ticks()));
 	}
 
-	private static void refuse(ServerPlayer player, Villager villager, Component line) {
+	private static void refuse(ServerPlayer player, Villager villager, SpeechLines.Family family, Object... args) {
 		QUOTES.remove(player.getUUID());
 		villager.makeSound(SoundEvents.VILLAGER_NO);
-		player.sendOverlayMessage(line.copy().withStyle(ChatFormatting.GRAY));
+		say(player, villager, family, ChatFormatting.GRAY, Component.empty(), args);
+	}
+
+	/** The master says it to the player: its words for a player who hears them, else a neutral line over the hotbar (Speech). */
+	private static void say(ServerPlayer player, Villager villager, SpeechLines.Family family, ChatFormatting tone, Component note, Object... args) {
+		Speech.sayTo(player, Speech.line(villager, Speech.pick(family, villager.getRandom(), args)).overlay().tone(tone).note(note));
 	}
 
 	// ---- Collecting --------------------------------------------------------------------------------------------------
@@ -235,7 +242,7 @@ public final class Repairs {
 	private static void collect(ServerPlayer player, ServerLevel level, Villager villager, Ticket ticket, ItemStack held) {
 		RepairState state = STATE.get(villager);
 		if (state == null || state.id() != ticket.id() || !villager.getUUID().equals(ticket.villager())) {
-			player.sendOverlayMessage(ServerText.tr("fairtrade.repair.not_here", ticket.master()).withStyle(ChatFormatting.GRAY));
+			say(player, villager, SpeechLines.REPAIR_NOT_HERE, ChatFormatting.GRAY, Component.empty(), ticket.master());
 			return;
 		}
 
@@ -246,13 +253,13 @@ public final class Repairs {
 			Orders.give(player, level, state.item().copy());
 			Orders.give(player, level, new ItemStack(Items.EMERALD, state.paid()));
 			villager.makeSound(SoundEvents.VILLAGER_NO);
-			player.sendOverlayMessage(ServerText.tr("fairtrade.repair.called_off", villager.getDisplayName()).withStyle(ChatFormatting.GRAY));
+			say(player, villager, SpeechLines.REPAIR_CALLED_OFF, ChatFormatting.GRAY, Component.empty());
 			return;
 		}
 
 		if (!state.ready()) {
-			player.sendOverlayMessage(ServerText.tr("fairtrade.repair.not_ready", villager.getDisplayName(), RepairMath.hoursLeft(state.ticksLeft()))
-				.withStyle(ChatFormatting.GRAY));
+			say(player, villager, SpeechLines.REPAIR_NOT_READY, ChatFormatting.GRAY, ServerText.tr("fairtrade.repair.not_ready_how").withStyle(ChatFormatting.DARK_GRAY),
+				RepairMath.hoursLeft(state.ticksLeft()));
 			return;
 		}
 
@@ -265,7 +272,7 @@ public final class Repairs {
 		level.playSound(null, villager.blockPosition(), SoundEvents.SMITHING_TABLE_USE, SoundSource.NEUTRAL, 0.8F, 1.0F);
 		level.sendParticles(player, ParticleTypes.HAPPY_VILLAGER, false, false, villager.getX(), villager.getEyeY() + 0.4, villager.getZ(), 8, 0.4, 0.3,
 			0.4, 0.0);
-		player.sendOverlayMessage(ServerText.tr("fairtrade.repair.done", villager.getDisplayName(), item.getHoverName()).withStyle(ChatFormatting.GREEN));
+		say(player, villager, SpeechLines.REPAIR_DONE, ChatFormatting.GREEN, Component.empty(), item.getHoverName());
 	}
 
 	/** A ticket used in the air: where the item is and when it is ready. */

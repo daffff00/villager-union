@@ -12,6 +12,7 @@ import com.vvvlg.fairtrade.client.laws.LawsScreen;
 import com.vvvlg.fairtrade.client.ledger.LedgerBookScreen;
 import com.vvvlg.fairtrade.client.market.MarketBoardScreen;
 import com.vvvlg.fairtrade.client.speech.SpeechBubbles;
+import com.vvvlg.fairtrade.client.speech.VoiceChoice;
 import com.vvvlg.fairtrade.client.union.PetitionScreen;
 import com.vvvlg.fairtrade.client.union.UnionTabletScreen;
 import com.vvvlg.fairtrade.network.BlueprintPlanPayload;
@@ -94,6 +95,7 @@ public final class FairTradeClient {
 	/** Runs at the start of every client tick, before the game handles the mouse and keys. */
 	public static void tick(Minecraft minecraft) {
 		BlueprintGhost.tick(minecraft);
+		VoiceChoice.tick(minecraft);
 	}
 
 	/** Adds what the mod shows in the level to the frame being drawn; the pose stack is relative to the camera. */
@@ -112,6 +114,7 @@ public final class FairTradeClient {
 		BlueprintGhost.clear();
 		SelectionFrame.clear();
 		SpeechBubbles.clear();
+		VoiceChoice.disconnected();
 	}
 
 	/** @param handle  runs on the client thread */

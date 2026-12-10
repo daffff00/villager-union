@@ -177,6 +177,9 @@ public final class GameEvents {
 		Ownership.seen(server, player.getUUID());
 		SharedGhosts.left(server, player.getUUID());
 		BlueprintSelection.left(player.getUUID());
+		if (player instanceof ServerPlayer serverPlayer) {
+			Speech.forget(serverPlayer);
+		}
 	}
 
 	/** The end of every server tick. */

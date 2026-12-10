@@ -12,6 +12,7 @@
 			"com.vvvlg.fairtrade.gametest.GreetingsTest",
 			"com.vvvlg.fairtrade.gametest.RepairsTest",
 			"com.vvvlg.fairtrade.gametest.PerksTest",
+			"com.vvvlg.fairtrade.gametest.VoiceTest",
 			"com.vvvlg.fairtrade.gametest.ShopFeaturesTest",
 			"com.vvvlg.fairtrade.gametest.MarketBoardTest",
 			"com.vvvlg.fairtrade.gametest.ContractTest",

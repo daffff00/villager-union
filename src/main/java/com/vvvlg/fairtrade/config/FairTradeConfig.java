@@ -579,6 +579,8 @@ public final class FairTradeConfig {
 		 * where the player needs to know, rally chants as a rhythm) or NORMAL (they say their lines).
 		 */
 		public SpeechVoice speechStyle = SpeechVoice.IMMERSIVE;
+		/** Each player with the mod picks for themselves how villagers speak to them; off, everyone gets speech_style. */
+		public boolean playersChooseVoice = true;
 	}
 
 	/** Preferences of this game client; they apply on any server. */
@@ -591,6 +593,10 @@ public final class FairTradeConfig {
 		public boolean hideFinishedGhost = true;
 		/** Build it now puts a building up block by block (the server's blueprints.build_seconds), not all at once. */
 		public boolean animatedBuild = true;
+		/** How villagers speak to this player: in words, or with sounds and a neutral line over the hotbar (where the server lets players choose). */
+		public SpeechVoice voice = SpeechVoice.IMMERSIVE;
+		/** Ask how villagers speak, with a picture of each way, the next time a world is joined. */
+		public boolean askVoice = true;
 		/** What villagers say: in bubbles over their heads, in chat, or both. */
 		public SpeechMode speech = SpeechMode.BUBBLES;
 	}
@@ -1258,6 +1264,10 @@ public final class FairTradeConfig {
 
 		if (this.client.speech == null) {
 			this.client.speech = SpeechMode.BUBBLES;
+		}
+
+		if (this.client.voice == null) {
+			this.client.voice = SpeechVoice.IMMERSIVE;
 		}
 
 		Experience e = this.experience;

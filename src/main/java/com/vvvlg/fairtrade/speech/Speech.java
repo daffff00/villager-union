@@ -1,13 +1,18 @@
 package com.vvvlg.fairtrade.speech;
 
 import com.vvvlg.fairtrade.config.ConfigManager;
+import com.vvvlg.fairtrade.config.FairTradeConfig;
 import com.vvvlg.fairtrade.network.SpeechPayload;
+import com.vvvlg.fairtrade.network.VoicePayload;
 import com.vvvlg.fairtrade.platform.Platform;
 import com.vvvlg.fairtrade.text.ServerText;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.Iterator;
 import java.util.List;
+import java.util.Map;
+import java.util.UUID;
 import java.util.regex.Pattern;
 
 import net.minecraft.ChatFormatting;
@@ -35,6 +40,8 @@ public final class Speech {
 	public static final double HEAR = BubbleMath.HEAR;
 	private static final LinePicker PICKER = new LinePicker();
 	private static final List<Pending> PENDING = new ArrayList<>();
+	/** How each player with the mod chose villagers speak to them; a player who didn't choose hears the server's way. */
+	private static final Map<UUID, SpeechVoice> CHOSEN = new HashMap<>();
 
 	private Speech() {
 	}
@@ -122,14 +129,15 @@ public final class Speech {
 			return;
 		}
 
-		boolean immersive = immersive();
-		if (immersive) {
-			sound(level, line);
-		}
-
+		boolean sounded = false;
 		for (ServerPlayer player : level.players()) {
 			if (hears(player, line.speaker())) {
-				if (immersive) {
+				if (immersive(player)) {
+					if (!sounded) {
+						sound(level, line);
+						sounded = true;
+					}
+
 					sendNeutral(player, line);
 				} else {
 					send(player, line);
@@ -140,7 +148,7 @@ public final class Speech {
 
 	/** Says the line to the player alone (an answer to them), wherever they are. */
 	public static void sayTo(ServerPlayer player, Line line) {
-		if (!immersive()) {
+		if (!immersive(player)) {
 			send(player, line);
 			return;
 		}
@@ -155,6 +163,34 @@ public final class Speech {
 	/** Villagers make sounds instead of speaking (messages.speech_style IMMERSIVE). */
 	public static boolean immersive() {
 		return ConfigManager.get().messages.speechStyle == SpeechVoice.IMMERSIVE;
+	}
+
+	/** Villagers make sounds instead of speaking to this player: as they chose (VoicePayload), if the server lets players choose; else as the server says. */
+	public static boolean immersive(ServerPlayer player) {
+		FairTradeConfig.Messages messages = ConfigManager.get().messages;
+		SpeechVoice chosen = messages.playersChooseVoice ? CHOSEN.get(player.getUUID()) : null;
+		return (chosen != null ? chosen : messages.speechStyle) == SpeechVoice.IMMERSIVE;
+	}
+
+	/** The player chose how villagers speak to them (the client sends it when joining and when it changes). */
+	public static void choose(ServerPlayer player, VoicePayload payload) {
+		CHOSEN.put(player.getUUID(), payload.voice());
+	}
+
+	/** The player left: the next time they come, their client says again. */
+	public static void forget(ServerPlayer player) {
+		CHOSEN.remove(player.getUUID());
+	}
+
+	/**
+	 * Says the line to the player in chat whatever they chose for bubbles: for what they may want to read again after
+	 * the screen they are on closes (a tip while trading). The words, or the neutral line.
+	 */
+	public static void tellInChat(ServerPlayer player, Line line) {
+		Component text = immersive(player) ? neutral(line) : line.full();
+		if (text != null) {
+			player.sendSystemMessage(text);
+		}
 	}
 
 	/** The number at the end of a numbered line's key: without it, the family the line belongs to. */
@@ -259,6 +295,7 @@ public final class Speech {
 	public static void clear() {
 		PENDING.clear();
 		PICKER.clear();
+		CHOSEN.clear();
 	}
 
 	private static void send(ServerPlayer player, Line line) {

@@ -7,6 +7,8 @@ import com.vvvlg.fairtrade.core.AffinityMath;
 import com.vvvlg.fairtrade.core.GreetingMath;
 import com.vvvlg.fairtrade.core.TrustMath;
 import com.vvvlg.fairtrade.laws.Laws;
+import com.vvvlg.fairtrade.speech.Speech;
+import com.vvvlg.fairtrade.speech.SpeechLines;
 import com.vvvlg.fairtrade.union.Union;
 
 import java.util.HashMap;
@@ -147,6 +149,17 @@ public final class Greetings {
 			}
 			case NONE -> {
 			}
+		}
+
+		// In words too, for a player who hears them; without words the gesture says it all.
+		SpeechLines.Family words = switch (kind) {
+			case BOW -> SpeechLines.GREET_BOW;
+			case NOD -> SpeechLines.GREET_NOD;
+			case COLD -> SpeechLines.GREET_COLD;
+			case NONE -> null;
+		};
+		if (words != null) {
+			Speech.sayTo(player, Speech.line(villager, Speech.pick(words, villager.getRandom())).overlay());
 		}
 	}
 

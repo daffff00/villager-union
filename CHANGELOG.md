@@ -19,6 +19,14 @@
   orders; One of us gets them a quarter faster, and the village's iron golem comes from up to 32 blocks for a monster
   that attacks them in the village; the Keeper, when a trade opens, hears in chat where in the village the same is
   sold cheaper (who, where, both prices). Steps and amounts under `perks`.
+- **Each player chooses how villagers speak to them.** The first time you join a world after installing or updating,
+  a window shows both ways side by side, with a villager drawn in each: in words (lines in bubbles over their heads)
+  or without words (sounds, gestures and a short line over the hotbar). Change it later in the mod's settings ("How
+  villagers speak to me"). On a server everyone chooses for themselves; the server's way stays for players without
+  the mod, and a server can keep its own way for everyone (`messages.players_choose_voice`).
+- **Villagers say more in words.** Greetings come with a line ("Hello, neighbour!" to one of their own, a cold word
+  to an outcast), a master taking, refusing and handing back a repair says so in its own words, and the keeper's tip
+  is whispered. Without words it all stays as before.
 
 ## 0.5.0: village trust, an elder, and a bell you have to earn
 

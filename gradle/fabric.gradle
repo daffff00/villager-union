@@ -91,6 +91,8 @@ for (String name : (ported ? ['main', 'client', 'test'] : ['main', 'client', 'ga
 loom.runs.matching { it.name == "clientGameTest" }.configureEach {
 	// Mixin verification: a mixin that no longer fits its target fails loudly instead of silently.
 	vmArg "-Dmixin.debug.verify=true"
+	// The window asking how villagers speak would stand in front of every test: VoiceScreenTest opens it itself.
+	vmArg "-Dfairtrade.askVoice=false"
 	// -Pfairtrade.soakTicks=12000 keeps StressTest's world running for 10 more minutes, to check the log.
 	if (project.hasProperty("fairtrade.soakTicks")) {
 		vmArg "-Dfairtrade.soakTicks=${project.property("fairtrade.soakTicks")}"

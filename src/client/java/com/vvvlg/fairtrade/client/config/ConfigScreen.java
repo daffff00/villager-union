@@ -1,6 +1,7 @@
 package com.vvvlg.fairtrade.client.config;
 
 import com.google.gson.FieldNamingPolicy;
+import com.vvvlg.fairtrade.client.speech.VoiceChoice;
 import com.vvvlg.fairtrade.config.ConfigManager;
 import com.vvvlg.fairtrade.config.ConfigValues;
 import com.vvvlg.fairtrade.config.FairTradeConfig;
@@ -254,6 +255,7 @@ public class ConfigScreen extends Screen {
 		} else {
 			ConfigManager.apply(result);
 		}
+		VoiceChoice.settingsSaved(result);
 
 		this.onClose();
 	}

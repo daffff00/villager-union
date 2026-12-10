@@ -5,7 +5,8 @@ import com.vvvlg.fairtrade.config.FairTradeConfig;
 import com.vvvlg.fairtrade.core.TrustMath;
 import com.vvvlg.fairtrade.laws.Laws;
 import com.vvvlg.fairtrade.market.Markets;
-import com.vvvlg.fairtrade.text.ServerText;
+import com.vvvlg.fairtrade.speech.Speech;
+import com.vvvlg.fairtrade.speech.SpeechLines;
 
 import java.util.HashMap;
 import java.util.List;
@@ -155,8 +156,9 @@ public final class Perks {
 		}
 
 		BlockPos at = tip.seller().blockPosition();
-		player.sendSystemMessage(ServerText.tr("fairtrade.perks.tip", tip.seller().getDisplayName(), tip.item().getHoverName(), at.getX(), at.getZ(),
-			tip.price(), tip.here()).withStyle(ChatFormatting.AQUA));
+		// In chat, words or not: the trading screen is open, and the player reads it after.
+		Speech.tellInChat(player, Speech.line(villager, Speech.pick(SpeechLines.TIP, villager.getRandom(), tip.seller().getDisplayName(),
+			tip.item().getHoverName(), at.getX(), at.getZ(), tip.price(), tip.here())).tone(ChatFormatting.AQUA));
 	}
 
 	/** The tip the player gets from this trade: null below the configured step, or told a moment ago, or nothing is cheaper. */

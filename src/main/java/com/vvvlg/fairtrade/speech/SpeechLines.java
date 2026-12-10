@@ -27,6 +27,27 @@ public final class SpeechLines {
 	public static final Family THANKS = new Family("fairtrade.union.thanks.speech.thanks.", 3);
 	public static final Family CRAFTING_STARTED = new Family("fairtrade.crafting.started.", 3);
 	public static final Family CRAFTING_BUSY = new Family("fairtrade.crafting.busy.", 3);
+	/** A master asked to repair something (0.5.1). */
+	public static final Family REPAIR_NETHERITE = new Family("fairtrade.repair.netherite.", 3);
+	public static final Family REPAIR_NOT_MINE = new Family("fairtrade.repair.not_mine.", 3);
+	public static final Family REPAIR_NOT_WORN = new Family("fairtrade.repair.not_worn.", 3);
+	public static final Family REPAIR_TOO_GREEN = new Family("fairtrade.repair.too_green.", 3);
+	public static final Family REPAIR_STEP = new Family("fairtrade.repair.step.", 3);
+	public static final Family REPAIR_NO_SHOP = new Family("fairtrade.repair.no_shop.", 3);
+	public static final Family REPAIR_BUSY = new Family("fairtrade.repair.busy.", 3);
+	public static final Family REPAIR_QUOTE = new Family("fairtrade.repair.quote.", 3);
+	public static final Family REPAIR_NO_EMERALDS = new Family("fairtrade.repair.no_emeralds.", 3);
+	public static final Family REPAIR_TAKEN = new Family("fairtrade.repair.taken.", 3);
+	public static final Family REPAIR_NOT_HERE = new Family("fairtrade.repair.not_here.", 3);
+	public static final Family REPAIR_CALLED_OFF = new Family("fairtrade.repair.called_off.", 3);
+	public static final Family REPAIR_NOT_READY = new Family("fairtrade.repair.not_ready.", 3);
+	public static final Family REPAIR_DONE = new Family("fairtrade.repair.done.", 3);
+	/** Greetings in words (0.5.1), with the gesture: no neutral line, the gesture says it. */
+	public static final Family GREET_BOW = new Family("fairtrade.greeting.bow.", 4);
+	public static final Family GREET_NOD = new Family("fairtrade.greeting.nod.", 4);
+	public static final Family GREET_COLD = new Family("fairtrade.greeting.cold.", 4);
+	/** The keeper's tip about a cheaper offer (0.5.1). */
+	public static final Family TIP = new Family("fairtrade.perks.tip.", 3);
 	/** Rally chants: one family for each demand, and for a broken promise and a rally of thanks. */
 	public static final int CHANTS = 4;
 	public static final List<String> CHANT_TOPICS = List.of("prisoners", "killing", "overwork", "children", "homes", "broken", "thanks");
@@ -48,7 +69,9 @@ public final class SpeechLines {
 
 	/** Every family of fixed lines, for the lang files' test. */
 	public static List<Family> all() {
-		List<Family> fixed = List.of(MASTERED, HANDOVER, BUSY, BREAK_OVER, ON_BREAK, STRIKING, BOYCOTTING, REFUSAL, THANKS, CRAFTING_STARTED, CRAFTING_BUSY);
+		List<Family> fixed = List.of(MASTERED, HANDOVER, BUSY, BREAK_OVER, ON_BREAK, STRIKING, BOYCOTTING, REFUSAL, THANKS, CRAFTING_STARTED, CRAFTING_BUSY,
+			REPAIR_NETHERITE, REPAIR_NOT_MINE, REPAIR_NOT_WORN, REPAIR_TOO_GREEN, REPAIR_STEP, REPAIR_NO_SHOP, REPAIR_BUSY, REPAIR_QUOTE, REPAIR_NO_EMERALDS,
+			REPAIR_TAKEN, REPAIR_NOT_HERE, REPAIR_CALLED_OFF, REPAIR_NOT_READY, REPAIR_DONE, GREET_BOW, GREET_NOD, GREET_COLD, TIP);
 		return Stream.concat(fixed.stream(), Stream.concat(CHANT_TOPICS.stream(), PERSONAL_TOPICS.stream()).map(SpeechLines::chant)).toList();
 	}
 }
