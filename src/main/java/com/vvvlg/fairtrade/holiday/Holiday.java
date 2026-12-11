@@ -22,8 +22,9 @@ import org.jspecify.annotations.Nullable;
  * @param greetings  how many greeting lines it has; 0 for the usual ones
  * @param fireworks  the village bells ring at noon and fireworks go up over them
  * @param colors     the fireworks' colors, "#RRGGBB"
+ * @param hat        the item villagers wear on their heads (drawn by the client only), "" for none
  */
-public record Holiday(String name, MonthDay from, MonthDay to, double discount, int greetings, boolean fireworks, List<Integer> colors) {
+public record Holiday(String name, MonthDay from, MonthDay to, double discount, int greetings, boolean fireworks, List<Integer> colors, String hat) {
 	/** Red, green, gold and white. */
 	public static final List<Integer> FESTIVE = List.of(0xB3312C, 0x3B511A, 0xDECF2A, 0xF0F0F0);
 
@@ -44,7 +45,8 @@ public record Holiday(String name, MonthDay from, MonthDay to, double discount, 
 		Codec.doubleRange(0.0, 0.9).optionalFieldOf("discount", 0.0).forGetter(Holiday::discount),
 		Codec.intRange(0, 64).optionalFieldOf("greetings", 0).forGetter(Holiday::greetings),
 		Codec.BOOL.optionalFieldOf("fireworks", true).forGetter(Holiday::fireworks),
-		COLOR.listOf(1, 8).optionalFieldOf("colors", FESTIVE).forGetter(Holiday::colors)
+		COLOR.listOf(1, 8).optionalFieldOf("colors", FESTIVE).forGetter(Holiday::colors),
+		Codec.STRING.optionalFieldOf("hat", "").forGetter(Holiday::hat)
 	).apply(i, Holiday::new));
 
 	public HolidayMath.Window window() {

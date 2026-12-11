@@ -6,6 +6,7 @@
 		"AbstractContainerScreenAccessor",
 		"BellRendererMixin",
 		"CrossedArmsItemLayerMixin",
+		"HolidayHatMixin",
 		"MerchantScreenAccessor",
 		"VillagerBlowMixin",
 		"VillagerModelMixin"

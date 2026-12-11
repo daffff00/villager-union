@@ -18,6 +18,7 @@ import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.Style;
 import net.minecraft.resources.ResourceKey;
+import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.CreativeModeTab;
 import net.minecraft.world.item.CreativeModeTabs;
@@ -56,6 +57,8 @@ public final class FairTradeContent {
 	public static final ResourceKey<Item> UNION_TABLET_ITEM = ResourceKey.create(Registries.ITEM, FairTrade.id("union_tablet"));
 	/** What rallying villagers hold up; not for players, so in no creative tab. */
 	public static final ResourceKey<Item> PLACARD_ITEM = ResourceKey.create(Registries.ITEM, FairTrade.id("placard"));
+	/** What villagers wear on a holiday (drawn on the client only, see HolidayHats); a player may wear it too. Not in a tab. */
+	public static final ResourceKey<Item> HOLIDAY_HAT_ITEM = ResourceKey.create(Registries.ITEM, FairTrade.id("holiday_hat"));
 	/** The mod's own creative tab, besides what it adds to vanilla's. */
 	public static final ResourceKey<CreativeModeTab> TAB = ResourceKey.create(Registries.CREATIVE_MODE_TAB, FairTrade.id("villager_union"));
 
@@ -132,6 +135,7 @@ public final class FairTradeContent {
 		laborContract = new Item(hint(new Item.Properties().setId(LABOR_CONTRACT_ITEM).stacksTo(16), "item.fairtrade.labor_contract.hint"));
 		workSchedule = new Item(hint(new Item.Properties().setId(WORK_SCHEDULE_ITEM).stacksTo(1), "item.fairtrade.work_schedule.hint"));
 		placard = new Item(new Item.Properties().setId(PLACARD_ITEM).stacksTo(1));
+		Item holidayHat = new Item(new Item.Properties().setId(HOLIDAY_HAT_ITEM).stacksTo(1).equippable(EquipmentSlot.HEAD));
 		unionTablet = new Item(hint(new Item.Properties().setId(UNION_TABLET_ITEM).stacksTo(1), "item.fairtrade.union_tablet.hint"));
 		registry.accept(SHOP_SIGN_ITEM, signItem);
 		registry.accept(LEDGER_ITEM, ledger);
@@ -141,6 +145,7 @@ public final class FairTradeContent {
 		registry.accept(LABOR_CONTRACT_ITEM, laborContract);
 		registry.accept(WORK_SCHEDULE_ITEM, workSchedule);
 		registry.accept(PLACARD_ITEM, placard);
+		registry.accept(HOLIDAY_HAT_ITEM, holidayHat);
 		registry.accept(UNION_TABLET_ITEM, unionTablet);
 	}
 

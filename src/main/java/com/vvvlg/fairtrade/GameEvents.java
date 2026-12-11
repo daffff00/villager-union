@@ -191,6 +191,7 @@ public final class GameEvents {
 		BlueprintBuilder.tick(server);
 		SharedGhosts.tick(server);
 		Perks.tick(server);
+		Holidays.serverTick(server);
 		if (server.getTickCount() % 6000 == 0) {
 			// Every five minutes: unions and trust left where a bell is gone for good.
 			Union.forgetLostBells(server);

@@ -1671,6 +1671,7 @@
 
 	"item.fairtrade.work_schedule": "Трудовой график",
 	"item.fairtrade.placard": "Плакат профсоюза",
+	"item.fairtrade.holiday_hat": "Праздничный колпак",
 	"fairtrade.fatigue.rested": "Бодр",
 	"fairtrade.fatigue.tired": "Устал",
 	"fairtrade.fatigue.exhausted": "Измотан",
@@ -2300,6 +2301,8 @@
 	"fairtrade.config.client.hide_finished_ghost.tooltip": "Когда все блоки чертежа на месте, его призрак исчезает сам. Если выключить, он остаётся, пока не уберёшь его в Гроссбухе. Действует только в твоей игре.",
 	"fairtrade.config.client.speech": "Что говорят жители",
 	"fairtrade.config.client.speech.tooltip": "Пузыри: над головой. Чат: в чате или над хотбаром, как без мода. Оба: и пузыри, и чат. Действует только в твоей игре, на любом сервере.",
+	"fairtrade.config.client.holiday_hats": "Праздничные колпаки на жителях",
+	"fairtrade.config.client.holiday_hats.tooltip": "В праздник жители носят его колпак. Только в твоей игре: на самих жителей ничего не надевается.",
 	"fairtrade.config.hint.multiplier": "В процентах: +25% значит на четверть дороже, -10% на десятую дешевле, 0% без изменений.",
 	"fairtrade.config.hint.chance": "В процентах: 0% значит никогда, 100% всегда.",
 	"fairtrade.config.preset.soft": "Мягко",

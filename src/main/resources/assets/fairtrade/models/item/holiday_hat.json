@@ -1,0 +1,22 @@
+{
+	"textures": {
+		"hat": "fairtrade:item/holiday_hat",
+		"particle": "fairtrade:item/holiday_hat"
+	},
+	"elements": [
+		{"from": [0.8, 14, 0.8], "to": [15.2, 17.5, 15.2], "faces": {"north": {"uv": [0, 0, 8, 8], "texture": "#hat"}, "south": {"uv": [0, 0, 8, 8], "texture": "#hat"}, "east": {"uv": [0, 0, 8, 8], "texture": "#hat"}, "west": {"uv": [0, 0, 8, 8], "texture": "#hat"}, "up": {"uv": [0, 0, 8, 8], "texture": "#hat"}, "down": {"uv": [0, 0, 8, 8], "texture": "#hat"}}},
+		{"from": [2, 17.5, 2], "to": [14, 20.5, 14], "faces": {"north": {"uv": [8, 0, 16, 8], "texture": "#hat"}, "south": {"uv": [8, 0, 16, 8], "texture": "#hat"}, "east": {"uv": [8, 0, 16, 8], "texture": "#hat"}, "west": {"uv": [8, 0, 16, 8], "texture": "#hat"}, "up": {"uv": [8, 0, 16, 8], "texture": "#hat"}, "down": {"uv": [8, 0, 16, 8], "texture": "#hat"}}},
+		{"from": [3.5, 20.5, 4], "to": [12.5, 23, 13], "faces": {"north": {"uv": [8, 0, 16, 8], "texture": "#hat"}, "south": {"uv": [8, 0, 16, 8], "texture": "#hat"}, "east": {"uv": [8, 0, 16, 8], "texture": "#hat"}, "west": {"uv": [8, 0, 16, 8], "texture": "#hat"}, "up": {"uv": [8, 0, 16, 8], "texture": "#hat"}, "down": {"uv": [8, 0, 16, 8], "texture": "#hat"}}},
+		{"from": [5, 23, 6], "to": [11, 25, 12.5], "faces": {"north": {"uv": [8, 0, 16, 8], "texture": "#hat"}, "south": {"uv": [8, 0, 16, 8], "texture": "#hat"}, "east": {"uv": [8, 0, 16, 8], "texture": "#hat"}, "west": {"uv": [8, 0, 16, 8], "texture": "#hat"}, "up": {"uv": [8, 0, 16, 8], "texture": "#hat"}, "down": {"uv": [8, 0, 16, 8], "texture": "#hat"}}},
+		{"from": [6.5, 24.5, 9], "to": [9.5, 26, 14], "faces": {"north": {"uv": [8, 0, 16, 8], "texture": "#hat"}, "south": {"uv": [8, 0, 16, 8], "texture": "#hat"}, "east": {"uv": [8, 0, 16, 8], "texture": "#hat"}, "west": {"uv": [8, 0, 16, 8], "texture": "#hat"}, "up": {"uv": [8, 0, 16, 8], "texture": "#hat"}, "down": {"uv": [8, 0, 16, 8], "texture": "#hat"}}},
+		{"from": [6, 23, 12.5], "to": [10, 27, 16.5], "faces": {"north": {"uv": [0, 0, 8, 8], "texture": "#hat"}, "south": {"uv": [0, 0, 8, 8], "texture": "#hat"}, "east": {"uv": [0, 0, 8, 8], "texture": "#hat"}, "west": {"uv": [0, 0, 8, 8], "texture": "#hat"}, "up": {"uv": [0, 0, 8, 8], "texture": "#hat"}, "down": {"uv": [0, 0, 8, 8], "texture": "#hat"}}}
+	],
+	"display": {
+		"gui": {"rotation": [30, 225, 0], "translation": [0, -4, 0], "scale": [0.42, 0.42, 0.42]},
+		"ground": {"translation": [0, 1, 0], "scale": [0.25, 0.25, 0.25]},
+		"fixed": {"translation": [0, -3, 0], "scale": [0.45, 0.45, 0.45]},
+		"thirdperson_righthand": {"rotation": [75, 45, 0], "translation": [0, 0, 2.5], "scale": [0.3, 0.3, 0.3]},
+		"firstperson_righthand": {"rotation": [0, 45, 0], "translation": [0, -2, 0], "scale": [0.3, 0.3, 0.3]},
+		"firstperson_lefthand": {"rotation": [0, 225, 0], "translation": [0, -2, 0], "scale": [0.3, 0.3, 0.3]}
+	}
+}

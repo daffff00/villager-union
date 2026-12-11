@@ -600,6 +600,8 @@ public final class FairTradeConfig {
 		public boolean askVoice = true;
 		/** What villagers say: in bubbles over their heads, in chat, or both. */
 		public SpeechMode speech = SpeechMode.BUBBLES;
+		/** On a holiday villagers wear the holiday's hat (drawn on this client only). */
+		public boolean holidayHats = true;
 	}
 
 	/**

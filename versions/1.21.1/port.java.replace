@@ -94,6 +94,8 @@ EnchantmentHelper\.createBook\( => net.minecraft.world.item.EnchantedBookItem.cr
 ResolvableProfile\.createResolved\( => new ResolvableProfile(
 new CustomModelData\(List\.of\(\), List\.of\(\), List\.of\(picture\), List\.of\(\)\) => new CustomModelData(com.vvvlg.fairtrade.version.Compat.placardModel(picture))
 \.setId\(\w+\)(\.useBlockDescriptionPrefix\(\))? =>
+# The holiday hat: 1.21.1 has no equippable component, so players cannot wear it there (villagers still do).
+\.equippable\(EquipmentSlot\.HEAD\) =>
 (\w+)\.getLastHurtByPlayer\(\) => ((com.vvvlg.fairtrade.mixin.LivingEntityAccessor) $1).fairtrade\$lastHurtByPlayer()
 (\w+)\.getLastHurtByPlayerMemoryTime\(\) => ((com.vvvlg.fairtrade.mixin.LivingEntityAccessor) $1).fairtrade\$lastHurtByPlayerTime()
 level\.environmentAttributes\(\)\.getValue\(EnvironmentAttributes\.VILLAGER_ACTIVITY, villager\.position\(\)\) => com.vvvlg.fairtrade.version.Compat.villagerActivity(level)

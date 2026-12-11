@@ -10,6 +10,7 @@ import com.vvvlg.fairtrade.core.DataFormat;
 import com.vvvlg.fairtrade.core.HolidayMath;
 import com.vvvlg.fairtrade.core.PriceMath;
 import com.vvvlg.fairtrade.laws.Laws;
+import com.vvvlg.fairtrade.network.HolidayPayload;
 import com.vvvlg.fairtrade.platform.Attachment;
 import com.vvvlg.fairtrade.platform.Platform;
 import com.vvvlg.fairtrade.text.ServerText;
@@ -23,6 +24,7 @@ import java.util.List;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.component.DataComponents;
+import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
@@ -63,6 +65,8 @@ public final class Holidays {
 	private static final @Nullable MonthDay START_DATE = HolidayMath.parse(System.getProperty("fairtrade.holidayDate", ""));
 	/** The date the debug command set, or null for the real one; not saved. */
 	private static @Nullable MonthDay testDate = START_DATE;
+	/** The hat every player was last told of; null before the first time. */
+	private static @Nullable String sentHat;
 	/** The real date, read once a second. */
 	private static @Nullable MonthDay realDate;
 	private static long realDateAt;
@@ -82,6 +86,7 @@ public final class Holidays {
 	}
 
 	public static void clear() {
+		sentHat = null;
 		testDate = START_DATE;
 		realDate = null;
 	}
@@ -160,8 +165,9 @@ public final class Holidays {
 
 	// ---- The player joins ------------------------------------------------------------------------------------------------
 
-	/** A player joined the world: on a holiday, a line in chat about it. */
+	/** A player joined the world: what villagers wear, and on a holiday a line in chat about it. */
 	public static void joined(ServerPlayer player) {
+		sendHat(player, hat());
 		Holiday holiday = active();
 		if (holiday == null || !ConfigManager.get().holidays.announce) {
 			return;
@@ -170,6 +176,37 @@ public final class Holidays {
 		player.sendSystemMessage(holiday.discount() > 0.0
 			? ServerText.tr("fairtrade.holiday.joined", ServerText.tr(holiday.name()), PriceMath.percentText(holiday.priceMultiplier())).withStyle(ChatFormatting.GOLD)
 			: ServerText.tr("fairtrade.holiday.joined_no_discount", ServerText.tr(holiday.name())).withStyle(ChatFormatting.GOLD));
+	}
+
+	// ---- The hat ---------------------------------------------------------------------------------------------------------
+
+	/** What villagers wear on their heads now: the holiday's hat, as an item id; "" for nothing. */
+	public static String hat() {
+		Holiday holiday = active();
+		return holiday != null ? holiday.hat() : "";
+	}
+
+	/** Once a second: when the hat changes (a holiday began or ended, the datapacks were reloaded), every player is told. */
+	public static void serverTick(MinecraftServer server) {
+		if (server.getTickCount() % UPDATE_INTERVAL != 0) {
+			return;
+		}
+
+		String hat = hat();
+		if (hat.equals(sentHat)) {
+			return;
+		}
+
+		sentHat = hat;
+		for (ServerPlayer player : server.getPlayerList().getPlayers()) {
+			sendHat(player, hat);
+		}
+	}
+
+	private static void sendHat(ServerPlayer player, String hat) {
+		if (Platform.INSTANCE.canSend(player, HolidayPayload.TYPE)) {
+			Platform.INSTANCE.send(player, new HolidayPayload(hat));
+		}
 	}
 
 	// ---- Noon --------------------------------------------------------------------------------------------------------

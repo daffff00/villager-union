@@ -1671,6 +1671,7 @@
 
 	"item.fairtrade.work_schedule": "Work Schedule",
 	"item.fairtrade.placard": "Union Placard",
+	"item.fairtrade.holiday_hat": "Holiday Hat",
 	"fairtrade.fatigue.rested": "Rested",
 	"fairtrade.fatigue.tired": "Tired",
 	"fairtrade.fatigue.exhausted": "Exhausted",
@@ -2300,6 +2301,8 @@
 	"fairtrade.config.client.hide_finished_ghost.tooltip": "Once every block of a blueprint is in place, its ghost goes away by itself. Off: it stays until you take it away in the ledger. Only in your own game.",
 	"fairtrade.config.client.speech": "What villagers say",
 	"fairtrade.config.client.speech.tooltip": "Bubbles: over their heads. Chat: in chat or over the hotbar, as without the mod. Both: bubbles and chat. Only in your own game, on any server.",
+	"fairtrade.config.client.holiday_hats": "Holiday hats on villagers",
+	"fairtrade.config.client.holiday_hats.tooltip": "On a holiday villagers wear its hat. Only in your own game: nothing is put on the villagers.",
 	"fairtrade.config.hint.multiplier": "In percent: +25% is a quarter dearer, -10% a tenth cheaper, 0% changes nothing.",
 	"fairtrade.config.hint.chance": "In percent: 0% is never, 100% always.",
 	"fairtrade.config.preset.soft": "Gentle",

@@ -18,6 +18,7 @@ import com.vvvlg.fairtrade.client.union.UnionTabletScreen;
 import com.vvvlg.fairtrade.network.BlueprintPlanPayload;
 import com.vvvlg.fairtrade.network.DebugPanelPayload;
 import com.vvvlg.fairtrade.network.CalendarPayload;
+import com.vvvlg.fairtrade.network.HolidayPayload;
 import com.vvvlg.fairtrade.network.LawsScreenPayload;
 import com.vvvlg.fairtrade.network.LedgerBookPayload;
 import com.vvvlg.fairtrade.network.MarketBoardPayload;
@@ -55,6 +56,7 @@ public final class FairTradeClient {
 		new Handler<>(TraderStatusPayload.TYPE, TradeStatusBadge::receive),
 		new Handler<>(MarketBoardPayload.TYPE, payload -> Minecraft.getInstance().gui.setScreen(new MarketBoardScreen(payload))),
 		// A calendar shown again after a mark keeps the month it showed.
+		new Handler<>(HolidayPayload.TYPE, HolidayHats::receive),
 		new Handler<>(CalendarPayload.TYPE, payload -> Minecraft.getInstance().gui.setScreen(
 			Minecraft.getInstance().gui.screen() instanceof CalendarScreen open && open.shows(payload) ? new CalendarScreen(payload, open.monthStart())
 				: new CalendarScreen(payload))),
@@ -117,6 +119,7 @@ public final class FairTradeClient {
 		SelectionFrame.clear();
 		SpeechBubbles.clear();
 		VoiceChoice.disconnected();
+		HolidayHats.clear();
 	}
 
 	/** @param handle  runs on the client thread */

@@ -4,6 +4,7 @@ import static com.vvvlg.fairtrade.gametest.Arena.player;
 import static com.vvvlg.fairtrade.gametest.Arena.require;
 
 import com.vvvlg.fairtrade.FairTrade;
+import com.vvvlg.fairtrade.client.HolidayHats;
 import com.vvvlg.fairtrade.config.ConfigManager;
 import com.vvvlg.fairtrade.config.FairTradeConfig;
 import com.vvvlg.fairtrade.core.GreetingMath.Gesture;
@@ -24,13 +25,16 @@ import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContex
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.GlobalPos;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.ai.memory.MemoryModuleType;
 import net.minecraft.world.entity.ai.village.poi.PoiTypes;
 import net.minecraft.world.entity.npc.villager.Villager;
 import net.minecraft.world.entity.npc.villager.VillagerProfession;
 import net.minecraft.world.entity.projectile.FireworkRocketEntity;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.AABB;
 
@@ -116,6 +120,17 @@ public class HolidayTest implements FabricClientGameTest {
 		this.awaitGesture(context, server, Gesture.NOD, "a stranger on a holiday");
 		context.waitTicks(Gesture.NOD.ticks() + 5);
 
+		// Villagers wear the holiday's hat, on the client only.
+		this.awaitHat(context, true);
+		server.runOnServer(s -> {
+			Villager villager = this.villager(s);
+			require(villager.getItemBySlot(EquipmentSlot.HEAD).isEmpty(), "the hat was put on the villager itself");
+			villager.snapTo(0.5, 200, 8801.0, 0.0F, 0.0F);
+		});
+		server.runCommand("tp @a 0.5 200 8803.5 180 15");
+		context.waitTicks(10);
+		context.takeScreenshot("fairtrade_holiday_hat");
+
 		// At noon the bell rings and fireworks go up over it.
 		server.runCommand("time set noon");
 		boolean rockets = false;
@@ -154,7 +169,24 @@ public class HolidayTest implements FabricClientGameTest {
 			require(Holidays.active() == null && !Holidays.discounting(), "holidays off, but one is on");
 			require(TraderStatusPayload.HOLIDAY != TraderStatusPayload.VILLAGE_HOUSE, "the holiday's bit is taken");
 		});
+		this.awaitHat(context, false);
 		config.holidays.enabled = true;
+	}
+
+	private void awaitHat(ClientGameTestContext context, boolean worn) {
+		for (int waited = 0; waited < WAIT; waited += 2) {
+			boolean now = context.computeOnClient(client -> {
+				ItemStack hat = HolidayHats.hat();
+				return !hat.isEmpty() && BuiltInRegistries.ITEM.getKey(hat.getItem()).equals(FairTrade.id("holiday_hat"));
+			});
+			if (now == worn) {
+				return;
+			}
+
+			context.waitTicks(2);
+		}
+
+		throw new AssertionError(worn ? "the client got no holiday hat" : "the client still has the holiday hat");
 	}
 
 	private void awaitGesture(ClientGameTestContext context, TestServerContext server, Gesture expected, String who) {
