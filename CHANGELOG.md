@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.6.0 (in progress): holidays
+
+For Minecraft **26.2**, **26.3** and **1.21.1**, on Fabric and NeoForge. Worlds from 0.5.1 and older load as they are.
+
+### New
+- **New Year in every village.** From December 20 to January 7, by the server's real date, every villager trades 10%
+  cheaper (the price floor still holds), greets everyone but an outcast (a stranger too, with a nod) with holiday
+  words and a spark of fireworks, and at noon the village bell rings and fireworks go up over it, once a day, when a
+  player is near and never under a roof. A player joining the world on a holiday reads about it in chat. The trade
+  screen shows "Holiday", and so does the inspect report.
+- **Holidays are datapack files** (`data/<namespace>/fairtrade/holidays/<name>.json`): name, days, discount, greeting
+  lines, fireworks and their colors. A new holiday needs no code.
+- Settings under `holidays`: on or off, a holiday every day (to try it out), the noon bell and fireworks, the news on
+  joining. Operators: `/fairtrade debug holiday` (`date 12-24`, `clear`, `noon`).
+
 ## 0.5.1: villagers greet you, masters repair, and you choose how they speak
 
 For Minecraft **26.2**, **26.3** and **1.21.1**, on Fabric and NeoForge. Worlds from 0.5.0 and older load as they are.

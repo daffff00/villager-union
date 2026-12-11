@@ -8,11 +8,17 @@ import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import com.vvvlg.fairtrade.calendar.Days;
 import com.vvvlg.fairtrade.config.ConfigManager;
 import com.vvvlg.fairtrade.config.FairTradeConfig;
+import com.vvvlg.fairtrade.core.HolidayMath;
 import com.vvvlg.fairtrade.core.LeisureMath;
+import com.vvvlg.fairtrade.core.PriceMath;
 import com.vvvlg.fairtrade.core.TrustMath;
 import com.vvvlg.fairtrade.core.VillageCalendar;
 import com.vvvlg.fairtrade.core.WorkSchedule;
+import com.vvvlg.fairtrade.holiday.Holiday;
+import com.vvvlg.fairtrade.holiday.HolidayManager;
+import com.vvvlg.fairtrade.holiday.Holidays;
 import com.vvvlg.fairtrade.laws.Laws;
+import com.vvvlg.fairtrade.market.Markets;
 import com.vvvlg.fairtrade.laws.VillageLaws;
 import com.vvvlg.fairtrade.network.DebugPanelPayload;
 import com.vvvlg.fairtrade.platform.Platform;
@@ -20,6 +26,7 @@ import com.vvvlg.fairtrade.text.ServerText;
 import com.vvvlg.fairtrade.union.Union;
 import com.vvvlg.fairtrade.union.UnionState;
 
+import java.time.MonthDay;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -37,6 +44,8 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+
+import org.jspecify.annotations.Nullable;
 
 /**
  * The operator's debug panel and its commands, to try the union out without waiting days for it. {@code /fairtrade
@@ -150,7 +159,65 @@ final class DebugCommands {
 				.then(Commands.literal("deeds")
 					.then(Commands.argument("amount", DoubleArgumentType.doubleArg(-200.0, 200.0))
 						.executes(ctx -> DebugScenes.trust(ctx.getSource(), DoubleArgumentType.getDouble(ctx, "amount")))))
-				.then(grant()));
+				.then(grant()))
+			.then(holiday());
+	}
+
+	/**
+	 * {@code holiday}: what the date and the holiday are; {@code holiday date 12-24} lives that day for holidays (not
+	 * saved), {@code holiday clear} goes back to the real date, {@code holiday noon} rings the nearest bell for the
+	 * holiday now.
+	 */
+	private static LiteralArgumentBuilder<CommandSourceStack> holiday() {
+		return Commands.literal("holiday")
+			.executes(ctx -> holidayStatus(ctx.getSource()))
+			.then(Commands.literal("date")
+				.then(Commands.argument("day", StringArgumentType.word())
+					.executes(ctx -> holidayDate(ctx.getSource(), StringArgumentType.getString(ctx, "day")))))
+			.then(Commands.literal("clear")
+				.executes(ctx -> holidayDate(ctx.getSource(), null)))
+			.then(Commands.literal("noon")
+				.executes(ctx -> holidayNoon(ctx.getSource())));
+	}
+
+	private static int holidayStatus(CommandSourceStack source) {
+		MonthDay today = Holidays.today();
+		HolidayManager.Entry entry = Holidays.activeEntry();
+		Component holiday = entry == null ? ServerText.tr("fairtrade.debug.holiday.none")
+			: ServerText.tr("fairtrade.debug.holiday.on", ServerText.tr(entry.holiday().name()), entry.id().toString(),
+				PriceMath.percentText(entry.holiday().priceMultiplier()));
+		source.sendSuccess(() -> ServerText.tr(Holidays.testDate() != null ? "fairtrade.debug.holiday.status_set" : "fairtrade.debug.holiday.status",
+			HolidayMath.format(today), holiday, HolidayManager.INSTANCE.all().size()), false);
+		return entry != null ? 1 : 0;
+	}
+
+	private static int holidayDate(CommandSourceStack source, @Nullable String text) {
+		MonthDay day = text != null ? HolidayMath.parse(text) : null;
+		if (text != null && day == null) {
+			source.sendFailure(ServerText.tr("fairtrade.debug.holiday.bad_date", text));
+			return 0;
+		}
+
+		Holidays.setTestDate(day);
+		return holidayStatus(source);
+	}
+
+	private static int holidayNoon(CommandSourceStack source) {
+		Holiday holiday = Holidays.active();
+		if (holiday == null) {
+			source.sendFailure(ServerText.tr("fairtrade.debug.holiday.none"));
+			return 0;
+		}
+
+		BlockPos bell = Markets.nearestBell(source.getLevel(), BlockPos.containing(source.getPosition()), 64);
+		if (bell == null) {
+			source.sendFailure(ServerText.tr("fairtrade.debug.holiday.no_bell"));
+			return 0;
+		}
+
+		int rockets = Holidays.celebrate(source.getLevel(), bell, holiday);
+		source.sendSuccess(() -> ServerText.tr("fairtrade.debug.holiday.rang", bell.toShortString(), rockets), false);
+		return 1;
 	}
 
 	// ---- The panel ---------------------------------------------------------------------------------------------------

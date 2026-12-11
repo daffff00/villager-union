@@ -6,6 +6,7 @@ import com.vvvlg.fairtrade.ai.Gates;
 import com.vvvlg.fairtrade.calendar.Calendars;
 import com.vvvlg.fairtrade.calendar.Days;
 import com.vvvlg.fairtrade.calendar.VillageDays;
+import com.vvvlg.fairtrade.holiday.Holidays;
 import com.vvvlg.fairtrade.config.ConfigManager;
 import com.vvvlg.fairtrade.contract.Contracts;
 import com.vvvlg.fairtrade.crafting.Crafting;
@@ -53,6 +54,7 @@ public final class FairTrade {
 		Laws.init();
 		Days.init();
 		VillageDays.init();
+		Holidays.init();
 		Calendars.init();
 		Ownership.init();
 		Tips.init();

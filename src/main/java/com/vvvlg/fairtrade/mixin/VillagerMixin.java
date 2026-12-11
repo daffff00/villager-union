@@ -5,6 +5,7 @@ import com.llamalad7.mixinextras.injector.ModifyReturnValue;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import com.vvvlg.fairtrade.calendar.VillageDays;
+import com.vvvlg.fairtrade.holiday.Holidays;
 import com.vvvlg.fairtrade.crafting.Crafting;
 import com.vvvlg.fairtrade.crafting.Restocks;
 import com.vvvlg.fairtrade.debug.ModProfiler;
@@ -78,6 +79,7 @@ public abstract class VillagerMixin {
 		started = ModProfiler.start();
 		Union.tick((Villager) (Object) this, level);
 		VillageDays.tick((Villager) (Object) this, level);
+		Holidays.tick((Villager) (Object) this, level);
 		VillageTrust.tick((Villager) (Object) this, level);
 		Elders.tick((Villager) (Object) this, level);
 		Greetings.tick((Villager) (Object) this, level);

@@ -10,6 +10,8 @@ import com.vvvlg.fairtrade.core.TraderAssessment;
 import com.vvvlg.fairtrade.core.TraderFacts;
 import com.vvvlg.fairtrade.core.TraderState;
 import com.vvvlg.fairtrade.core.WorkSchedule;
+import com.vvvlg.fairtrade.holiday.Holiday;
+import com.vvvlg.fairtrade.holiday.Holidays;
 import com.vvvlg.fairtrade.laws.FatigueState;
 import com.vvvlg.fairtrade.laws.Laws;
 import com.vvvlg.fairtrade.leisure.Leisure;
@@ -151,6 +153,13 @@ final class InspectReport {
 
 	/** What the village calendar does to its prices and its day: a market, a day off, a night shift. */
 	InspectReport calendar(Villager villager, ServerLevel level, FairTradeConfig config) {
+		// A holiday is for every villager, laws or not.
+		Holiday holiday = Holidays.active();
+		if (holiday != null && holiday.discount() > 0.0) {
+			this.lines.add(ServerText.tr("fairtrade.inspect.holiday", ServerText.tr(holiday.name()), PriceMath.percentText(holiday.priceMultiplier()))
+				.withStyle(ChatFormatting.GOLD));
+		}
+
 		if (!Laws.appliesTo(villager) || !config.calendar.enabled) {
 			return this;
 		}

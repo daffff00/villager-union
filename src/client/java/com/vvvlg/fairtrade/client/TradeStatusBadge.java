@@ -77,6 +77,10 @@ public final class TradeStatusBadge {
 			text.append(" · ").append(Component.translatable("fairtrade.state.night_shift"));
 		}
 
+		if ((status.calendar() & TraderStatusPayload.HOLIDAY) != 0) {
+			text.append(" · ").append(Component.translatable("fairtrade.state.holiday"));
+		}
+
 		// Rival shops of the trade at the bell: why the price is lower than the tier's.
 		if (status.rivals() > 0) {
 			text.append(" · ").append(Component.translatable("fairtrade.state.rivals", status.rivals()));

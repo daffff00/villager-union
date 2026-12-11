@@ -6,6 +6,8 @@ import com.vvvlg.fairtrade.config.FairTradeConfig;
 import com.vvvlg.fairtrade.core.AffinityMath;
 import com.vvvlg.fairtrade.core.GreetingMath;
 import com.vvvlg.fairtrade.core.TrustMath;
+import com.vvvlg.fairtrade.holiday.Holiday;
+import com.vvvlg.fairtrade.holiday.Holidays;
 import com.vvvlg.fairtrade.laws.Laws;
 import com.vvvlg.fairtrade.speech.Speech;
 import com.vvvlg.fairtrade.speech.SpeechLines;
@@ -32,7 +34,8 @@ import org.jspecify.annotations.Nullable;
 /**
  * A villager meets a player who comes near with a gesture, by what the village thinks of the player: a bow for one of
  * its own, a nod for a regular or a friend, a head shake and a turned back for an outcast. No words, in either speech
- * style. The sparkles are the greeted player's alone; everybody sees the head move and hears the villager.
+ * style. The sparkles are the greeted player's alone; everybody sees the head move and hears the villager. On a holiday
+ * ({@link Holidays}) everyone but an outcast is greeted, a stranger with a nod, in the holiday's words.
  *
  * <p>Who was greeted when is kept in memory only: after a restart a villager may greet once more.
  */
@@ -99,7 +102,8 @@ public final class Greetings {
 		VillageTrust.View view = VillageTrust.view(level, bell, player);
 		TrustMath.Step step = view != null ? view.step() : null;
 		boolean friend = Affinity.enabled() && Affinity.band(villager, player.getUUID()).ordinal() >= AffinityMath.Band.FRIEND.ordinal();
-		return GreetingMath.choose(step, friend, config().bowFrom, config().nodFrom);
+		return Holidays.active() != null ? GreetingMath.chooseOnHoliday(step, friend, config().bowFrom, config().nodFrom)
+			: GreetingMath.choose(step, friend, config().bowFrom, config().nodFrom);
 	}
 
 	/** The gesture the villager is making now, or null; for tests and the debug panel. */
@@ -151,8 +155,15 @@ public final class Greetings {
 			}
 		}
 
+		// On a holiday a warm greeting is the holiday's, with a spark of fireworks.
+		Holiday holiday = Holidays.active();
+		SpeechLines.Family festive = holiday != null && kind != GreetingMath.Gesture.COLD ? holiday.greetingLines() : null;
+		if (holiday != null && kind != GreetingMath.Gesture.COLD) {
+			sparkle(level, player, ParticleTypes.FIREWORK, villager, eyes, kind == GreetingMath.Gesture.BOW ? 8 : 4);
+		}
+
 		// In words too, for a player who hears them; without words the gesture says it all.
-		SpeechLines.Family words = switch (kind) {
+		SpeechLines.Family words = festive != null ? festive : switch (kind) {
 			case BOW -> SpeechLines.GREET_BOW;
 			case NOD -> SpeechLines.GREET_NOD;
 			case COLD -> SpeechLines.GREET_COLD;

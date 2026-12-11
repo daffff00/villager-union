@@ -24,6 +24,15 @@ class GreetingMathTest {
 	}
 
 	@Test
+	void onAHolidayEveryoneButAnOutcastIsGreeted() {
+		assertEquals(Gesture.COLD, GreetingMath.chooseOnHoliday(Step.OUTCAST, true, Step.ONE_OF_US, Step.REGULAR));
+		assertEquals(Gesture.NOD, GreetingMath.chooseOnHoliday(Step.STRANGER, false, Step.ONE_OF_US, Step.REGULAR));
+		assertEquals(Gesture.NOD, GreetingMath.chooseOnHoliday(null, false, Step.ONE_OF_US, Step.REGULAR));
+		assertEquals(Gesture.NOD, GreetingMath.chooseOnHoliday(Step.ACQUAINTANCE, false, Step.ONE_OF_US, Step.REGULAR));
+		assertEquals(Gesture.BOW, GreetingMath.chooseOnHoliday(Step.ONE_OF_US, false, Step.ONE_OF_US, Step.REGULAR));
+	}
+
+	@Test
 	void aFriendNodsWhateverTheVillageThinks() {
 		assertEquals(Gesture.NOD, choose(Step.STRANGER, true));
 		assertEquals(Gesture.NOD, choose(null, true));

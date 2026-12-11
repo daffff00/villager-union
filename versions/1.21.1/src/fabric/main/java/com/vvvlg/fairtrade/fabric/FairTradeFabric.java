@@ -3,6 +3,7 @@ package com.vvvlg.fairtrade.fabric;
 import com.vvvlg.fairtrade.FairTrade;
 import com.vvvlg.fairtrade.GameEvents;
 import com.vvvlg.fairtrade.blueprint.BlueprintManager;
+import com.vvvlg.fairtrade.holiday.HolidayManager;
 import com.vvvlg.fairtrade.config.ConfigManager;
 import com.vvvlg.fairtrade.content.FairTradeContent;
 import com.vvvlg.fairtrade.network.FairTradeNetwork;
@@ -62,6 +63,7 @@ public final class FairTradeFabric implements ModInitializer {
 
 		ResourceManagerHelper.get(PackType.SERVER_DATA).registerReloadListener(new Identified(FairTrade.id("shop_rules"), ShopRuleManager.INSTANCE));
 		ResourceManagerHelper.get(PackType.SERVER_DATA).registerReloadListener(new Identified(FairTrade.id("blueprints"), BlueprintManager.INSTANCE));
+		ResourceManagerHelper.get(PackType.SERVER_DATA).registerReloadListener(new Identified(FairTrade.id("holidays"), HolidayManager.INSTANCE));
 		CommandRegistrationCallback.EVENT.register(GameEvents::registerCommands);
 		ServerLifecycleEvents.SERVER_STOPPED.register(GameEvents::serverStopped);
 		ServerTickEvents.END_SERVER_TICK.register(GameEvents::serverTick);

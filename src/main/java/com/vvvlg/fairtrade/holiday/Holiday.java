@@ -1,0 +1,63 @@
+package com.vvvlg.fairtrade.holiday;
+
+import com.mojang.serialization.Codec;
+import com.mojang.serialization.DataResult;
+import com.mojang.serialization.codecs.RecordCodecBuilder;
+import com.vvvlg.fairtrade.core.HolidayMath;
+import com.vvvlg.fairtrade.speech.SpeechLines;
+
+import java.time.MonthDay;
+import java.util.List;
+
+import org.jspecify.annotations.Nullable;
+
+/**
+ * A holiday, from a datapack file data/&lt;namespace&gt;/fairtrade/holidays/&lt;name&gt;.json: its days by the real date,
+ * the discount at every villager, what villagers say to greet a player, and the noon fireworks.
+ *
+ * @param name       translation key of its name; its greetings are {@code <name>.greeting.1} and on
+ * @param from       its first day, "12-20"
+ * @param to         its last day, "01-07" (before {@code from}: it runs over the new year)
+ * @param discount   off every villager's prices, 0.1 is 10% (the price floor still holds)
+ * @param greetings  how many greeting lines it has; 0 for the usual ones
+ * @param fireworks  the village bells ring at noon and fireworks go up over them
+ * @param colors     the fireworks' colors, "#RRGGBB"
+ */
+public record Holiday(String name, MonthDay from, MonthDay to, double discount, int greetings, boolean fireworks, List<Integer> colors) {
+	/** Red, green, gold and white. */
+	public static final List<Integer> FESTIVE = List.of(0xB3312C, 0x3B511A, 0xDECF2A, 0xF0F0F0);
+
+	private static final Codec<MonthDay> DAY = Codec.STRING.comapFlatMap(text -> {
+		MonthDay day = HolidayMath.parse(text);
+		return day != null ? DataResult.success(day) : DataResult.error(() -> "Not a day like 12-24: " + text);
+	}, HolidayMath::format);
+
+	private static final Codec<Integer> COLOR = Codec.STRING.comapFlatMap(text -> {
+		Integer color = HolidayMath.color(text);
+		return color != null ? DataResult.success(color) : DataResult.error(() -> "Not a color like #B3312C: " + text);
+	}, color -> String.format("#%06X", color));
+
+	public static final Codec<Holiday> CODEC = RecordCodecBuilder.create(i -> i.group(
+		Codec.STRING.fieldOf("name").forGetter(Holiday::name),
+		DAY.fieldOf("from").forGetter(Holiday::from),
+		DAY.fieldOf("to").forGetter(Holiday::to),
+		Codec.doubleRange(0.0, 0.9).optionalFieldOf("discount", 0.0).forGetter(Holiday::discount),
+		Codec.intRange(0, 64).optionalFieldOf("greetings", 0).forGetter(Holiday::greetings),
+		Codec.BOOL.optionalFieldOf("fireworks", true).forGetter(Holiday::fireworks),
+		COLOR.listOf(1, 8).optionalFieldOf("colors", FESTIVE).forGetter(Holiday::colors)
+	).apply(i, Holiday::new));
+
+	public HolidayMath.Window window() {
+		return new HolidayMath.Window(this.from, this.to);
+	}
+
+	/** What the price is multiplied by: 0.9 for 10% off. */
+	public double priceMultiplier() {
+		return HolidayMath.priceMultiplier(this.discount);
+	}
+
+	/** Its greeting lines, or null to greet with the usual ones. */
+	public SpeechLines.@Nullable Family greetingLines() {
+		return this.greetings > 0 ? new SpeechLines.Family(this.name + ".greeting.", this.greetings) : null;
+	}
+}

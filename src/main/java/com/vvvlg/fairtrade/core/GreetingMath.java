@@ -58,6 +58,15 @@ public final class GreetingMath {
 		return Gesture.NONE;
 	}
 
+	/**
+	 * On a holiday a villager greets everybody but an outcast: a bow from the bow step on, as on any day, and a nod for
+	 * everyone else, a stranger too.
+	 */
+	public static Gesture chooseOnHoliday(TrustMath.@Nullable Step step, boolean friend, TrustMath.Step bowFrom, TrustMath.Step nodFrom) {
+		Gesture usual = choose(step, friend, bowFrom, nodFrom);
+		return usual == Gesture.NONE ? Gesture.NOD : usual;
+	}
+
 	/** Where the head is this many ticks into the gesture. */
 	public static Look look(Gesture gesture, int tick) {
 		return switch (gesture) {

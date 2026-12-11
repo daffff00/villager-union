@@ -55,6 +55,7 @@ public final class FairTradeConfig {
 	public Outcast outcast = new Outcast();
 	public Gifts gifts = new Gifts();
 	public Greetings greetings = new Greetings();
+	public Holidays holidays = new Holidays();
 	public Repair repair = new Repair();
 	public Perks perks = new Perks();
 	public Contract contract = new Contract();
@@ -774,6 +775,17 @@ public final class FairTradeConfig {
 		public TrustMath.Step nodFrom = TrustMath.Step.REGULAR;
 	}
 
+	/** Holidays from datapack files (fairtrade/holidays), by the server's real date: a discount, greetings, the bell at noon. */
+	public static final class Holidays {
+		public boolean enabled = true;
+		/** A holiday is on whatever the date (the first one): to try it out or take screenshots. */
+		public boolean always = false;
+		/** On a holiday the village bells ring at noon and fireworks go up over them. */
+		public boolean fireworks = true;
+		/** A player who joins the world on a holiday reads about it in chat. */
+		public boolean announce = true;
+	}
+
 	/** Sounds and particles. */
 	public static final class Effects {
 		/** Tired villagers sigh and yawn now and then. */
@@ -1018,6 +1030,10 @@ public final class FairTradeConfig {
 		this.greetings.cooldownMinutes = Math.clamp(this.greetings.cooldownMinutes, 1, 1440);
 		this.greetings.bowFrom = this.greetings.bowFrom == null ? TrustMath.Step.ONE_OF_US : this.greetings.bowFrom;
 		this.greetings.nodFrom = this.greetings.nodFrom == null ? TrustMath.Step.REGULAR : this.greetings.nodFrom;
+
+		if (this.holidays == null) {
+			this.holidays = new Holidays();
+		}
 
 		if (this.repair == null) {
 			this.repair = new Repair();

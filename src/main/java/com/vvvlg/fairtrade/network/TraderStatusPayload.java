@@ -23,7 +23,7 @@ import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
  * @param xpPercent     experience bonus in percent, e.g. 25
  * @param fatigue       {@link FatigueMath.Level} ordinal
  * @param mood          {@link LeisureMath.Mood} ordinal
- * @param calendar      what the village calendar adds to the price: {@link #MARKET} and/or {@link #NIGHT_SHIFT}, and
+ * @param calendar      what the village calendar adds to the price: {@link #MARKET}, {@link #NIGHT_SHIFT}, {@link #HOLIDAY}, and
  *                      {@link #VILLAGE_HOUSE} when the shop's tier gives no discount, and from bit {@link #RIVALS_SHIFT} on
  *                      how many rival shops bring the price down, and from bit {@link #BOND_SHIFT} on the discount the
  *                      player's bond with the villager brings, in tenths of a percent (an older client reads the low
@@ -35,6 +35,8 @@ public record TraderStatusPayload(int containerId, int state, int tier, int pric
 	public static final int NIGHT_SHIFT = 2;
 	/** The shop's tier comes from the village house only: its experience, not its discount. */
 	public static final int VILLAGE_HOUSE = 4;
+	/** A holiday is on and takes something off the price. */
+	public static final int HOLIDAY = 8;
 	/** The rival shops' count sits in {@link #calendar} from this bit on. */
 	public static final int RIVALS_SHIFT = 8;
 	private static final int MAX_RIVALS = 255;

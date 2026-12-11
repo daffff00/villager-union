@@ -93,6 +93,9 @@ loom.runs.matching { it.name == "clientGameTest" }.configureEach {
 	vmArg "-Dmixin.debug.verify=true"
 	// The window asking how villagers speak would stand in front of every test: VoiceScreenTest opens it itself.
 	vmArg "-Dfairtrade.askVoice=false"
+	// A day with no holiday, whatever the real date: a holiday's discount would change every price the tests check.
+	// HolidayTest sets its own dates.
+	vmArg "-Dfairtrade.holidayDate=06-15"
 	// -Pfairtrade.soakTicks=12000 keeps StressTest's world running for 10 more minutes, to check the log.
 	if (project.hasProperty("fairtrade.soakTicks")) {
 		vmArg "-Dfairtrade.soakTicks=${project.property("fairtrade.soakTicks")}"

@@ -17,6 +17,7 @@ import com.vvvlg.fairtrade.core.TraderFacts;
 import com.vvvlg.fairtrade.core.TraderState;
 import com.vvvlg.fairtrade.crafting.Crafting;
 import com.vvvlg.fairtrade.debug.ModProfiler;
+import com.vvvlg.fairtrade.holiday.Holidays;
 import com.vvvlg.fairtrade.laws.Laws;
 import com.vvvlg.fairtrade.leisure.Leisure;
 import com.vvvlg.fairtrade.market.Demand;
@@ -343,10 +344,11 @@ public final class TradeController {
 
 	/**
 	 * Price change from how the villager feels and works: fatigue and boredom make it dearer, a content villager a
-	 * little cheaper; a night shift dearer, the market a little cheaper (see {@link #calendarMultiplier}).
+	 * little cheaper; a night shift dearer, the market a little cheaper (see {@link #calendarMultiplier}); a holiday cheaper
+	 * at every villager (see {@link Holidays}).
 	 */
 	public static double wellbeingMultiplier(Villager villager, ServerLevel level, FairTradeConfig.Laws laws) {
-		return fatigueMultiplier(villager, level, laws) * Leisure.priceMultiplier(villager) * calendarMultiplier(villager, level);
+		return fatigueMultiplier(villager, level, laws) * Leisure.priceMultiplier(villager) * calendarMultiplier(villager, level) * Holidays.priceMultiplier();
 	}
 
 	/** What the calendar adds to this trader's prices now, as {@link TraderStatusPayload#calendar} bits. */
@@ -355,7 +357,8 @@ public final class TradeController {
 			return 0;
 		}
 
-		return (Laws.atMarket(villager, level) ? TraderStatusPayload.MARKET : 0) | (Laws.nightShift(villager, level) ? TraderStatusPayload.NIGHT_SHIFT : 0);
+		return (Laws.atMarket(villager, level) ? TraderStatusPayload.MARKET : 0) | (Laws.nightShift(villager, level) ? TraderStatusPayload.NIGHT_SHIFT : 0)
+			| (Holidays.discounting() ? TraderStatusPayload.HOLIDAY : 0);
 	}
 
 	/** Price change from the village calendar: market_price at the market, night_shift_price on a night shift. */

@@ -10,6 +10,7 @@
 			"com.vvvlg.fairtrade.gametest.TradingScenariosTest",
 			"com.vvvlg.fairtrade.gametest.ModdedProfessionTest",
 			"com.vvvlg.fairtrade.gametest.GreetingsTest",
+			"com.vvvlg.fairtrade.gametest.HolidayTest",
 			"com.vvvlg.fairtrade.gametest.RepairsTest",
 			"com.vvvlg.fairtrade.gametest.PerksTest",
 			"com.vvvlg.fairtrade.gametest.VoiceTest",

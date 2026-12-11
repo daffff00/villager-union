@@ -6,6 +6,7 @@ import com.vvvlg.fairtrade.blueprint.BlueprintSelection;
 import com.vvvlg.fairtrade.blueprint.SharedGhosts;
 import com.vvvlg.fairtrade.calendar.BellSignal;
 import com.vvvlg.fairtrade.calendar.Days;
+import com.vvvlg.fairtrade.holiday.Holidays;
 import com.vvvlg.fairtrade.command.FairTradeCommand;
 import com.vvvlg.fairtrade.content.LedgerActions;
 import com.vvvlg.fairtrade.content.ShopHighlights;
@@ -170,6 +171,7 @@ public final class GameEvents {
 		Ownership.seen(server, player.getUUID());
 		if (player instanceof ServerPlayer serverPlayer) {
 			SharedGhosts.joined(serverPlayer);
+			Holidays.joined(serverPlayer);
 		}
 	}
 
@@ -212,6 +214,7 @@ public final class GameEvents {
 		Elders.clear();
 		ElderCall.clear();
 		Greetings.clear();
+		Holidays.clear();
 		Perks.clear();
 		Repairs.clear();
 		BellLocks.clear();

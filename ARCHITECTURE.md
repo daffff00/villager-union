@@ -2381,6 +2381,30 @@ Mod Menu / Cloth Config — пока не сделано, опционально
   (`WeakHashMap` по жителю), в сохранения не пишутся: после перезапуска житель может поздороваться ещё раз.
 - Тесты: JUnit `GreetingMathTest`, игровой `GreetingsTest` (Чужак, Постоянный, повтор, Свой, изгой, выключено).
 
+### Праздники (0.6.0)
+
+- Праздник описан файлом датапака `data/<ns>/fairtrade/holidays/<имя>.json` (`holiday/Holiday`, грузит
+  `holiday/HolidayManager`, слушатель перезагрузки на всех трёх загрузчиках): `name` (ключ перевода), `from` и `to`
+  ("12-20", "01-07"; `to` раньше `from` значит через Новый год), `discount` (0.1), `greetings` (сколько строк
+  `<name>.greeting.N`), `fireworks`, `colors` ("#RRGGBB"). Мод несёт `fairtrade:new_year` (20.12 по 7.01, 10%, 8 строк).
+- Дата настоящая, с часов сервера (`MonthDay.now()`, раз в секунду), не календарь деревни. `holiday/Holidays.active`:
+  первый по id файл, чьи дни содержат дату (`core/HolidayMath`); `holidays.always` включает первый при любой дате;
+  `holidays.enabled` выключает всё. `/fairtrade debug holiday date 12-24` подменяет дату (в памяти), `clear`
+  возвращает, `noon` звонит в ближайший колокол сейчас. Игровые тесты Fabric стартуют с
+  `-Dfairtrade.holidayDate=06-15` (fabric.gradle): иначе в декабре праздник менял бы цены во всех тестах.
+- Скидка: множитель `Holidays.priceMultiplier()` в `TradeController.wellbeingMultiplier` у каждого жителя (с законами
+  и без), дальше общие пределы и порог цены. Значок над торговлей: бит `TraderStatusPayload.HOLIDAY` (8), строка
+  «Праздник»; осмотр: строка `fairtrade.inspect.holiday`; Jade берёт тот же множитель.
+- Поздравления: в `Greetings.choose` в праздник `GreetingMath.chooseOnHoliday` (изгою COLD, со ступени поклона BOW,
+  остальным, и Чужаку, NOD); слова из строк праздника, с искрами фейерверка. Без слов только жест, как обычно.
+- Полдень: `Holidays.tick` из `VillagerMixin`, раз в секунду; в час после 6000 тиков, если рядом с колоколом (48) есть
+  игрок и сегодня (`Days.today`) ещё не звонили: звук колокола, строка над хотбаром, до 4 ракет в 4 блоках от колокола
+  там, где над точкой нет преград (карта высот MOTION_BLOCKING; под крышей ракета взорвалась бы над головами). День
+  хранится на колоколе, attachment `fairtrade:holiday_noon` (`format`, `day`), `Holidays.init()` в `FairTrade.init`.
+- Вход игрока в праздник: строка в чат (`holidays.announce`).
+- Тесты: JUnit `HolidayMathTest`, `GreetingMathTest`; игровой `HolidayTest` (даты, 10%, Чужак получает кивок,
+  ракеты в полдень, раз в день, под крышей нет, выключено).
+
 ### Ремонт у мастеров (0.5.1)
 
 - Пакет `repair`. `Repairs.onUseEntity` в `GameEvents.useEntity` сразу после заказов. Бронник, инструментальщик,
