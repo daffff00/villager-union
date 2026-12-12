@@ -1313,6 +1313,8 @@
 	"fairtrade.debug.holiday.bad_date": "Это не дата: %s. Пиши так: 12-24.",
 	"fairtrade.debug.holiday.no_bell": "В 64 блоках нет колокола.",
 	"fairtrade.debug.holiday.rang": "Колокол на %s позвонил к празднику, ракет: %s.",
+	"fairtrade.debug.holiday.lineup": "Жителей в ряду: %s, все профессии, все типы деревень и двое детей. Они стоят на месте; /kill @e[tag=%s] уберёт их.",
+	"fairtrade.debug.holiday.lineup_no_holiday": "Праздника сейчас нет, колпаков не будет: /fairtrade debug holiday date 12-24 включит его.",
 	"fairtrade.perks.tip.4": "Подскажу, раз ты наш: %1$s (%3$s, %4$s) продаёт %2$s по %5$s изумр. У меня дороже, %6$s.",
 	"fairtrade.perks.tip.5": "Только тебе скажу: за %2$s я прошу %6$s изумр., а %1$s (%3$s, %4$s) просит %5$s.",
 	"fairtrade.repair.netherite.4": "Этот металл моим инструментам не поддаётся. Нет.",

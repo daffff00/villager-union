@@ -42,6 +42,7 @@ new DustParticleOptions\((0x[0-9A-Fa-f]+), => new DustParticleOptions(net.minecr
 \bVillagerProfession\.(NONE|ARMORER|BUTCHER|CARTOGRAPHER|CLERIC|FARMER|FISHERMAN|FLETCHER|LEATHERWORKER|LIBRARIAN|MASON|NITWIT|SHEPHERD|TOOLSMITH|WEAPONSMITH)\b => com.vvvlg.fairtrade.version.ProfessionKeys.$1
 (\w+\.getVillagerData\(\))\.withProfession\(level\.registryAccess\(\), ([\w.()]+)\) => com.vvvlg.fairtrade.version.Compat.withProfession($1, $2)
 (\w+\.getVillagerData\(\))\.withProfession\((\w+)\) => com.vvvlg.fairtrade.version.Compat.withProfession($1, $2)
+(\w+\.getVillagerData\(\))\.withType\(level\.registryAccess\(\), ([\w.()]+)\) => com.vvvlg.fairtrade.version.Compat.withType($1, $2)
 \.withLevel\( => .setLevel(
 
 # --- Colour families: Blocks.WOOL.pick(color) and friends
@@ -192,3 +193,9 @@ new ItemParticleOption\(ParticleTypes\.ITEM, Items\.(\w+)\) => new ItemParticleO
 
 # Jade 15 (1.21.1) adds the config of a toggleable provider by itself: adding it again fails the whole plugin
 {**/JadePlugin.java} [ \t]*registration\.addConfig\(Jade(?:Villager|Bell)Data\.UID, true\);\r?\n =>
+
+# NativeImage and DynamicTexture: 1.21.1 reads and writes a pixel as RGBA (the alpha is the top byte either way, and 0 is
+# clear), and its dynamic texture has no label
+{**/HolidayHats.java} \.getPixel\( => .getPixelRGBA(
+{**/HolidayHats.java} \.setPixel\( => .setPixelRGBA(
+{**/HolidayHats.java} new DynamicTexture\(festive::toString, => new DynamicTexture(

@@ -41,9 +41,17 @@ import net.minecraft.commands.CommandSource;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.EntitySpawnReason;
+import net.minecraft.world.entity.EntityTypes;
+import net.minecraft.world.entity.npc.villager.Villager;
+import net.minecraft.world.entity.npc.villager.VillagerProfession;
+import net.minecraft.world.entity.npc.villager.VillagerType;
 
 import org.jspecify.annotations.Nullable;
 
@@ -166,7 +174,7 @@ final class DebugCommands {
 	/**
 	 * {@code holiday}: what the date and the holiday are; {@code holiday date 12-24} lives that day for holidays (not
 	 * saved), {@code holiday clear} goes back to the real date, {@code holiday noon} rings the nearest bell for the
-	 * holiday now.
+	 * holiday now, {@code holiday lineup} sets up a row of villagers of every profession and type.
 	 */
 	private static LiteralArgumentBuilder<CommandSourceStack> holiday() {
 		return Commands.literal("holiday")
@@ -177,7 +185,78 @@ final class DebugCommands {
 			.then(Commands.literal("clear")
 				.executes(ctx -> holidayDate(ctx.getSource(), null)))
 			.then(Commands.literal("noon")
-				.executes(ctx -> holidayNoon(ctx.getSource())));
+				.executes(ctx -> holidayNoon(ctx.getSource())))
+			.then(Commands.literal("lineup")
+				.executes(ctx -> holidayLineup(ctx.getSource())));
+	}
+
+	/** Every profession on a plains villager, then every village type unemployed, then two children: for the holiday hats. */
+	private static final String[] LINEUP_PROFESSIONS = {"armorer", "butcher", "cartographer", "cleric", "farmer", "fisherman", "fletcher",
+		"leatherworker", "librarian", "mason", "nitwit", "shepherd", "toolsmith", "weaponsmith"};
+	private static final String[] LINEUP_TYPES = {"desert", "jungle", "plains", "savanna", "snow", "swamp", "taiga"};
+	private static final String[] LINEUP_CHILDREN = {"snow", "desert"};
+	/** The tag of the lineup's villagers: {@code /kill @e[tag=fairtrade_lineup]} takes them away. */
+	private static final String LINEUP_TAG = "fairtrade_lineup";
+
+	/**
+	 * {@code holiday lineup}: a row of villagers 6 blocks in front of the player, facing it, standing still (no AI): every
+	 * profession, every village type, two children. To look over the holiday hats on all of them at once.
+	 */
+	private static int holidayLineup(CommandSourceStack source) throws CommandSyntaxException {
+		ServerPlayer player = source.getPlayerOrException();
+		ServerLevel level = source.getLevel();
+		List<String[]> row = new ArrayList<>();
+		for (String profession : LINEUP_PROFESSIONS) {
+			row.add(new String[] {"plains", profession, ""});
+		}
+
+		for (String type : LINEUP_TYPES) {
+			row.add(new String[] {type, "none", ""});
+		}
+
+		for (String type : LINEUP_CHILDREN) {
+			row.add(new String[] {type, "none", "child"});
+		}
+
+		float yaw = player.getYRot();
+		double forwardX = -Math.sin(Math.toRadians(yaw));
+		double forwardZ = Math.cos(Math.toRadians(yaw));
+		double spacing = 1.2;
+		int made = 0;
+		for (int i = 0; i < row.size(); i++) {
+			double side = (i - (row.size() - 1) / 2.0) * spacing;
+			double x = player.getX() + forwardX * 6.0 - forwardZ * side;
+			double z = player.getZ() + forwardZ * 6.0 + forwardX * side;
+			Villager villager = EntityTypes.VILLAGER.create(level, EntitySpawnReason.COMMAND);
+			if (villager == null) {
+				continue;
+			}
+
+			villager.snapTo(x, player.getY(), z, yaw + 180.0F, 0.0F);
+			villager.setYHeadRot(yaw + 180.0F);
+			villager.setYBodyRot(yaw + 180.0F);
+			ResourceKey<VillagerType> type = ResourceKey.create(Registries.VILLAGER_TYPE, Identifier.withDefaultNamespace(row.get(i)[0]));
+			ResourceKey<VillagerProfession> profession = ResourceKey.create(Registries.VILLAGER_PROFESSION, Identifier.withDefaultNamespace(row.get(i)[1]));
+			villager.setVillagerData(villager.getVillagerData().withType(level.registryAccess(), type));
+			villager.setVillagerData(villager.getVillagerData().withProfession(level.registryAccess(), profession).withLevel(2));
+			villager.setVillagerXp(1);
+			villager.setNoAi(true);
+			villager.addTag(LINEUP_TAG);
+			if (!row.get(i)[2].isEmpty()) {
+				villager.setAge(-24000);
+			}
+
+			level.addFreshEntity(villager);
+			made++;
+		}
+
+		int count = made;
+		source.sendSuccess(() -> ServerText.tr("fairtrade.debug.holiday.lineup", count, LINEUP_TAG), false);
+		if (Holidays.active() == null) {
+			source.sendSuccess(() -> ServerText.tr("fairtrade.debug.holiday.lineup_no_holiday"), false);
+		}
+
+		return count;
 	}
 
 	private static int holidayStatus(CommandSourceStack source) {

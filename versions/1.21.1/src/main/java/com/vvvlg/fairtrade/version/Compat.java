@@ -14,6 +14,7 @@ import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.entity.npc.Villager;
 import net.minecraft.world.entity.npc.VillagerData;
 import net.minecraft.world.entity.npc.VillagerProfession;
+import net.minecraft.world.entity.npc.VillagerType;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.block.Rotation;
 
@@ -56,6 +57,10 @@ public final class Compat {
 
 	public static VillagerData withProfession(VillagerData data, Holder<VillagerProfession> profession) {
 		return data.setProfession(profession.value());
+	}
+
+	public static VillagerData withType(VillagerData data, ResourceKey<VillagerType> key) {
+		return data.setType(BuiltInRegistries.VILLAGER_TYPE.get(key));
 	}
 
 	/** A line above the hotbar. */

@@ -25,10 +25,11 @@ public abstract class VillagerModelMixin {
 	@Final
 	private ModelPart head;
 
-	// Under the holiday's hat the villager's own hat and brim are hidden; set every time, as one model draws every villager.
+	// Under the holiday's hat a child's own hat and brim are hidden (an adult's texture is trimmed instead, see
+	// VillagerProfessionLayerMixin); set every time, as one model draws every villager.
 	@Inject(method = "setupAnim(Lnet/minecraft/client/renderer/entity/state/VillagerRenderState;)V", at = @At("TAIL"))
 	private void fairtrade$holidayHat(VillagerRenderState state, CallbackInfo ci) {
-		HolidayHats.showOwnHat(this.head, !((HolidayHatState) state).fairtrade$holidayHat());
+		HolidayHats.showOwnHat(this.head, !(state.isBaby && ((HolidayHatState) state).fairtrade$holidayHat()));
 	}
 
 	// A blow at the work: the crossed arms, and what they hold, swing up and come down; the head nods with them.

@@ -1313,6 +1313,8 @@
 	"fairtrade.debug.holiday.bad_date": "Not a date: %s. Write it like 12-24.",
 	"fairtrade.debug.holiday.no_bell": "No bell within 64 blocks.",
 	"fairtrade.debug.holiday.rang": "The bell at %s rang for the holiday, rockets: %s.",
+	"fairtrade.debug.holiday.lineup": "Villagers in a row: %s, every profession and village type and two children. They stand still; /kill @e[tag=%s] takes them away.",
+	"fairtrade.debug.holiday.lineup_no_holiday": "No holiday is on, so no hats: /fairtrade debug holiday date 12-24 turns one on.",
 	"fairtrade.perks.tip.4": "A hint, since you're one of ours: %1$s (%3$s, %4$s) sells %2$s at %5$s emeralds. Mine is %6$s.",
 	"fairtrade.perks.tip.5": "Just between us: I ask %6$s emeralds for %2$s, and %1$s (%3$s, %4$s) asks %5$s.",
 	"fairtrade.repair.netherite.4": "My tools won't even scratch this metal. No.",

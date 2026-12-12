@@ -23,13 +23,16 @@ import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestServerContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
 
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.model.npc.VillagerModel;
 import net.minecraft.client.renderer.entity.VillagerRenderer;
+import net.minecraft.client.renderer.texture.DynamicTexture;
 import net.minecraft.client.renderer.entity.state.VillagerRenderState;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.GlobalPos;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
@@ -183,15 +186,17 @@ public class HolidayTest implements FabricClientGameTest {
 	}
 
 	/**
-	 * Under the holiday's hat a villager's own hat, brim and all, is hidden, whatever its profession or type; with the hats
-	 * off in the settings it is back. Screenshots of a row of villagers both ways: farmer, fisherman, shepherd, armorer,
-	 * librarian, a desert and a snowy villager, a snowy child.
+	 * Under the holiday's hat nothing a villager wears above the eyebrows sticks out, whatever its profession or type: its
+	 * textures are trimmed (hat, brim, a hood or a mask painted on the forehead), glasses, a monocle and an eye patch stay;
+	 * a child loses its own hat whole. With the hats off in the settings all is back. Screenshots of a row of villagers
+	 * both ways: farmer, fisherman, shepherd, armorer, librarian, fletcher, weaponsmith, cartographer, a swamp, a desert
+	 * and a snowy villager, a snowy child.
 	 */
 	private void lineup(ClientGameTestContext context, TestServerContext server, FairTradeConfig config) {
 		UUID[] row = new UUID[LINEUP.length];
 		server.runOnServer(s -> {
 			ServerLevel level = s.overworld();
-			Arena.build(level, LINEUP_CENTER, 9, false);
+			Arena.build(level, LINEUP_CENTER, 12, false);
 			for (int i = 0; i < LINEUP.length; i++) {
 				Villager villager = EntityTypes.VILLAGER.create(level, EntitySpawnReason.COMMAND);
 				require(villager != null, "villager not created");
@@ -210,16 +215,46 @@ public class HolidayTest implements FabricClientGameTest {
 			}
 		});
 		// The crosshair on the floor before the row, so Jade shows nothing.
-		server.runCommand("tp @a " + (LINEUP_CENTER.getX() + 0.5) + " " + LINEUP_CENTER.getY() + " " + (LINEUP_CENTER.getZ() + 7.5) + " 180 20");
+		server.runCommand("tp @a " + (LINEUP_CENTER.getX() + 0.5) + " " + LINEUP_CENTER.getY() + " " + (LINEUP_CENTER.getZ() + 10.5) + " 180 15");
 		context.waitTicks(20);
 
-		this.requireOwnHats(context, row, false, "on a holiday");
+		// The trimmed textures, pixel by pixel (x, y on a 64-wide texture; the hat's front is at 40..48, 8..18, the head's at
+		// 8..16, 8..18, its top at 8..16, 0..8): what is worn above the eyebrows is gone, what is at the eyes stays.
+		String misread = context.computeOnClient(client -> {
+			StringBuilder wrong = new StringBuilder();
+			this.requirePixel(client, "profession/librarian", 44, 4, false, "the hat's top", wrong);
+			this.requirePixel(client, "profession/librarian", 41, 15, true, "the glasses", wrong);
+			this.requirePixel(client, "profession/cartographer", 46, 14, true, "the monocle", wrong);
+			this.requirePixel(client, "profession/armorer", 12, 10, true, "the mask on the forehead", wrong);
+			this.requirePixel(client, "profession/butcher", 32, 10, true, "the band", wrong);
+			this.requirePixel(client, "profession/farmer", 33, 9, false, "the straw hat", wrong);
+			this.requirePixel(client, "profession/fletcher", 12, 4, false, "the hood on the top of the head", wrong);
+			this.requirePixel(client, "profession/fletcher", 12, 10, false, "the hood on the forehead", wrong);
+			this.requirePixel(client, "type/desert", 12, 10, false, "the head wrap", wrong);
+			this.requirePixel(client, "type/desert", 10, 13, false, "the head wrap's lower edge", wrong);
+			this.requirePixel(client, "type/desert", 33, 13, false, "the fringe of the head wrap", wrong);
+			this.requirePixel(client, "type/snow", 35, 14, false, "the ear flap", wrong);
+			this.requirePixel(client, "type/swamp", 2, 10, false, "the hood on the side of the head", wrong);
+			this.requirePixel(client, "profession/cleric", 32, 16, true, "the collar", wrong);
+			this.requirePixel(client, "type/taiga", 33, 17, true, "the scarf", wrong);
+			for (String bare : new String[] {"profession/weaponsmith", "type/plains"}) {
+				Identifier texture = Identifier.withDefaultNamespace("textures/entity/villager/" + bare + ".png");
+				if (!HolidayHats.festive(texture).equals(texture)) {
+					wrong.append(bare).append(" was trimmed, with nothing above the eyebrows; ");
+				}
+			}
+
+			return wrong.toString();
+		});
+		require(misread.isEmpty(), "trimmed wrong: " + misread);
+
+		this.requireOwnHats(context, row, true, "on a holiday");
 		context.takeScreenshot("fairtrade_holiday_hats_row");
 
 		config.client.holidayHats = false;
 		try {
 			context.waitTicks(2);
-			this.requireOwnHats(context, row, true, "with the holiday's hats off");
+			this.requireOwnHats(context, row, false, "with the holiday's hats off");
 			context.takeScreenshot("fairtrade_holiday_hats_off");
 		} finally {
 			config.client.holidayHats = true;
@@ -234,8 +269,34 @@ public class HolidayTest implements FabricClientGameTest {
 		context.waitTicks(5);
 	}
 
-	/** Whether each villager's own hat and brim are drawn: the render state and the model as the game sets them up. */
-	private void requireOwnHats(ClientGameTestContext context, UUID[] row, boolean shown, String when) {
+	/** Whether a pixel of a villager texture's holiday copy is there (see {@link HolidayHats#festive}). */
+	private void requirePixel(Minecraft client, String texture, int x, int y, boolean kept, String what, StringBuilder wrong) {
+		Identifier original = Identifier.withDefaultNamespace("textures/entity/villager/" + texture + ".png");
+		Identifier festive = HolidayHats.festive(original);
+		if (festive.equals(original)) {
+			// Nothing to take away: all of it stays.
+			if (!kept) {
+				wrong.append(texture).append(" wasn't trimmed; ");
+			}
+
+			return;
+		}
+
+		if (!(client.getTextureManager().getTexture(festive) instanceof DynamicTexture copy) || copy.getPixels() == null) {
+			wrong.append(texture).append(": no copy made; ");
+			return;
+		}
+
+		if (((copy.getPixels().getPixel(x, y) >>> 24) != 0) != kept) {
+			wrong.append(texture).append(": ").append(what).append(kept ? " is gone; " : " is still there; ");
+		}
+	}
+
+	/**
+	 * Whether each villager's own hat and brim are drawn: the render state and the model as the game sets them up. Drawn
+	 * but for a child on a holiday: an adult's textures are trimmed instead.
+	 */
+	private void requireOwnHats(ClientGameTestContext context, UUID[] row, boolean holiday, String when) {
 		String wrong = context.computeOnClient(client -> {
 			for (UUID id : row) {
 				if (!(client.level.getEntity(id) instanceof Villager villager)) {
@@ -249,7 +310,7 @@ public class HolidayTest implements FabricClientGameTest {
 				for (String part : new String[] {"hat", "hat_rim"}) {
 					ModelPart head = model.getHead();
 					ModelPart piece = head.hasChild(part) ? head.getChild(part) : head.getChild("hat").getChild(part);
-					if (piece.visible != shown) {
+					if (piece.visible != !(holiday && villager.isBaby())) {
 						return villager.getVillagerData() + (villager.isBaby() ? " (child)" : "") + ": " + part + " is " + (piece.visible ? "shown" : "hidden");
 					}
 				}
@@ -270,6 +331,10 @@ public class HolidayTest implements FabricClientGameTest {
 		new Wearer(VillagerType.PLAINS, VillagerProfession.SHEPHERD, false),
 		new Wearer(VillagerType.PLAINS, VillagerProfession.ARMORER, false),
 		new Wearer(VillagerType.PLAINS, VillagerProfession.LIBRARIAN, false),
+		new Wearer(VillagerType.PLAINS, VillagerProfession.FLETCHER, false),
+		new Wearer(VillagerType.PLAINS, VillagerProfession.WEAPONSMITH, false),
+		new Wearer(VillagerType.PLAINS, VillagerProfession.CARTOGRAPHER, false),
+		new Wearer(VillagerType.SWAMP, VillagerProfession.NONE, false),
 		new Wearer(VillagerType.DESERT, VillagerProfession.NONE, false),
 		new Wearer(VillagerType.SNOW, VillagerProfession.NONE, false),
 		new Wearer(VillagerType.SNOW, VillagerProfession.NONE, true),
