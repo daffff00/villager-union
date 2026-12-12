@@ -6,5 +6,11 @@
 	"greetings": 8,
 	"fireworks": true,
 	"colors": ["#B3312C", "#3B511A", "#DECF2A", "#F0F0F0"],
-	"hat": "fairtrade:holiday_hat"
+	"hat": "fairtrade:holiday_hat",
+	"gifts": {
+		"acquaintance": "fairtrade:holiday/new_year/acquaintance",
+		"regular": "fairtrade:holiday/new_year/regular",
+		"one_of_us": "fairtrade:holiday/new_year/one_of_us",
+		"keeper": "fairtrade:holiday/new_year/keeper"
+	}
 }

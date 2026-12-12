@@ -1,0 +1,26 @@
+{
+	"type": "minecraft:gift",
+	"pools": [
+		{
+			"rolls": 1,
+			"entries": [
+				{
+					"type": "minecraft:item",
+					"name": "minecraft:cookie",
+					"modifier": { "type": "minecraft:set_count", "count": { "type": "minecraft:uniform", "min": 4, "max": 8 } }
+				}
+			]
+		},
+		{
+			"rolls": 1,
+			"entries": [
+				{
+					"type": "minecraft:item",
+					"name": "minecraft:bread",
+					"modifier": { "type": "minecraft:set_count", "count": { "type": "minecraft:uniform", "min": 2, "max": 4 } }
+				}
+			]
+		}
+	],
+	"random_sequence": "fairtrade:holiday/new_year/acquaintance"
+}

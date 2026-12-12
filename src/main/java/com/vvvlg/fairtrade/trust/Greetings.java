@@ -7,6 +7,7 @@ import com.vvvlg.fairtrade.core.AffinityMath;
 import com.vvvlg.fairtrade.core.GreetingMath;
 import com.vvvlg.fairtrade.core.TrustMath;
 import com.vvvlg.fairtrade.holiday.Holiday;
+import com.vvvlg.fairtrade.holiday.HolidayGifts;
 import com.vvvlg.fairtrade.holiday.Holidays;
 import com.vvvlg.fairtrade.laws.Laws;
 import com.vvvlg.fairtrade.speech.Speech;
@@ -35,7 +36,8 @@ import org.jspecify.annotations.Nullable;
  * A villager meets a player who comes near with a gesture, by what the village thinks of the player: a bow for one of
  * its own, a nod for a regular or a friend, a head shake and a turned back for an outcast. No words, in either speech
  * style. The sparkles are the greeted player's alone; everybody sees the head move and hears the villager. On a holiday
- * ({@link Holidays}) everyone but an outcast is greeted, a stranger with a nod, in the holiday's words.
+ * ({@link Holidays}) everyone but an outcast is greeted, a stranger with a nod, in the holiday's words, and the elder
+ * hands the holiday's gift ({@link HolidayGifts}).
  *
  * <p>Who was greeted when is kept in memory only: after a restart a villager may greet once more.
  */
@@ -92,6 +94,10 @@ public final class Greetings {
 			GreetingMath.Gesture kind = choose(villager, level, bell, player);
 			if (kind != GreetingMath.Gesture.NONE) {
 				start(villager, level, player, kind);
+				if (kind != GreetingMath.Gesture.COLD) {
+					HolidayGifts.greeted(villager, level, bell, player);
+				}
+
 				return;
 			}
 		}

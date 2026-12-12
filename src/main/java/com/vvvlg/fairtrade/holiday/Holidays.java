@@ -176,6 +176,9 @@ public final class Holidays {
 		player.sendSystemMessage(holiday.discount() > 0.0
 			? ServerText.tr("fairtrade.holiday.joined", ServerText.tr(holiday.name()), PriceMath.percentText(holiday.priceMultiplier())).withStyle(ChatFormatting.GOLD)
 			: ServerText.tr("fairtrade.holiday.joined_no_discount", ServerText.tr(holiday.name())).withStyle(ChatFormatting.GOLD));
+		if (HolidayGifts.enabled() && !holiday.gifts().isEmpty() && !HolidayGifts.received(player.level().getServer(), player.getUUID())) {
+			player.sendSystemMessage(ServerText.tr("fairtrade.holiday.gift.waiting").withStyle(ChatFormatting.GOLD));
+		}
 	}
 
 	// ---- The hat ---------------------------------------------------------------------------------------------------------

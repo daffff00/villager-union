@@ -13,11 +13,17 @@ For Minecraft **26.2**, **26.3** and **1.21.1**, on Fabric and NeoForge. Worlds 
 - **Holiday hats.** On a holiday, villagers wear a holiday hat, drawn by the client only (the setting
   `client.holiday_hats` turns it off). Their own hat or hood goes under it for the time, so nothing sticks out, while
   a mask, glasses, a monocle, an eye patch, a band or a collar stay. Off the holiday, villagers look as always.
+- **Holiday gifts.** Once a holiday, the village's elder (any villager, in a village without one) hands a player it
+  knows a wrapped gift when it greets them. The better the village knows you, the better the gift: cookies and bread
+  for an acquaintance, then fireworks and emeralds, a cake, and an enchanted book for a keeper. Right-click it in hand
+  to unwrap. What is inside is a loot table per trust step, named in the holiday's file (`gifts`). Who got a gift is
+  kept in the world; next year's holiday gives again. Setting `holidays.gifts`.
 - **Holidays are datapack files** (`data/<namespace>/fairtrade/holidays/<name>.json`): name, days, discount, greeting
-  lines, fireworks and their colors. A new holiday needs no code.
+  lines, fireworks and their colors, gifts. A new holiday needs no code.
 - Settings under `holidays`: on or off, a holiday every day (to try it out), the noon bell and fireworks, the news on
-  joining. Operators: `/fairtrade debug holiday` (`date 12-24`, `clear`, `noon`, and `lineup`: a row of villagers of
-  every profession and village type and two children, standing still, to look over the hats).
+  joining, gifts. Operators: `/fairtrade debug holiday` (`date 12-24`, `clear`, `noon`, `gift_reset` so everyone gets
+  a gift again, and `lineup`: a row of villagers of every profession and village type and two children, standing
+  still, to look over the hats).
 
 ## 0.5.1: villagers greet you, masters repair, and you choose how they speak
 

@@ -15,6 +15,7 @@ import com.vvvlg.fairtrade.core.TrustMath;
 import com.vvvlg.fairtrade.core.VillageCalendar;
 import com.vvvlg.fairtrade.core.WorkSchedule;
 import com.vvvlg.fairtrade.holiday.Holiday;
+import com.vvvlg.fairtrade.holiday.HolidayGifts;
 import com.vvvlg.fairtrade.holiday.HolidayManager;
 import com.vvvlg.fairtrade.holiday.Holidays;
 import com.vvvlg.fairtrade.laws.Laws;
@@ -174,7 +175,8 @@ final class DebugCommands {
 	/**
 	 * {@code holiday}: what the date and the holiday are; {@code holiday date 12-24} lives that day for holidays (not
 	 * saved), {@code holiday clear} goes back to the real date, {@code holiday noon} rings the nearest bell for the
-	 * holiday now, {@code holiday lineup} sets up a row of villagers of every profession and type.
+	 * holiday now, {@code holiday lineup} sets up a row of villagers of every profession and type, {@code holiday gift_reset}
+ * lets everyone get the holiday's gift again.
 	 */
 	private static LiteralArgumentBuilder<CommandSourceStack> holiday() {
 		return Commands.literal("holiday")
@@ -187,7 +189,16 @@ final class DebugCommands {
 			.then(Commands.literal("noon")
 				.executes(ctx -> holidayNoon(ctx.getSource())))
 			.then(Commands.literal("lineup")
-				.executes(ctx -> holidayLineup(ctx.getSource())));
+				.executes(ctx -> holidayLineup(ctx.getSource())))
+			.then(Commands.literal("gift_reset")
+				.executes(ctx -> holidayGiftReset(ctx.getSource())));
+	}
+
+	/** {@code holiday gift_reset}: everyone may get the holiday's gift again. */
+	private static int holidayGiftReset(CommandSourceStack source) {
+		int count = HolidayGifts.forget(source.getServer());
+		source.sendSuccess(() -> ServerText.tr("fairtrade.debug.holiday.gift_reset", count), true);
+		return count;
 	}
 
 	/** Every profession on a plains villager, then every village type unemployed, then two children: for the holiday hats. */

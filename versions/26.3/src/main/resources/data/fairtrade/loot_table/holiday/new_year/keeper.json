@@ -1,0 +1,66 @@
+{
+	"type": "minecraft:gift",
+	"pools": [
+		{
+			"rolls": 1,
+			"entries": [
+				{
+					"type": "minecraft:item",
+					"name": "minecraft:cookie",
+					"modifier": { "type": "minecraft:set_count", "count": { "type": "minecraft:uniform", "min": 8, "max": 12 } }
+				}
+			]
+		},
+		{
+			"rolls": 1,
+			"entries": [
+				{
+					"type": "minecraft:item",
+					"name": "minecraft:bread",
+					"modifier": { "type": "minecraft:set_count", "count": { "type": "minecraft:uniform", "min": 2, "max": 4 } }
+				}
+			]
+		},
+		{
+			"rolls": 1,
+			"entries": [
+				{
+					"type": "minecraft:item",
+					"name": "minecraft:firework_rocket",
+					"modifier": { "type": "minecraft:set_count", "count": { "type": "minecraft:uniform", "min": 4, "max": 6 } }
+				}
+			]
+		},
+		{
+			"rolls": 1,
+			"entries": [
+				{
+					"type": "minecraft:item",
+					"name": "minecraft:cake",
+					"modifier": { "type": "minecraft:set_count", "count": 1 }
+				}
+			]
+		},
+		{
+			"rolls": 1,
+			"entries": [
+				{
+					"type": "minecraft:item",
+					"name": "minecraft:emerald",
+					"modifier": { "type": "minecraft:set_count", "count": { "type": "minecraft:uniform", "min": 6, "max": 10 } }
+				}
+			]
+		},
+		{
+			"rolls": 1,
+			"entries": [
+				{
+					"type": "minecraft:item",
+					"name": "minecraft:book",
+					"modifier": [{ "type": "minecraft:set_count", "count": 1 }, { "type": "minecraft:enchant_randomly", "options": "#minecraft:on_random_loot" }]
+				}
+			]
+		}
+	],
+	"random_sequence": "fairtrade:holiday/new_year/keeper"
+}

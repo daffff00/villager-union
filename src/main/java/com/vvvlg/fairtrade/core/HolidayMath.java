@@ -2,6 +2,7 @@ package com.vvvlg.fairtrade.core;
 
 import java.time.MonthDay;
 import java.util.List;
+import java.util.Map;
 
 import org.jspecify.annotations.Nullable;
 
@@ -27,6 +28,14 @@ public final class HolidayMath {
 			}
 
 			return !day.isBefore(this.from) && !day.isAfter(this.to);
+		}
+
+		/**
+		 * The year this time of the holiday began in: the same for all its days, so a gift once a holiday is once a year.
+		 * January 3 of a December 20 to January 7 holiday began the year before.
+		 */
+		public int season(MonthDay day, int year) {
+			return this.from.isAfter(this.to) && !day.isAfter(this.to) ? year - 1 : year;
 		}
 	}
 
@@ -96,5 +105,24 @@ public final class HolidayMath {
 	/** What the holiday's discount leaves of a price: 0.1 off is 0.9. */
 	public static double priceMultiplier(double discount) {
 		return 1.0 - Math.clamp(discount, 0.0, 0.9);
+	}
+
+	/**
+	 * Which of a holiday's gifts a player of this step gets: the one for the step, or else for the nearest step below it
+	 * that has one. Never an outcast; null if no step up to this one has a gift.
+	 */
+	public static <T> @Nullable T gift(Map<TrustMath.Step, T> gifts, TrustMath.@Nullable Step step) {
+		if (step == null) {
+			return null;
+		}
+
+		for (int i = step.ordinal(); i > TrustMath.Step.OUTCAST.ordinal(); i--) {
+			T gift = gifts.get(TrustMath.Step.values()[i]);
+			if (gift != null) {
+				return gift;
+			}
+		}
+
+		return null;
 	}
 }

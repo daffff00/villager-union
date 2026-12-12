@@ -786,6 +786,8 @@ public final class FairTradeConfig {
 		public boolean fireworks = true;
 		/** A player who joins the world on a holiday reads about it in chat. */
 		public boolean announce = true;
+		/** Once a holiday the village's elder (or any villager, without one) gives a player it knows a gift; what is in it is the holiday's file's. */
+		public boolean gifts = true;
 	}
 
 	/** Sounds and particles. */

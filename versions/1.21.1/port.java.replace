@@ -104,7 +104,7 @@ import net\.minecraft\.world\.attribute\.EnvironmentAttributes;\r?\n =>
 level\.debugSynchronizers\(\)\.updatePoi\(pos\); => net.minecraft.network.protocol.game.DebugPackets.sendPoiAddedPacket(level, pos);
 ([\w.]+(?:\([^()]*\))?)\.value\(\)\.name\(\) => com.vvvlg.fairtrade.version.Compat.professionName($1.value())
 InteractionResult\.SUCCESS_SERVER => InteractionResult.SUCCESS
-Items\.DYED_BUNDLE\.red\(\) => Items.BUNDLE
+Items\.DYED_BUNDLE\.(red|green)\(\) => Items.BUNDLE
 
 # --- Mixin target descriptors use slashes
 net/minecraft/world/entity/npc/villager/ => net/minecraft/world/entity/npc/

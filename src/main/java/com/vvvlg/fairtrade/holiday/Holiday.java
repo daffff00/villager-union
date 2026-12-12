@@ -4,10 +4,14 @@ import com.mojang.serialization.Codec;
 import com.mojang.serialization.DataResult;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import com.vvvlg.fairtrade.core.HolidayMath;
+import com.vvvlg.fairtrade.core.TrustMath;
 import com.vvvlg.fairtrade.speech.SpeechLines;
 
 import java.time.MonthDay;
 import java.util.List;
+import java.util.Map;
+
+import net.minecraft.resources.Identifier;
 
 import org.jspecify.annotations.Nullable;
 
@@ -23,8 +27,11 @@ import org.jspecify.annotations.Nullable;
  * @param fireworks  the village bells ring at noon and fireworks go up over them
  * @param colors     the fireworks' colors, "#RRGGBB"
  * @param hat        the item villagers wear on their heads (drawn by the client only), "" for none
+ * @param gifts      the loot table of the village's gift, by trust step ("acquaintance", "regular", "one_of_us",
+ *                   "keeper"); a step without one gets the next step's below it, once a holiday a player
  */
-public record Holiday(String name, MonthDay from, MonthDay to, double discount, int greetings, boolean fireworks, List<Integer> colors, String hat) {
+public record Holiday(String name, MonthDay from, MonthDay to, double discount, int greetings, boolean fireworks, List<Integer> colors, String hat,
+	Map<TrustMath.Step, Identifier> gifts) {
 	/** Red, green, gold and white. */
 	public static final List<Integer> FESTIVE = List.of(0xB3312C, 0x3B511A, 0xDECF2A, 0xF0F0F0);
 
@@ -32,6 +39,16 @@ public record Holiday(String name, MonthDay from, MonthDay to, double discount, 
 		MonthDay day = HolidayMath.parse(text);
 		return day != null ? DataResult.success(day) : DataResult.error(() -> "Not a day like 12-24: " + text);
 	}, HolidayMath::format);
+
+	private static final Codec<TrustMath.Step> STEP = Codec.STRING.comapFlatMap(text -> {
+		for (TrustMath.Step step : TrustMath.Step.values()) {
+			if (step != TrustMath.Step.OUTCAST && step.key().equals(text)) {
+				return DataResult.success(step);
+			}
+		}
+
+		return DataResult.error(() -> "Not a trust step like acquaintance: " + text);
+	}, TrustMath.Step::key);
 
 	private static final Codec<Integer> COLOR = Codec.STRING.comapFlatMap(text -> {
 		Integer color = HolidayMath.color(text);
@@ -46,7 +63,8 @@ public record Holiday(String name, MonthDay from, MonthDay to, double discount, 
 		Codec.intRange(0, 64).optionalFieldOf("greetings", 0).forGetter(Holiday::greetings),
 		Codec.BOOL.optionalFieldOf("fireworks", true).forGetter(Holiday::fireworks),
 		COLOR.listOf(1, 8).optionalFieldOf("colors", FESTIVE).forGetter(Holiday::colors),
-		Codec.STRING.optionalFieldOf("hat", "").forGetter(Holiday::hat)
+		Codec.STRING.optionalFieldOf("hat", "").forGetter(Holiday::hat),
+		Codec.unboundedMap(STEP, Identifier.CODEC).optionalFieldOf("gifts", Map.of()).forGetter(Holiday::gifts)
 	).apply(i, Holiday::new));
 
 	public HolidayMath.Window window() {

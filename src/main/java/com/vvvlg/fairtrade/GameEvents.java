@@ -6,6 +6,7 @@ import com.vvvlg.fairtrade.blueprint.BlueprintSelection;
 import com.vvvlg.fairtrade.blueprint.SharedGhosts;
 import com.vvvlg.fairtrade.calendar.BellSignal;
 import com.vvvlg.fairtrade.calendar.Days;
+import com.vvvlg.fairtrade.holiday.HolidayGifts;
 import com.vvvlg.fairtrade.holiday.Holidays;
 import com.vvvlg.fairtrade.command.FairTradeCommand;
 import com.vvvlg.fairtrade.content.LedgerActions;
@@ -139,6 +140,10 @@ public final class GameEvents {
 
 		if (result == InteractionResult.PASS) {
 			result = ThanksGift.onUseItem(player, level, hand);
+		}
+
+		if (result == InteractionResult.PASS) {
+			result = HolidayGifts.onUseItem(player, level, hand);
 		}
 
 		return result != InteractionResult.PASS ? result : UnionTablet.onUseItem(player, level, hand);

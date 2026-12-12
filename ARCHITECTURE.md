@@ -2402,7 +2402,19 @@ Mod Menu / Cloth Config — пока не сделано, опционально
   игрок и сегодня (`Days.today`) ещё не звонили: звук колокола, строка над хотбаром, до 4 ракет в 4 блоках от колокола
   там, где над точкой нет преград (карта высот MOTION_BLOCKING; под крышей ракета взорвалась бы над головами). День
   хранится на колоколе, attachment `fairtrade:holiday_noon` (`format`, `day`), `Holidays.init()` в `FairTrade.init`.
-- Вход игрока в праздник: строка в чат (`holidays.announce`).
+- Вход игрока в праздник: строка в чат (`holidays.announce`), и, если подарок этого праздника ещё не получен, строка о
+  нём.
+- Подарки (`holiday/HolidayGifts`, `holidays.gifts`): поле `gifts` файла праздника, таблица добычи на ступень доверия
+  (`acquaintance`, `regular`, `one_of_us`, `keeper`; ступень без своей берёт ближайшую ниже, `HolidayMath.gift`, изгою
+  никогда). Вручается при тёплом праздничном приветствии (`Greetings.tick` после `start`): старейшиной, а в деревне без
+  него любым жителем (`HolidayGifts.hands`); значит, с выключенными приветствиями подарков нет. Раз за праздник на
+  игрока: attachment `fairtrade:holiday_gifts` на верхнем мире (`format`, `players`: UUID → `<id файла>@<год начала>`,
+  `Window.season`; через Новый год один сезон), в следующем году снова. Свёрток как у `ThanksGift`: ванильный зелёный
+  мешочек (`DYED_BUNDLE.green()`, в 1.21.1 `BUNDLE`), в `CUSTOM_DATA` таблица и seed; ПКМ (`GameEvents.useItem`)
+  разворачивает: таблица бросается с этим seed (`LootContextParamSets.GIFT`), вещи в инвентарь. Работает без предметов
+  мода. Таблицы Нового года лежат по версиям (`versions/<mc>/src/main/resources/data/fairtrade/loot_table/holiday/`):
+  26.3 пишет модификаторы как `"modifier"`, 26.2 и 1.21.1 как `"functions"`, а чужое поле молча пропускается.
+  `/fairtrade debug holiday gift_reset` забывает, кто получил. Тест `HolidayGiftTest`, JUnit `HolidayMathTest`.
 - Под колпаком убирается только то, что торчало бы из-под него: шляпа или капюшон на макушке. Текстуры типа и
   профессии взрослого жителя подменяются копией (`HolidayHats.festive`, `VillagerProfessionLayerMixin` на
   `renderColoredCutoutModel`; 26.x и 1.21.1 каждая свой). Что стереть, решает `core/HatTrim` (без Minecraft, JUnit

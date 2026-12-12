@@ -9,6 +9,7 @@ import com.vvvlg.fairtrade.core.HolidayMath.Window;
 
 import java.time.MonthDay;
 import java.util.List;
+import java.util.Map;
 
 import org.junit.jupiter.api.Test;
 
@@ -77,5 +78,26 @@ class HolidayMathTest {
 		assertEquals(0.9, HolidayMath.priceMultiplier(0.1), 1e-9);
 		assertEquals(1.0, HolidayMath.priceMultiplier(-0.5), 1e-9);
 		assertEquals(0.1, HolidayMath.priceMultiplier(2.0), 1e-9);
+	}
+
+	@Test
+	void aHolidayOverTheNewYearIsOneSeason() {
+		assertEquals(2026, NEW_YEAR.season(MonthDay.of(12, 24), 2026));
+		assertEquals(2026, NEW_YEAR.season(MonthDay.of(1, 3), 2027));
+		assertEquals(2027, NEW_YEAR.season(MonthDay.of(12, 20), 2027));
+		assertEquals(2026, HALLOWEEN.season(MonthDay.of(10, 31), 2026));
+	}
+
+	@Test
+	void aGiftIsTheStepsOrTheNearestBelow() {
+		Map<TrustMath.Step, String> gifts = Map.of(TrustMath.Step.ACQUAINTANCE, "a", TrustMath.Step.ONE_OF_US, "c");
+		assertNull(HolidayMath.gift(gifts, null));
+		assertNull(HolidayMath.gift(gifts, TrustMath.Step.OUTCAST));
+		assertNull(HolidayMath.gift(gifts, TrustMath.Step.STRANGER));
+		assertEquals("a", HolidayMath.gift(gifts, TrustMath.Step.ACQUAINTANCE));
+		assertEquals("a", HolidayMath.gift(gifts, TrustMath.Step.REGULAR));
+		assertEquals("c", HolidayMath.gift(gifts, TrustMath.Step.KEEPER));
+		// An outcast gets nothing, even from a file that gives strangers a gift.
+		assertNull(HolidayMath.gift(Map.of(TrustMath.Step.STRANGER, "s"), TrustMath.Step.OUTCAST));
 	}
 }
