@@ -1,5 +1,7 @@
 package com.vvvlg.fairtrade.client.mixin;
 
+import com.vvvlg.fairtrade.client.HolidayHatState;
+import com.vvvlg.fairtrade.client.HolidayHats;
 import com.vvvlg.fairtrade.client.crafting.BlowPose;
 
 import net.minecraft.client.model.geom.ModelPart;
@@ -22,6 +24,12 @@ public abstract class VillagerModelMixin {
 	@Shadow
 	@Final
 	private ModelPart head;
+
+	// Under the holiday's hat the villager's own hat and brim are hidden; set every time, as one model draws every villager.
+	@Inject(method = "setupAnim(Lnet/minecraft/client/renderer/entity/state/VillagerRenderState;)V", at = @At("TAIL"))
+	private void fairtrade$holidayHat(VillagerRenderState state, CallbackInfo ci) {
+		HolidayHats.showOwnHat(this.head, !((HolidayHatState) state).fairtrade$holidayHat());
+	}
 
 	// A blow at the work: the crossed arms, and what they hold, swing up and come down; the head nods with them.
 	@Inject(method = "setupAnim(Lnet/minecraft/client/renderer/entity/state/VillagerRenderState;)V", at = @At("TAIL"))

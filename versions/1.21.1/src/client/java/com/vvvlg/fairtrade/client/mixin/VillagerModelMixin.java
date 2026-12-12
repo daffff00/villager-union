@@ -1,5 +1,6 @@
 package com.vvvlg.fairtrade.client.mixin;
 
+import com.vvvlg.fairtrade.client.HolidayHats;
 import com.vvvlg.fairtrade.client.crafting.WorkBlows;
 import com.vvvlg.fairtrade.union.RallyBehavior;
 
@@ -13,6 +14,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import net.minecraft.client.model.VillagerModel;
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.npc.Villager;
 
 /**
@@ -29,6 +31,14 @@ public abstract class VillagerModelMixin {
 	@Shadow
 	@Final
 	private ModelPart head;
+
+	// Under the holiday's hat the villager's own hat and brim are hidden; set every time, as one model draws every villager.
+	// The profession layer shows the hat again for its textures: VillagerProfessionLayerMixin hides it there too.
+	@Inject(method = "setupAnim(Lnet/minecraft/world/entity/Entity;FFFFF)V", at = @At("TAIL"))
+	private void fairtrade$holidayHat(Entity entity, float limbSwing, float limbSwingAmount, float ageInTicks, float headYaw, float headPitch,
+		CallbackInfo ci) {
+		HolidayHats.showOwnHat(this.head, !(entity instanceof LivingEntity living && HolidayHats.wears(living)));
+	}
 
 	// A blow at the work: the crossed arms, and what they hold, swing up and come down; the head nods with them.
 	@Inject(method = "setupAnim(Lnet/minecraft/world/entity/Entity;FFFFF)V", at = @At("TAIL"))

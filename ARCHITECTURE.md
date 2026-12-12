@@ -2402,8 +2402,17 @@ Mod Menu / Cloth Config — пока не сделано, опционально
   там, где над точкой нет преград (карта высот MOTION_BLOCKING; под крышей ракета взорвалась бы над головами). День
   хранится на колоколе, attachment `fairtrade:holiday_noon` (`format`, `day`), `Holidays.init()` в `FairTrade.init`.
 - Вход игрока в праздник: строка в чат (`holidays.announce`).
+- Своя шляпа жителя под колпаком (профессии или типа деревни, с полями) прячется целиком: `HolidayHats.wears` (тот же
+  выбор, что `onHead`), `HolidayHats.showOwnHat` ставит `visible` у частей `hat` и `hat_rim` головы (у взрослого поля
+  на шляпе, у ребёнка на голове). 26.x: флаг в `VillagerRenderState` (`HolidayHatState`, ставит `VillagerRendererMixin`),
+  `VillagerModelMixin` в конце `setupAnim` показывает или прячет каждый раз (одна модель рисует всех). 1.21.1: тот же
+  `setupAnim` по самому жителю, и `VillagerProfessionLayerMixin`: слой профессии сам включает шляпу (`hatVisible(true)`)
+  для своих текстур, под колпаком она снова прячется. Без праздника или с `client.holiday_hats` выключенным всё как в
+  ванили.
 - Тесты: JUnit `HolidayMathTest`, `GreetingMathTest`; игровой `HolidayTest` (даты, 10%, Чужак получает кивок,
-  ракеты в полдень, раз в день, под крышей нет, выключено).
+  ракеты в полдень, раз в день, под крышей нет, выключено; ряд жителей: фермер, рыбак, пастух, бронник, библиотекарь,
+  житель пустыни, снежный и снежный ребёнок, своя шляпа спрятана под колпаком и видна с выключенными колпаками, снимки
+  `fairtrade_holiday_hats_row` и `fairtrade_holiday_hats_off`).
 
 ### Ремонт у мастеров (0.5.1)
 

@@ -1,5 +1,7 @@
 package com.vvvlg.fairtrade.client.mixin;
 
+import com.vvvlg.fairtrade.client.HolidayHatState;
+import com.vvvlg.fairtrade.client.HolidayHats;
 import com.vvvlg.fairtrade.client.crafting.BlowPose;
 import com.vvvlg.fairtrade.client.crafting.WorkBlows;
 import com.vvvlg.fairtrade.union.RallyBehavior;
@@ -20,5 +22,6 @@ public abstract class VillagerRendererMixin {
 	private void fairtrade$blow(Villager villager, VillagerRenderState state, float partialTicks, CallbackInfo ci) {
 		((BlowPose) state).fairtrade$setLift(WorkBlows.lift(villager, partialTicks));
 		((BlowPose) state).fairtrade$setPlacard(RallyBehavior.isPlacard(villager.getMainHandItem()));
+		((HolidayHatState) state).fairtrade$setHolidayHat(HolidayHats.wears(villager));
 	}
 }

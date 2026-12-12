@@ -9,7 +9,8 @@
 		"HolidayHatMixin",
 		"MerchantScreenAccessor",
 		"VillagerBlowMixin",
-		"VillagerModelMixin"
+		"VillagerModelMixin",
+		"VillagerProfessionLayerMixin"
 	],
 	"injectors": {
 		"defaultRequire": 1

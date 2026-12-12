@@ -23,16 +23,24 @@ import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestServerContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
 
+import net.minecraft.client.model.geom.ModelPart;
+import net.minecraft.client.model.npc.VillagerModel;
+import net.minecraft.client.renderer.entity.VillagerRenderer;
+import net.minecraft.client.renderer.entity.state.VillagerRenderState;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.GlobalPos;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.entity.EntitySpawnReason;
+import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.ai.memory.MemoryModuleType;
 import net.minecraft.world.entity.ai.village.poi.PoiTypes;
 import net.minecraft.world.entity.npc.villager.Villager;
 import net.minecraft.world.entity.npc.villager.VillagerProfession;
+import net.minecraft.world.entity.npc.villager.VillagerType;
 import net.minecraft.world.entity.projectile.FireworkRocketEntity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Blocks;
@@ -130,6 +138,7 @@ public class HolidayTest implements FabricClientGameTest {
 		server.runCommand("tp @a 0.5 200 8803.5 180 15");
 		context.waitTicks(10);
 		context.takeScreenshot("fairtrade_holiday_hat");
+		this.lineup(context, server, config);
 
 		// At noon the bell rings and fireworks go up over it.
 		server.runCommand("time set noon");
@@ -172,6 +181,99 @@ public class HolidayTest implements FabricClientGameTest {
 		this.awaitHat(context, false);
 		config.holidays.enabled = true;
 	}
+
+	/**
+	 * Under the holiday's hat a villager's own hat, brim and all, is hidden, whatever its profession or type; with the hats
+	 * off in the settings it is back. Screenshots of a row of villagers both ways: farmer, fisherman, shepherd, armorer,
+	 * librarian, a desert and a snowy villager, a snowy child.
+	 */
+	private void lineup(ClientGameTestContext context, TestServerContext server, FairTradeConfig config) {
+		UUID[] row = new UUID[LINEUP.length];
+		server.runOnServer(s -> {
+			ServerLevel level = s.overworld();
+			Arena.build(level, LINEUP_CENTER, 9, false);
+			for (int i = 0; i < LINEUP.length; i++) {
+				Villager villager = EntityTypes.VILLAGER.create(level, EntitySpawnReason.COMMAND);
+				require(villager != null, "villager not created");
+				villager.snapTo(LINEUP_CENTER.getX() + 0.5 + (i - (LINEUP.length - 1) / 2.0) * 1.5, LINEUP_CENTER.getY(), LINEUP_CENTER.getZ() + 0.5, 0.0F, 0.0F);
+				villager.setYHeadRot(0.0F);
+				villager.setVillagerData(villager.getVillagerData().withType(level.registryAccess(), LINEUP[i].type())
+					.withProfession(level.registryAccess(), LINEUP[i].profession()).withLevel(2));
+				villager.setVillagerXp(1);
+				villager.setNoAi(true);
+				if (LINEUP[i].baby()) {
+					villager.setAge(-24000);
+				}
+
+				level.addFreshEntity(villager);
+				row[i] = villager.getUUID();
+			}
+		});
+		// The crosshair on the floor before the row, so Jade shows nothing.
+		server.runCommand("tp @a " + (LINEUP_CENTER.getX() + 0.5) + " " + LINEUP_CENTER.getY() + " " + (LINEUP_CENTER.getZ() + 7.5) + " 180 20");
+		context.waitTicks(20);
+
+		this.requireOwnHats(context, row, false, "on a holiday");
+		context.takeScreenshot("fairtrade_holiday_hats_row");
+
+		config.client.holidayHats = false;
+		try {
+			context.waitTicks(2);
+			this.requireOwnHats(context, row, true, "with the holiday's hats off");
+			context.takeScreenshot("fairtrade_holiday_hats_off");
+		} finally {
+			config.client.holidayHats = true;
+		}
+
+		server.runOnServer(s -> {
+			for (UUID id : row) {
+				Arena.villager(s, id).discard();
+			}
+		});
+		server.runCommand("tp @a 0.5 200 8803.5 180 15");
+		context.waitTicks(5);
+	}
+
+	/** Whether each villager's own hat and brim are drawn: the render state and the model as the game sets them up. */
+	private void requireOwnHats(ClientGameTestContext context, UUID[] row, boolean shown, String when) {
+		String wrong = context.computeOnClient(client -> {
+			for (UUID id : row) {
+				if (!(client.level.getEntity(id) instanceof Villager villager)) {
+					return "villager " + id + " isn't on the client";
+				}
+
+				VillagerRenderer renderer = (VillagerRenderer) client.getEntityRenderDispatcher().getRenderer(villager);
+				VillagerRenderState state = renderer.createRenderState(villager, 0.0F);
+				VillagerModel model = renderer.getModel();
+				model.setupAnim(state);
+				for (String part : new String[] {"hat", "hat_rim"}) {
+					ModelPart head = model.getHead();
+					ModelPart piece = head.hasChild(part) ? head.getChild(part) : head.getChild("hat").getChild(part);
+					if (piece.visible != shown) {
+						return villager.getVillagerData() + (villager.isBaby() ? " (child)" : "") + ": " + part + " is " + (piece.visible ? "shown" : "hidden");
+					}
+				}
+			}
+
+			return null;
+		});
+		require(wrong == null, when + ": " + wrong);
+	}
+
+	private record Wearer(ResourceKey<VillagerType> type, ResourceKey<VillagerProfession> profession, boolean baby) {
+	}
+
+	private static final BlockPos LINEUP_CENTER = new BlockPos(40, 200, 8800);
+	private static final Wearer[] LINEUP = {
+		new Wearer(VillagerType.PLAINS, VillagerProfession.FARMER, false),
+		new Wearer(VillagerType.PLAINS, VillagerProfession.FISHERMAN, false),
+		new Wearer(VillagerType.PLAINS, VillagerProfession.SHEPHERD, false),
+		new Wearer(VillagerType.PLAINS, VillagerProfession.ARMORER, false),
+		new Wearer(VillagerType.PLAINS, VillagerProfession.LIBRARIAN, false),
+		new Wearer(VillagerType.DESERT, VillagerProfession.NONE, false),
+		new Wearer(VillagerType.SNOW, VillagerProfession.NONE, false),
+		new Wearer(VillagerType.SNOW, VillagerProfession.NONE, true),
+	};
 
 	private void awaitHat(ClientGameTestContext context, boolean worn) {
 		for (int waited = 0; waited < WAIT; waited += 2) {

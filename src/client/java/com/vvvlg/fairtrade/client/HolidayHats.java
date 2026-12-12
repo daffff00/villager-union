@@ -3,6 +3,7 @@ package com.vvvlg.fairtrade.client;
 import com.vvvlg.fairtrade.config.ConfigManager;
 import com.vvvlg.fairtrade.network.HolidayPayload;
 
+import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.EquipmentSlot;
@@ -43,6 +44,26 @@ public final class HolidayHats {
 		}
 
 		return hat;
+	}
+
+	/** Whether the head layer draws the holiday's hat on this entity now (see {@link #onHead}). */
+	public static boolean wears(LivingEntity entity) {
+		ItemStack worn = entity.getItemBySlot(EquipmentSlot.HEAD);
+		return onHead(entity, EquipmentSlot.HEAD, worn) != worn;
+	}
+
+	/**
+	 * Shows or hides a villager model's own hat, its brim with it: under the holiday's hat the hat of the profession or
+	 * of the villager's type would stick out. An adult's brim hangs on the hat, a child's on the head.
+	 */
+	public static void showOwnHat(ModelPart head, boolean visible) {
+		if (head.hasChild("hat")) {
+			head.getChild("hat").visible = visible;
+		}
+
+		if (head.hasChild("hat_rim")) {
+			head.getChild("hat_rim").visible = visible;
+		}
 	}
 
 	private static ItemStack resolve(String id) {
