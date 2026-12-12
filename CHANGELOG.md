@@ -18,11 +18,11 @@ For Minecraft **26.2**, **26.3** and **1.21.1**, on Fabric and NeoForge. Worlds 
   for an acquaintance, then fireworks and emeralds, a cake, and an enchanted book for a keeper. Right-click it in hand
   to unwrap. What is inside is a loot table per trust step, named in the holiday's file (`gifts`). Who got a gift is
   kept in the world; next year's holiday gives again. Setting `holidays.gifts`.
-- **Holiday fair.** Once a day on a holiday, in the morning, two fair traders come to a village's bell when a player
-  is near, each with one rare offer for emeralds, and leave in the evening. New Year: a totem of undying and a mending
-  book (one each a fair), a heart of the sea, a music disc, sea lanterns and a stack of rockets. Offers and prices are
-  in the holiday's file (`fair`). Ordinary wandering traders are left as they are. Settings: on or off, how many
-  traders, the hours.
+- **Holiday fair.** Once a day on a holiday, in the morning, two fair traders in holiday hats come to a village's
+  bell when a player is near and leave in the evening. Each sells what a wandering trader does, one thing swapped for a
+  rare offer for emeralds. New Year: a totem of undying and a mending book (one each a fair), a heart of the sea, a
+  music disc, sea lanterns and a stack of rockets. Offers and prices are in the holiday's file (`fair`). Ordinary
+  wandering traders are left as they are. Settings: on or off, how many traders, the hours.
 - **Holidays are datapack files** (`data/<namespace>/fairtrade/holidays/<name>.json`): name, days, discount, greeting
   lines, fireworks and their colors, gifts, the fair. A new holiday needs no code.
 - Settings under `holidays`: on or off, a holiday every day (to try it out), the noon bell and fireworks, the news on

@@ -6,6 +6,7 @@ import com.vvvlg.fairtrade.config.ConfigManager;
 import com.vvvlg.fairtrade.config.FairTradeConfig;
 import com.vvvlg.fairtrade.holiday.Holiday;
 import com.vvvlg.fairtrade.holiday.HolidayFair;
+import com.vvvlg.fairtrade.holiday.HolidayGarlands;
 import com.vvvlg.fairtrade.holiday.Holidays;
 
 import java.time.MonthDay;
@@ -23,21 +24,25 @@ import net.minecraft.core.GlobalPos;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.EntitySpawnReason;
+import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.ai.memory.MemoryModuleType;
 import net.minecraft.world.entity.ai.village.poi.PoiTypes;
 import net.minecraft.world.entity.npc.villager.Villager;
 import net.minecraft.world.entity.npc.villager.VillagerProfession;
 import net.minecraft.world.entity.npc.wanderingtrader.WanderingTrader;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.trading.MerchantOffer;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.AABB;
 
 /**
- * The holiday fair: in the morning of a holiday, with a player near, two traders come to the bell, each with one offer
- * of the holiday's file for emeralds, leaving by the evening; not twice a day; every offer of the file makes a trade (the
- * totem and mending once a fair); an ordinary wandering trader isn't one of them; none in the evening or with the fair off.
+ * The holiday fair: in the morning of a holiday, with a player near, two traders come to the bell, each with the usual
+ * wares, the last swapped for an offer of the holiday's file for emeralds, no name tag, leaving by the evening; not
+ * twice a day; every offer of the file makes a trade (the totem and mending once a fair); an ordinary wandering trader
+ * isn't one of them; none in the evening or with the fair off.
+ * The traders wear the holiday's hat. Garlands (not drawn yet): one hangs over the workstation of a villager with a shop.
  */
 public class HolidayFairTest implements FabricClientGameTest {
 	private static final BlockPos CENTER = new BlockPos(0, 200, 10400);
@@ -93,10 +98,13 @@ public class HolidayFairTest implements FabricClientGameTest {
 			require(traders.size() == config.holidays.fairTraders, "traders at the fair: " + traders.size() + ", expected " + config.holidays.fairTraders);
 			Set<String> sold = new HashSet<>();
 			for (WanderingTrader trader : traders) {
-				require(trader.getOffers().size() == 1, "a fair trader has " + trader.getOffers().size() + " offers");
-				MerchantOffer offer = trader.getOffers().get(0);
+				// A wandering trader's wares, the last one swapped for the fair's rare offer.
+				require(trader.getOffers().size() >= 2, "a fair trader has " + trader.getOffers().size() + " offers, no usual wares");
+				MerchantOffer offer = trader.getOffers().get(trader.getOffers().size() - 1);
 				require(offer.getCostA().is(Items.EMERALD), "a fair trader wants " + offer.getCostA());
-				require(trader.getCustomName() != null, "a fair trader has no name");
+				require(trader.getCustomName() == null, "a fair trader has a name tag: " + trader.getCustomName());
+				require(ItemStack.isSameItem(trader.getItemBySlot(EquipmentSlot.HEAD), HolidayFair.hat(Holidays.active())), "a fair trader wears "
+					+ trader.getItemBySlot(EquipmentSlot.HEAD) + ", not the holiday's hat");
 				// 9:00 to 18:00: 9000 ticks, less what passed.
 				require(trader.getDespawnDelay() > 8000 && trader.getDespawnDelay() <= 9000, "a fair trader leaves in " + trader.getDespawnDelay());
 				sold.add(offer.getResult().getItem().toString());
@@ -133,8 +141,15 @@ public class HolidayFairTest implements FabricClientGameTest {
 			require(ordinary != null && !HolidayFair.isFair(ordinary), "an ordinary wandering trader counts as the fair's");
 			ordinary.discard();
 
+
+			// A garland hangs over the farmer's stall.
+			Villager farmer = level.getEntitiesOfClass(Villager.class, new AABB(STATION).inflate(8.0)).stream().findFirst().orElseThrow();
+			HolidayGarlands.Garland garland = HolidayGarlands.at(farmer, level);
+			require(garland != null && garland.over().equals(STATION), "no garland over the farmer's stall: " + garland);
+		});
+		server.runOnServer(s -> {
 			this.traders(s).forEach(WanderingTrader::discard);
-			HolidayFair.forget(level, BELL);
+			HolidayFair.forget(s.overworld(), BELL);
 		});
 
 		// In the evening, no fair.

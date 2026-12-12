@@ -1147,7 +1147,6 @@
 	"fairtrade.config.holidays.fair_from.tooltip": "The hour by the game's clock the traders come, from 6 to 23.",
 	"fairtrade.config.holidays.fair_until": "Fair closes at",
 	"fairtrade.config.holidays.fair_until.tooltip": "The hour by the game's clock the traders leave, up to 24 (midnight).",
-	"fairtrade.holiday.fair.trader": "%s fair trader",
 	"fairtrade.holiday.fair.opened": "The %s fair has come to the bell!",
 	"fairtrade.config.holidays.gifts": "Holiday gifts",
 	"fairtrade.config.holidays.gifts.tooltip": "Once a holiday the village's elder gives a player the village knows a wrapped gift when it greets them; in a village without an elder, any villager. The better the village knows you, the better the gift. What is in it, the holiday's datapack file says. Comes with the greeting, so greetings must be on too.",

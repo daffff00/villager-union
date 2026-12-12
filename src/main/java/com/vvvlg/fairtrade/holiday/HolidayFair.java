@@ -30,6 +30,7 @@ import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntitySpawnReason;
+import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.npc.villager.Villager;
 import net.minecraft.world.entity.npc.wanderingtrader.WanderingTrader;
@@ -38,7 +39,6 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.trading.ItemCost;
 import net.minecraft.world.item.trading.MerchantOffer;
-import net.minecraft.world.item.trading.MerchantOffers;
 import net.minecraft.world.level.block.entity.BellBlockEntity;
 import net.minecraft.world.level.storage.loot.LootParams;
 import net.minecraft.world.level.storage.loot.LootTable;
@@ -50,9 +50,10 @@ import org.jspecify.annotations.Nullable;
 
 /**
  * The holiday fair (config {@code holidays.fair}): once a day on a holiday, in the fair's hours, a couple of wandering
- * traders come to a village's bell when a player is near, each with one rare offer from the holiday's file
- * ({@link Holiday#fair}), and leave in the evening (vanilla's despawn delay, so a restart doesn't keep them). They carry
- * a tag; ordinary wandering traders are left as they are. The day of the last fair is kept on the bell.
+ * traders come to a village's bell when a player is near, each with a wandering trader's wares, one of them swapped
+ * for a rare offer from the holiday's file ({@link Holiday#fair}), and leave in the evening (vanilla's despawn delay,
+ * so a restart doesn't keep them). They carry a tag and the holiday's hat; ordinary wandering traders are left as they
+ * are. The day of the last fair is kept on the bell.
  */
 public final class HolidayFair {
 	/** On every fair trader. */
@@ -157,12 +158,22 @@ public final class HolidayFair {
 			}
 
 			trader.snapTo(at.getX() + 0.5, at.getY(), at.getZ() + 0.5, random.nextFloat() * 360.0F, 0.0F);
-			trader.setCustomName(ServerText.tr("fairtrade.holiday.fair.trader", ServerText.tr(holiday.name())));
-			MerchantOffers offers = trader.getOffers();
-			offers.clear();
-			offers.add(offer);
+			// A wandering trader's own wares, its last one (vanilla's rarer pick) swapped for the fair's rare thing.
+			List<MerchantOffer> offers = trader.getOffers();
+			if (offers.isEmpty()) {
+				offers.add(offer);
+			} else {
+				offers.set(offers.size() - 1, offer);
+			}
 			trader.setDespawnDelay(Math.max(1, ticks));
 			trader.setWanderTarget(bell);
+			ItemStack hat = hat(holiday);
+			if (!hat.isEmpty()) {
+				// A real item on its head, seen by every client; it goes with the trader and never drops.
+				trader.setItemSlot(EquipmentSlot.HEAD, hat);
+				trader.setDropChance(EquipmentSlot.HEAD, 0.0F);
+			}
+
 			trader.addTag(TAG);
 			level.addFreshEntity(trader);
 			level.sendParticles(ParticleTypes.FIREWORK, trader.getX(), trader.getY() + 1.0, trader.getZ(), 16, 0.3, 0.5, 0.3, 0.05);
@@ -182,6 +193,13 @@ public final class HolidayFair {
 		}
 
 		return came;
+	}
+
+	/** The holiday's hat as an item, or empty if it has none (or the mod's content is off). */
+	public static ItemStack hat(Holiday holiday) {
+		Identifier id = holiday.hat().isEmpty() ? null : Identifier.tryParse(holiday.hat());
+		Optional<Item> item = id != null ? BuiltInRegistries.ITEM.getOptional(id) : Optional.empty();
+		return item.isEmpty() || item.get() == Items.AIR ? ItemStack.EMPTY : new ItemStack(item.get());
 	}
 
 	/** The trade of an offer of the fair; null if what it sells doesn't exist. */
