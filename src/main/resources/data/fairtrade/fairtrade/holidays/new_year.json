@@ -12,5 +12,13 @@
 		"regular": "fairtrade:holiday/new_year/regular",
 		"one_of_us": "fairtrade:holiday/new_year/one_of_us",
 		"keeper": "fairtrade:holiday/new_year/keeper"
-	}
+	},
+	"fair": [
+		{ "item": "minecraft:totem_of_undying", "price": 40, "uses": 1 },
+		{ "loot": "fairtrade:holiday/new_year/fair_mending", "price": 32, "uses": 1 },
+		{ "item": "minecraft:heart_of_the_sea", "price": 24, "uses": 2 },
+		{ "item": "minecraft:music_disc_cat", "price": 12, "uses": 2 },
+		{ "item": "minecraft:sea_lantern", "count": 4, "price": 6, "uses": 8 },
+		{ "item": "minecraft:firework_rocket", "count": 64, "price": 8, "uses": 4 }
+	]
 }

@@ -788,6 +788,14 @@ public final class FairTradeConfig {
 		public boolean announce = true;
 		/** Once a holiday the village's elder (or any villager, without one) gives a player it knows a gift; what is in it is the holiday's file's. */
 		public boolean gifts = true;
+		/** Once a day on a holiday a fair comes to each village's bell with a player near: traders with one rare offer each (the holiday's file). */
+		public boolean fair = true;
+		/** How many traders come to a fair. */
+		public int fairTraders = 2;
+		/** The hour the fair comes, by the game's clock (8 is 8:00). */
+		public int fairFrom = 8;
+		/** The hour the fair's traders leave. */
+		public int fairUntil = 18;
 	}
 
 	/** Sounds and particles. */
@@ -1038,6 +1046,11 @@ public final class FairTradeConfig {
 		if (this.holidays == null) {
 			this.holidays = new Holidays();
 		}
+
+		this.holidays.fairTraders = Math.clamp(this.holidays.fairTraders, 1, 8);
+		// The game's day starts at 6:00: the fair keeps to it, up to midnight.
+		this.holidays.fairFrom = Math.clamp(this.holidays.fairFrom, 6, 23);
+		this.holidays.fairUntil = Math.clamp(this.holidays.fairUntil, this.holidays.fairFrom + 1, 24);
 
 		if (this.repair == null) {
 			this.repair = new Repair();

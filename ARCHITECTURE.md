@@ -2415,6 +2415,15 @@ Mod Menu / Cloth Config — пока не сделано, опционально
   мода. Таблицы Нового года лежат по версиям (`versions/<mc>/src/main/resources/data/fairtrade/loot_table/holiday/`):
   26.3 пишет модификаторы как `"modifier"`, 26.2 и 1.21.1 как `"functions"`, а чужое поле молча пропускается.
   `/fairtrade debug holiday gift_reset` забывает, кто получил. Тест `HolidayGiftTest`, JUnit `HolidayMathTest`.
+- Ярмарка (`holiday/HolidayFair`, `holidays.fair`, `fair_traders`, `fair_from`, `fair_until`): поле `fair` файла
+  праздника, список предложений (`item` и `count` или `loot`, таблица добычи для особой вещи вроде книги «Починка»;
+  `price` в изумрудах, `uses` за ярмарку). Раз в день в часы ярмарки житель (тик из `VillagerMixin`, как полдень)
+  открывает ярмарку своего колокола, если рядом игрок: день хранится на колоколе, attachment `fairtrade:holiday_fair`
+  (`Holidays.Rung`). Приходят ванильные странствующие торговцы с тегом `fairtrade_fair`, праздничным именем и одним
+  предложением каждый (разные, из перемешанного списка), без лам; `setWanderTarget` к колоколу, `setDespawnDelay` до
+  часа ухода, так что уходят сами и после перезапуска. Обычных странствующих торговцев не трогает; пересчёт цен
+  (`pricing.affect_wandering_trader`) ярмарочных пропускает. Таблица «Починки» по версиям, как у подарков.
+  Тест `HolidayFairTest`.
 - Под колпаком убирается только то, что торчало бы из-под него: шляпа или капюшон на макушке. Текстуры типа и
   профессии взрослого жителя подменяются копией (`HolidayHats.festive`, `VillagerProfessionLayerMixin` на
   `renderColoredCutoutModel`; 26.x и 1.21.1 каждая свой). Что стереть, решает `core/HatTrim` (без Minecraft, JUnit

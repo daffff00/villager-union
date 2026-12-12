@@ -17,6 +17,7 @@ import com.vvvlg.fairtrade.core.TraderFacts;
 import com.vvvlg.fairtrade.core.TraderState;
 import com.vvvlg.fairtrade.crafting.Crafting;
 import com.vvvlg.fairtrade.debug.ModProfiler;
+import com.vvvlg.fairtrade.holiday.HolidayFair;
 import com.vvvlg.fairtrade.holiday.Holidays;
 import com.vvvlg.fairtrade.laws.Laws;
 import com.vvvlg.fairtrade.leisure.Leisure;
@@ -296,7 +297,8 @@ public final class TradeController {
 		// ended properly (a crash after an autosave) and would otherwise add up.
 		PriceApplier.reset(trader.getOffers());
 		FairTradeConfig config = ConfigManager.get();
-		if (!config.enabled || !config.pricing.affectWanderingTrader) {
+		// A fair trader sells at the holiday file's prices.
+		if (!config.enabled || !config.pricing.affectWanderingTrader || HolidayFair.isFair(trader)) {
 			return false;
 		}
 

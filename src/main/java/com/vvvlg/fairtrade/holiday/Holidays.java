@@ -52,7 +52,7 @@ public final class Holidays {
 	private static final Attachment<Rung> RUNG = Platform.INSTANCE.attachment(FairTrade.id("holiday_noon"), Rung.CODEC);
 	private static final int UPDATE_INTERVAL = 20;
 	/** Players this close to the bell hear it and read the news; with nobody near, the bell waits for them. */
-	private static final double NEWS_RADIUS = 48.0;
+	static final double NEWS_RADIUS = 48.0;
 	private static final int ROCKETS = 4;
 	/** Blocks from the bell the rockets go up, at most. */
 	private static final int ROCKET_SPREAD = 4;
@@ -241,7 +241,7 @@ public final class Holidays {
 		celebrate(level, bell, holiday);
 	}
 
-	private static boolean nobodyNear(ServerLevel level, BlockPos bell) {
+	static boolean nobodyNear(ServerLevel level, BlockPos bell) {
 		Vec3 center = Vec3.atCenterOf(bell);
 		for (ServerPlayer player : level.players()) {
 			if (!player.isSpectator() && player.position().closerThan(center, NEWS_RADIUS)) {
