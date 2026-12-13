@@ -356,7 +356,7 @@ and Strict presets (the price changes, the price floor and how strict the union 
   orders from masters: the days of work, the price, the breaks, how long a finished one waits.
 - `rallies.*`: the villagers' union: points for each offence and the threshold of a rally, the payoff, the boycott,
   the petition, the thanks, the breakout (`jailbreak`), the iron golem's warning (`golem_warning`) and the union
-  tablet (`tablet`, `tablet_price`).
+  tablet (`tablet`, `tablet_price`, `tablet_sheets`).
 - `blueprints.enabled`, `blueprints.max_size`: the Blueprints tab of the ledger book, and the largest blueprint loaded
   (48 blocks each way by default).
 - `shops.*`: keep villagers off decoration, sending villagers with the ledger, how far, which fence gates villagers

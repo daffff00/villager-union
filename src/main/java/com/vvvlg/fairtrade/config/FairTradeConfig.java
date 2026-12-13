@@ -544,6 +544,8 @@ public final class FairTradeConfig {
 		public boolean tablet = true;
 		/** Emeralds the cartographer asks for the tablet. */
 		public int tabletPrice = 8;
+		/** How many papers the tablet holds (contracts, schedules, petitions, tickets, maps); 0 for none. */
+		public int tabletSheets = 7;
 	}
 
 	/** Buildings to copy, shown in the ledger book: the mod's, data packs', and the server's own in config/fairtrade/blueprints. */
@@ -1248,6 +1250,7 @@ public final class FairTradeConfig {
 		u.jailbreakAfter = Math.clamp(u.jailbreakAfter, 1, 10);
 		u.golemAfter = Math.clamp(u.golemAfter, 1, 10);
 		u.tabletPrice = Math.clamp(u.tabletPrice, 1, 64);
+		u.tabletSheets = Math.clamp(u.tabletSheets, 0, 32);
 
 		if (this.orders == null) {
 			this.orders = new Orders();

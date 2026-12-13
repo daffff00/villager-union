@@ -9,6 +9,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.function.BiConsumer;
+import java.util.stream.Stream;
 
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.Holder;
@@ -138,7 +139,8 @@ public final class FairTradeContent {
 		workSchedule = new Item(hint(new Item.Properties().setId(WORK_SCHEDULE_ITEM).stacksTo(1), "item.fairtrade.work_schedule.hint"));
 		placard = new Item(new Item.Properties().setId(PLACARD_ITEM).stacksTo(1));
 		Item holidayHat = new Item(new Item.Properties().setId(HOLIDAY_HAT_ITEM).stacksTo(1).equippable(EquipmentSlot.HEAD));
-		unionTablet = new Item(hint(new Item.Properties().setId(UNION_TABLET_ITEM).stacksTo(1), "item.fairtrade.union_tablet.hint"));
+		unionTablet = new TabletItem(hint(new Item.Properties().setId(UNION_TABLET_ITEM).stacksTo(1), "item.fairtrade.union_tablet.hint",
+			"item.fairtrade.union_tablet.hint_sheets", "item.fairtrade.union_tablet.hint_turn"));
 		registry.accept(SHOP_SIGN_ITEM, signItem);
 		registry.accept(LEDGER_ITEM, ledger);
 		registry.accept(MARKET_BOARD_ITEM, boardItem);
@@ -152,9 +154,9 @@ public final class FairTradeContent {
 		registry.accept(UNION_TABLET_ITEM, unionTablet);
 	}
 
-	/** A grey line under the item's name that says what it is for. */
-	private static Item.Properties hint(Item.Properties properties, String key) {
-		return properties.component(DataComponents.LORE, new ItemLore(List.of(Component.translatable(key).withStyle(HINT))));
+	/** Grey lines under the item's name that say what it is for. */
+	private static Item.Properties hint(Item.Properties properties, String... keys) {
+		return properties.component(DataComponents.LORE, new ItemLore(Stream.of(keys).<Component>map(key -> Component.translatable(key).withStyle(HINT)).toList()));
 	}
 
 	private static final Style HINT = Style.EMPTY.withColor(ChatFormatting.GRAY).withItalic(false);

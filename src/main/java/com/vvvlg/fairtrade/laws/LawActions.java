@@ -5,6 +5,7 @@ import com.vvvlg.fairtrade.advancement.FairTradeAdvancements;
 import com.vvvlg.fairtrade.config.ConfigManager;
 import com.vvvlg.fairtrade.config.FairTradeConfig;
 import com.vvvlg.fairtrade.content.FairTradeContent;
+import com.vvvlg.fairtrade.content.TabletSheets;
 import com.vvvlg.fairtrade.core.OwnershipMath;
 import com.vvvlg.fairtrade.core.WorkSchedule;
 import com.vvvlg.fairtrade.network.CouncilPayload;
@@ -350,7 +351,7 @@ public final class LawActions {
 
 	private static void saveVillager(ServerPlayer player, Villager villager, SaveLawsPayload payload) {
 		if (!Laws.appliesTo(villager) || player.distanceTo(villager) > REACH
-			|| !(FairTradeContent.isWorkSchedule(player.getMainHandItem()) || FairTradeContent.isWorkSchedule(player.getOffhandItem()))) {
+			|| !TabletSheets.holds(player, FairTradeContent::isWorkSchedule)) {
 			return;
 		}
 

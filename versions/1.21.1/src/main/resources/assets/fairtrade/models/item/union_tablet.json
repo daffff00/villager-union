@@ -231,5 +231,49 @@
 			"rotation": [90, 90, 0],
 			"translation": [3, 0, 4]
 		}
-	}
+	},
+	"overrides": [
+		{
+			"predicate": {
+				"custom_model_data": 1
+			},
+			"model": "fairtrade:item/tablet/paper_1"
+		},
+		{
+			"predicate": {
+				"custom_model_data": 2
+			},
+			"model": "fairtrade:item/tablet/paper_2"
+		},
+		{
+			"predicate": {
+				"custom_model_data": 3
+			},
+			"model": "fairtrade:item/tablet/paper_3"
+		},
+		{
+			"predicate": {
+				"custom_model_data": 4
+			},
+			"model": "fairtrade:item/tablet/paper_4"
+		},
+		{
+			"predicate": {
+				"custom_model_data": 5
+			},
+			"model": "fairtrade:item/tablet/paper_5"
+		},
+		{
+			"predicate": {
+				"custom_model_data": 6
+			},
+			"model": "fairtrade:item/tablet/paper_6"
+		},
+		{
+			"predicate": {
+				"custom_model_data": 7
+			},
+			"model": "fairtrade:item/tablet/paper_7"
+		}
+	]
 }

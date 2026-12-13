@@ -4,6 +4,7 @@ import com.vvvlg.fairtrade.FairTrade;
 import com.vvvlg.fairtrade.config.ConfigManager;
 import com.vvvlg.fairtrade.config.FairTradeConfig;
 import com.vvvlg.fairtrade.content.FairTradeContent;
+import com.vvvlg.fairtrade.content.TabletSheets;
 import com.vvvlg.fairtrade.network.PetitionAnswerPayload;
 import com.vvvlg.fairtrade.network.PetitionScreenPayload;
 import com.vvvlg.fairtrade.platform.Platform;
@@ -18,6 +19,7 @@ import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
+import java.util.function.Predicate;
 
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
@@ -227,17 +229,16 @@ public final class Petitions {
 		return sheet != null && sheet.signature().length > 0;
 	}
 
-	/** The petition with this id in the player's inventory, or EMPTY. */
-	private static ItemStack find(ServerPlayer player, UUID id) {
-		for (int slot = 0; slot < player.getInventory().getContainerSize(); slot++) {
-			ItemStack stack = player.getInventory().getItem(slot);
+	private static Predicate<ItemStack> withId(UUID id) {
+		return stack -> {
 			Sheet sheet = sheet(stack);
-			if (sheet != null && sheet.id().equals(id)) {
-				return stack;
-			}
-		}
+			return sheet != null && sheet.id().equals(id);
+		};
+	}
 
-		return ItemStack.EMPTY;
+	/** The petition with this id in the player's inventory or on a tablet in it, or EMPTY. */
+	private static ItemStack find(ServerPlayer player, UUID id) {
+		return TabletSheets.find(player.getInventory(), withId(id));
 	}
 
 	// ---- Reading it ----------------------------------------------------------------------------------------------------
@@ -392,7 +393,7 @@ public final class Petitions {
 			int days = ConfigManager.get().rallies.petitionDays;
 			Union.save(level, bell, UnionMath.sign(state, state.day(), Union.tick(level), days));
 			int[] signature = payload.signature().stream().mapToInt(Integer::intValue).toArray();
-			replace(player, stack, item(new Sheet(sheet.id(), sheet.dimension(), bell, sheet.culprit(), sheet.culpritName(), sheet.demands(),
+			replace(player, item(new Sheet(sheet.id(), sheet.dimension(), bell, sheet.culprit(), sheet.culpritName(), sheet.demands(),
 				UnionState.Petition.Status.SIGNED, signature)));
 			player.sendSystemMessage(ServerText.tr("fairtrade.petition.signed", bell.getX(), bell.getZ(), days).withStyle(ChatFormatting.GREEN));
 			if (near != null) {
@@ -405,7 +406,7 @@ public final class Petitions {
 		}
 
 		Union.save(level, bell, UnionMath.refuse(state, state.day(), Union.tick(level)));
-		replace(player, stack, item(new Sheet(sheet.id(), sheet.dimension(), bell, sheet.culprit(), sheet.culpritName(), sheet.demands(),
+		replace(player, item(new Sheet(sheet.id(), sheet.dimension(), bell, sheet.culprit(), sheet.culpritName(), sheet.demands(),
 			UnionState.Petition.Status.REFUSED, new int[0])));
 		Component reply = Speech.pick(SpeechLines.REFUSAL, level.getRandom());
 		if (near != null) {
@@ -436,12 +437,10 @@ public final class Petitions {
 	}
 
 	/** Puts the answered petition where the old one was. */
-	private static void replace(ServerPlayer player, ItemStack old, ItemStack answered) {
-		for (int slot = 0; slot < player.getInventory().getContainerSize(); slot++) {
-			if (player.getInventory().getItem(slot) == old) {
-				player.getInventory().setItem(slot, answered);
-				return;
-			}
+	private static void replace(ServerPlayer player, ItemStack answered) {
+		Sheet sheet = sheet(answered);
+		if (sheet != null) {
+			TabletSheets.replace(player.getInventory(), withId(sheet.id()), answered);
 		}
 	}
 

@@ -12,6 +12,7 @@ import com.vvvlg.fairtrade.config.ConfigManager;
 import com.vvvlg.fairtrade.content.CalendarBlock;
 import com.vvvlg.fairtrade.content.FairTradeContent;
 import com.vvvlg.fairtrade.content.MarketBoardBlock;
+import com.vvvlg.fairtrade.content.TabletSheets;
 import com.vvvlg.fairtrade.content.ShowcaseBlock;
 import com.vvvlg.fairtrade.content.ShowcaseBlockEntity;
 import com.vvvlg.fairtrade.content.Showcases;
@@ -227,7 +228,14 @@ public final class SmokeTestClient {
 		// The trading of before is still open on the server, and its menu tells the client nothing of the other hand.
 		player.closeContainer();
 		player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(BuiltInRegistries.ITEM.getValue(FairTradeContent.LEDGER_ITEM.identifier())));
-		player.setItemInHand(InteractionHand.OFF_HAND, new ItemStack(FairTradeContent.unionTablet()));
+		// A contract on top of the tablet: its check mark shows, in 1.21.1 too.
+		ItemStack tablet = new ItemStack(FairTradeContent.unionTablet());
+		ItemStack contract = new ItemStack(BuiltInRegistries.ITEM.getValue(FairTradeContent.LABOR_CONTRACT_ITEM.identifier()));
+		if (!TabletSheets.putOn(tablet, contract) || TabletSheets.papers(tablet).size() != 1) {
+			throw new AssertionError("the contract didn't go onto the tablet");
+		}
+
+		player.setItemInHand(InteractionHand.OFF_HAND, tablet);
 		server.getCommands().performPrefixedCommand(server.createCommandSourceStack(),
 			"tp @a " + (wall.getX() + 0.5) + " " + wall.getY() + " " + (wall.getZ() + 5.5) + " 180 5");
 		Platform.INSTANCE.send(player, new GarlandsPayload("fairtrade:garland", level.dimension().identifier(), List.of(

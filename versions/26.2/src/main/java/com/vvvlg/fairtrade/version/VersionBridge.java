@@ -13,6 +13,8 @@ import net.minecraft.world.level.saveddata.maps.MapDecorationType;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.component.CustomModelData;
+import net.minecraft.world.item.component.TooltipDisplay;
 import net.minecraft.world.item.trading.TradeSet;
 import net.minecraft.world.item.trading.VillagerTrade;
 import net.minecraft.world.level.block.Block;
@@ -48,6 +50,21 @@ public final class VersionBridge {
 	/** Shows the item with one of the mod's models (only with the mod's content on: every client has the models then). */
 	public static void itemModel(ItemStack stack, Identifier model) {
 		stack.set(DataComponents.ITEM_MODEL, model);
+	}
+
+	/** The picture of the paper on top of a tablet (see TabletSheets), read by its item model; 0 for none. The papers are named in the lore, not by vanilla. */
+	public static void tabletPicture(ItemStack tablet, int picture) {
+		if (picture == 0) {
+			tablet.remove(DataComponents.CUSTOM_MODEL_DATA);
+		} else {
+			tablet.set(DataComponents.CUSTOM_MODEL_DATA, new CustomModelData(List.of((float) picture), List.of(), List.of(), List.of()));
+		}
+
+		if (tablet.has(DataComponents.CONTAINER)) {
+			tablet.set(DataComponents.TOOLTIP_DISPLAY, TooltipDisplay.DEFAULT.withHidden(DataComponents.CONTAINER, true));
+		} else {
+			tablet.set(DataComponents.TOOLTIP_DISPLAY, TooltipDisplay.DEFAULT);
+		}
 	}
 
 	/** Shows a cracked bell (see CrackedBell) with the mod's model of it; the same as {@link #itemModel} here. */

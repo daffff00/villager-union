@@ -5,6 +5,7 @@ import com.vvvlg.fairtrade.affinity.Affinity;
 import com.vvvlg.fairtrade.config.ConfigManager;
 import com.vvvlg.fairtrade.config.FairTradeConfig;
 import com.vvvlg.fairtrade.content.FairTradeContent;
+import com.vvvlg.fairtrade.content.TabletSheets;
 import com.vvvlg.fairtrade.core.RepairMath;
 import com.vvvlg.fairtrade.core.TraderFacts;
 import com.vvvlg.fairtrade.crafting.Crafting;
@@ -29,6 +30,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.function.Predicate;
 
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
@@ -601,27 +603,21 @@ public final class Repairs {
 		}
 	}
 
-	/** The ticket for this repair in the inventory, not yet stamped; EMPTY if it isn't there. */
-	private static ItemStack findTicket(Inventory inventory, int id, UUID villager) {
-		for (int slot = 0; slot < inventory.getContainerSize(); slot++) {
-			ItemStack stack = inventory.getItem(slot);
+	/** The ticket for this repair, not yet stamped. */
+	private static Predicate<ItemStack> open(int id, UUID villager) {
+		return stack -> {
 			Ticket ticket = ticket(stack);
-			if (ticket != null && ticket.id() == id && ticket.villager().equals(villager) && !ticket.closed()) {
-				return stack;
-			}
-		}
+			return ticket != null && ticket.id() == id && ticket.villager().equals(villager) && !ticket.closed();
+		};
+	}
 
-		return ItemStack.EMPTY;
+	/** That ticket in the inventory or on a tablet in it; EMPTY if it isn't there. */
+	private static ItemStack findTicket(Inventory inventory, int id, UUID villager) {
+		return TabletSheets.find(inventory, open(id, villager));
 	}
 
 	/** The repair's ticket in the inventory stamped DONE or CANCELLED (it stays with the player, as paper). */
 	private static void stamp(Inventory inventory, Ticket ticket, OrderForm.Stage stage, int[] received) {
-		ItemStack old = findTicket(inventory, ticket.id(), ticket.villager());
-		for (int slot = 0; slot < inventory.getContainerSize(); slot++) {
-			if (!old.isEmpty() && inventory.getItem(slot) == old) {
-				inventory.setItem(slot, ticket(ticket.at(stage, received)));
-				return;
-			}
-		}
+		TabletSheets.replace(inventory, open(ticket.id(), ticket.villager()), ticket(ticket.at(stage, received)));
 	}
 }

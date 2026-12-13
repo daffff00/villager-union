@@ -31,6 +31,11 @@ For Minecraft **26.2**, **26.3** and **1.21.1**, on Fabric and NeoForge. Worlds 
   wall too.
 - **They move in the hand** (26.2 and 26.3). The ledger opens before its screen, turns a page now and then and closes
   after; the tablet's papers flip. Setting `client.hand_animations`; off, the screen opens right away.
+- **The union tablet holds papers.** Right-click a paper onto it in the inventory, as with a bundle: labor contracts, work
+  schedules, petitions, order and repair tickets, the note, maps and plain paper (the item tag
+  `fairtrade:tablet_sheets`), up to 7 of them (`rallies.tablet_sheets`). A right-click with an empty cursor takes the
+  top one off. The top one shows on the tablet and works as if it were in your hand: a contract hires, a schedule opens,
+  a petition or a ticket is read. Sneak and right-click to turn it over; the union's slate is always among the sheets.
 - **Holidays are datapack files** (`data/<namespace>/fairtrade/holidays/<name>.json`): name, days, discount, greeting
   lines, fireworks and their colors, gifts, the fair, the garland. A new holiday needs no code.
 - Settings under `holidays`: on or off, a holiday every day (to try it out), the noon bell and fireworks, the news on

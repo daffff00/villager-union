@@ -15,6 +15,7 @@ import com.vvvlg.fairtrade.crafting.WorkAnimation;
 import com.vvvlg.fairtrade.crafting.WorkRoutine;
 import com.vvvlg.fairtrade.crafting.WorkSteps;
 import com.vvvlg.fairtrade.content.FairTradeContent;
+import com.vvvlg.fairtrade.content.TabletSheets;
 import com.vvvlg.fairtrade.laws.Laws;
 import com.vvvlg.fairtrade.leisure.Leisure;
 import com.vvvlg.fairtrade.network.OrderAnswerPayload;
@@ -37,6 +38,7 @@ import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
+import java.util.function.Predicate;
 
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
@@ -791,14 +793,13 @@ public final class Orders {
 	 * gets it at once), or a word on why not. The trade doesn't open. A ticket already stamped DONE is just paper to it.
 	 */
 	public static InteractionResult onUseEntity(Player player, Level level, InteractionHand hand, Entity entity, @Nullable EntityHitResult hit) {
-		ItemStack held = player.getItemInHand(hand);
-		Ticket ticket = ticket(held);
+		Ticket ticket = ticket(player.getItemInHand(hand));
 		if (player.isSpectator() || ticket == null || ticket.closed() || !(entity instanceof Villager villager)) {
 			return InteractionResult.PASS;
 		}
 
 		if (player instanceof ServerPlayer serverPlayer && level instanceof ServerLevel serverLevel) {
-			if (cancel(serverPlayer, serverLevel, villager, ticket, held)) {
+			if (cancel(serverPlayer, serverLevel, villager, ticket)) {
 				return InteractionResult.SUCCESS;
 			}
 
@@ -822,7 +823,7 @@ public final class Orders {
 	 * order is cancelled, the deposit comes back and the ticket is stamped CANCELLED; before that the player hears how
 	 * long. True if this was such a ticket (nothing else to do with it then).
 	 */
-	private static boolean cancel(ServerPlayer player, ServerLevel level, Villager villager, Ticket ticket, ItemStack held) {
+	private static boolean cancel(ServerPlayer player, ServerLevel level, Villager villager, Ticket ticket) {
 		OrderState order = STATE.get(villager);
 		Long since = STALLED_SINCE.get(villager);
 		if (!villager.getUUID().equals(ticket.villager()) || order == null || order.id() != ticket.id() || order.ready() || since == null
@@ -839,7 +840,7 @@ public final class Orders {
 
 		STATE.remove(villager);
 		STALLED_SINCE.remove(villager);
-		replace(player.getInventory(), held, item(ticket.at(OrderForm.Stage.CANCELLED, ticket.received())));
+		TabletSheets.replace(player.getInventory(), open(ticket.id(), ticket.villager()), item(ticket.at(OrderForm.Stage.CANCELLED, ticket.received())));
 		give(player, level, new ItemStack(Items.EMERALD, order.deposit()));
 		villager.makeSound(SoundEvents.VILLAGER_NO);
 		player.sendSystemMessage(ServerText.tr("fairtrade.order.cancelled", order.deposit()).withStyle(ChatFormatting.GOLD));
@@ -987,7 +988,7 @@ public final class Orders {
 			ceremony.quality(), order.flaws(), order.seed(), maker(villager)) : ceremony.goods();
 		if (goods.isEmpty()) {
 			// Nothing could be made of it (a cartographer found nothing to draw a map to): the deposit comes back.
-			ticket.shrink(1);
+			TabletSheets.replace(player.getInventory(), open(ceremony.id(), villager.getUUID()), ItemStack.EMPTY);
 			STATE.remove(villager);
 			give(player, level, new ItemStack(Items.EMERALD, order.deposit()));
 			player.sendSystemMessage(ServerText.tr("fairtrade.order.nothing", villager.getDisplayName()));
@@ -1005,17 +1006,17 @@ public final class Orders {
 		Affinity.onOrder(villager, level, player);
 	}
 
-	/** The ticket for this order in the inventory, not yet stamped DONE; EMPTY if it isn't there. */
-	private static ItemStack findTicket(Inventory inventory, int id, UUID villager) {
-		for (int slot = 0; slot < inventory.getContainerSize(); slot++) {
-			ItemStack stack = inventory.getItem(slot);
+	/** The ticket for this order, not yet stamped DONE. */
+	private static Predicate<ItemStack> open(int id, UUID villager) {
+		return stack -> {
 			Ticket ticket = ticket(stack);
-			if (ticket != null && ticket.id() == id && ticket.villager().equals(villager) && !ticket.closed()) {
-				return stack;
-			}
-		}
+			return ticket != null && ticket.id() == id && ticket.villager().equals(villager) && !ticket.closed();
+		};
+	}
 
-		return ItemStack.EMPTY;
+	/** That ticket in the inventory or on a tablet in it; EMPTY if it isn't there. */
+	private static ItemStack findTicket(Inventory inventory, int id, UUID villager) {
+		return TabletSheets.find(inventory, open(id, villager));
 	}
 
 	/** The ticket for this order stamped DONE, with the Received signature; false if it isn't in the inventory. */
@@ -1026,7 +1027,7 @@ public final class Orders {
 			return false;
 		}
 
-		replace(inventory, stack, item(ticket.at(OrderForm.Stage.DONE, received)));
+		TabletSheets.replace(inventory, open(id, villager), item(ticket.at(OrderForm.Stage.DONE, received)));
 		return true;
 	}
 
@@ -1035,16 +1036,7 @@ public final class Orders {
 		ItemStack stack = findTicket(inventory, id, villager);
 		Ticket ticket = ticket(stack);
 		if (ticket != null && ticket.stage() != stage) {
-			replace(inventory, stack, item(ticket.at(stage, ticket.received())));
-		}
-	}
-
-	private static void replace(Inventory inventory, ItemStack old, ItemStack updated) {
-		for (int slot = 0; slot < inventory.getContainerSize(); slot++) {
-			if (inventory.getItem(slot) == old) {
-				inventory.setItem(slot, updated);
-				return;
-			}
+			TabletSheets.replace(inventory, open(id, villager), item(ticket.at(stage, ticket.received())));
 		}
 	}
 

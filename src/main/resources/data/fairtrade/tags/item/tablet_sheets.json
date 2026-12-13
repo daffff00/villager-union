@@ -1,0 +1,9 @@
+{
+	"values": [
+		"minecraft:paper",
+		"minecraft:map",
+		"minecraft:filled_map",
+		{ "id": "fairtrade:labor_contract", "required": false },
+		{ "id": "fairtrade:work_schedule", "required": false }
+	]
+}

@@ -145,7 +145,26 @@ public final class ImportModels {
 		model.add("textures", textures);
 		// Paper 2, a chart, is the one that shows while nobody turns them.
 		write(ASSETS, "item/tablet/paper_2", model);
-		write(OLD_ASSETS, "item/union_tablet", old(model));
+		// 1.21.1 has no item model properties: the paper on top of the tablet (TabletSheets) is picked by its custom model data.
+		JsonObject still = old(model);
+		JsonArray overrides = new JsonArray();
+		for (int i = 1; i <= 7; i++) {
+			JsonObject override = new JsonObject();
+			JsonObject predicate = new JsonObject();
+			predicate.addProperty("custom_model_data", i);
+			override.add("predicate", predicate);
+			override.addProperty("model", "fairtrade:item/tablet/paper_" + i);
+			overrides.add(override);
+			JsonObject child = new JsonObject();
+			child.addProperty("parent", "fairtrade:item/union_tablet");
+			JsonObject own = new JsonObject();
+			own.addProperty("23", "fairtrade:item/tablet_paper_" + i);
+			child.add("textures", own);
+			write(OLD_ASSETS, "item/tablet/paper_" + i, child);
+		}
+
+		still.add("overrides", overrides);
+		write(OLD_ASSETS, "item/union_tablet", still);
 		for (int i = 1; i <= 7; i++) {
 			texture(papers.resolve("бумажке" + i + ".png"), "item/tablet_paper_" + i);
 			if (i != 2) {

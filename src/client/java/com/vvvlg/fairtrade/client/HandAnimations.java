@@ -15,18 +15,20 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.renderer.item.properties.numeric.RangeSelectItemModelProperty;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.entity.ItemOwner;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.component.ItemContainerContents;
 
 import org.jspecify.annotations.Nullable;
 
 /**
  * The ledger opens in the hand before its screen and closes after it, turning a page now and then; the tablet's papers
- * flip. The frames are models (tools/ImportModels.java makes them), picked in items/ledger.json and
+ * flip, when one is turned over too. The frames are models (tools/ImportModels.java makes them), picked in items/ledger.json and
  * items/union_tablet.json by this property; the time is the client's own (see {@link HandMath}). Only in the player's
  * own hands: other players' items stay closed. 26.x only: 1.21.1 has no such properties and shows the still models.
  */
@@ -38,6 +40,8 @@ public final class HandAnimations {
 	private static @Nullable Supplier<Screen> waiting;
 	private static @Nullable Reading waitingFor;
 	private static long waitingSince;
+	/** What was on the tablet in the hand a tick ago; null with no tablet in a hand. */
+	private static @Nullable ItemContainerContents sheets;
 
 	private HandAnimations() {
 	}
@@ -52,6 +56,13 @@ public final class HandAnimations {
 			if (now != this.reading) {
 				this.before = this.opened();
 				this.reading = now;
+				this.since = now();
+			}
+		}
+
+		/** A sheet goes over once, with nothing open. */
+		void flip() {
+			if (!this.reading) {
 				this.since = now();
 			}
 		}
@@ -121,11 +132,28 @@ public final class HandAnimations {
 		Screen open = minecraft.gui.screen();
 		LEDGER.set(open instanceof LedgerBookScreen || waitingFor == LEDGER);
 		TABLET.set(open instanceof UnionTabletScreen || waitingFor == TABLET);
+		ItemContainerContents now = sheets(minecraft);
+		if (sheets != null && now != null && !now.equals(sheets)) {
+			TABLET.flip();
+		}
+
+		sheets = now;
+	}
+
+	private static @Nullable ItemContainerContents sheets(Minecraft minecraft) {
+		if (minecraft.player == null) {
+			return null;
+		}
+
+		ItemStack main = minecraft.player.getMainHandItem();
+		ItemStack held = FairTradeContent.isUnionTablet(main) ? main : minecraft.player.getOffhandItem();
+		return FairTradeContent.isUnionTablet(held) ? held.getOrDefault(DataComponents.CONTAINER, ItemContainerContents.EMPTY) : null;
 	}
 
 	public static void clear() {
 		waiting = null;
 		waitingFor = null;
+		sheets = null;
 		LEDGER.set(false);
 		TABLET.set(false);
 	}

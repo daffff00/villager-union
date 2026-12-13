@@ -6,6 +6,7 @@ import com.vvvlg.fairtrade.blueprint.BlueprintSelection;
 import com.vvvlg.fairtrade.blueprint.SharedGhosts;
 import com.vvvlg.fairtrade.calendar.BellSignal;
 import com.vvvlg.fairtrade.calendar.Days;
+import com.vvvlg.fairtrade.content.TabletSheets;
 import com.vvvlg.fairtrade.holiday.HolidayGarlands;
 import com.vvvlg.fairtrade.holiday.HolidayGifts;
 import com.vvvlg.fairtrade.holiday.Holidays;
@@ -96,6 +97,10 @@ public final class GameEvents {
 	 * @return PASS to let the game go on, anything else to stop it there
 	 */
 	public static InteractionResult useEntity(Player player, Level level, InteractionHand hand, Entity entity, @Nullable EntityHitResult hit) {
+		return TabletSheets.withTop(player, hand, () -> useEntityWith(player, level, hand, entity, hit));
+	}
+
+	private static InteractionResult useEntityWith(Player player, Level level, InteractionHand hand, Entity entity, @Nullable EntityHitResult hit) {
 		InteractionResult result = Orders.onUseEntity(player, level, hand, entity, hit);
 		if (result == InteractionResult.PASS) {
 			result = Repairs.onUseEntity(player, level, hand, entity, hit);
@@ -128,15 +133,11 @@ public final class GameEvents {
 	public static InteractionResult useItem(Player player, Level level, InteractionHand hand) {
 		InteractionResult result = LedgerActions.onUseItem(player, level, hand);
 		if (result == InteractionResult.PASS) {
-			result = Petitions.onUseItem(player, level, hand);
+			result = TabletSheets.onUseItem(player, level, hand, () -> usePaper(player, level, hand));
 		}
 
 		if (result == InteractionResult.PASS) {
-			result = Orders.onUseItem(player, level, hand);
-		}
-
-		if (result == InteractionResult.PASS) {
-			result = Repairs.onUseItem(player, level, hand);
+			result = usePaper(player, level, hand);
 		}
 
 		if (result == InteractionResult.PASS) {
@@ -148,6 +149,16 @@ public final class GameEvents {
 		}
 
 		return result != InteractionResult.PASS ? result : UnionTablet.onUseItem(player, level, hand);
+	}
+
+	/** A right-click in the air with a paper that opens: a petition or a ticket. */
+	private static InteractionResult usePaper(Player player, Level level, InteractionHand hand) {
+		InteractionResult result = Petitions.onUseItem(player, level, hand);
+		if (result == InteractionResult.PASS) {
+			result = Orders.onUseItem(player, level, hand);
+		}
+
+		return result != InteractionResult.PASS ? result : Repairs.onUseItem(player, level, hand);
 	}
 
 	/** A player is about to break a block; false stops it. */

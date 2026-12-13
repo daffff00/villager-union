@@ -50,6 +50,15 @@ public final class VersionBridge {
 		stack.set(DataComponents.CUSTOM_MODEL_DATA, new CustomModelData(CRACKED_BELL));
 	}
 
+	/** The picture of the paper on top of a tablet (see TabletSheets), read by its item model's overrides; 0 for none. */
+	public static void tabletPicture(ItemStack tablet, int picture) {
+		if (picture == 0) {
+			tablet.remove(DataComponents.CUSTOM_MODEL_DATA);
+		} else {
+			tablet.set(DataComponents.CUSTOM_MODEL_DATA, new CustomModelData(picture));
+		}
+	}
+
 	/** The structure templates (structure blocks' .nbt) the server knows. */
 	public static StructureTemplateManager templates(MinecraftServer server) {
 		return server.getStructureManager();
