@@ -13,6 +13,8 @@ import com.vvvlg.fairtrade.config.ConfigManager;
 import com.vvvlg.fairtrade.content.CalendarBlock;
 import com.vvvlg.fairtrade.content.FairTradeContent;
 import com.vvvlg.fairtrade.content.MarketBoardBlock;
+import com.vvvlg.fairtrade.content.TabletModule;
+import com.vvvlg.fairtrade.content.TabletModules;
 import com.vvvlg.fairtrade.content.TabletSheets;
 import com.vvvlg.fairtrade.content.ShowcaseBlock;
 import com.vvvlg.fairtrade.content.ShowcaseBlockEntity;
@@ -43,6 +45,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.npc.villager.Villager;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.HorizontalDirectionalBlock;
 import net.minecraft.world.level.block.Rotation;
@@ -201,7 +204,7 @@ public final class SmokeTestClient {
 					// The union tablet's paper, a page half folded over the clip (1.21.1 draws and cuts it its own way).
 					UnionTabletScreen tablet = new UnionTabletScreen(new UnionTabletPayload(BASE, Component.literal("Smoke"), true, List.of(0, 2, 3, 6, 5, 4, 4),
 						List.of(3, 8), List.of(2, 1, 1), List.of(Component.literal("A note")), List.of(new UnionTabletPayload.Resident(Component.literal("Librarian"), 40, 0,
-						"minecraft:librarian")), List.of()));
+						"minecraft:librarian")), List.of(), List.of(new UnionTabletPayload.Place(-9, 4, "minecraft:librarian"), new UnionTabletPayload.Place(12, -7, "minecraft:armorer"))));
 					minecraft.gui.setScreen(tablet);
 					tablet.skipAnimation();
 					tablet.freezeAt(10000.0);
@@ -218,6 +221,19 @@ public final class SmokeTestClient {
 				case 335 -> {
 					this.check(minecraft.gui.screen() instanceof UnionTabletScreen, "the union tablet's paper stayed open: " + minecraft.gui.screen());
 					this.screenshot(minecraft, "smoke_tablet");
+				}
+				case 336 -> {
+					if (minecraft.gui.screen() instanceof UnionTabletScreen tablet) {
+						for (int i = 0; i < 4 && !tablet.showsMap(); i++) {
+							tablet.flip();
+						}
+
+						this.check(tablet.showsMap(), "the map module's page is on the tablet");
+						tablet.skipAnimation();
+					}
+				}
+				case 338 -> {
+					this.screenshot(minecraft, "smoke_tablet_map");
 					minecraft.gui.setScreen(null);
 				}
 				case 340 -> server.execute(() -> server.getCommands().performPrefixedCommand(server.createCommandSourceStack(),
@@ -273,6 +289,18 @@ public final class SmokeTestClient {
 		player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(BuiltInRegistries.ITEM.getValue(FairTradeContent.LEDGER_ITEM.identifier())));
 		// A contract on top of the tablet: its check mark shows, in 1.21.1 too.
 		ItemStack tablet = new ItemStack(FairTradeContent.unionTablet());
+		for (TabletModule module : TabletModule.values()) {
+			TabletModules.putOn(tablet, FairTradeContent.tabletModule(module));
+		}
+
+		// One lamp fits: the first, the glowstone one. With it off, the other goes on and is fed.
+		this.check(TabletModules.on(tablet).size() == TabletModule.values().length - 1, "all the modules but the second lamp are on the tablet");
+		while (!TabletModules.takeOff(tablet).isEmpty()) {
+			this.check(TabletModules.charge(tablet) == 0, "the glowstone lamp needs no redstone");
+		}
+
+		this.check(TabletModules.putOn(tablet, FairTradeContent.tabletModule(TabletModule.LAMP)) && TabletModules.feed(tablet, new ItemStack(Items.REDSTONE, 3))
+			&& TabletModules.charge(tablet) > 0, "the redstone lamp takes redstone");
 		ItemStack contract = new ItemStack(BuiltInRegistries.ITEM.getValue(FairTradeContent.LABOR_CONTRACT_ITEM.identifier()));
 		if (!TabletSheets.putOn(tablet, contract) || TabletSheets.papers(tablet).size() != 1) {
 			throw new AssertionError("the contract didn't go onto the tablet");

@@ -548,6 +548,16 @@ public final class FairTradeConfig {
 		public int tabletSheets = 7;
 		/** The sheet of a tablet held in the hand is looked over again after this many seconds; 0: it stays a picture. */
 		public int tabletLiveSeconds = 1;
+		/** The tablet is lit by the world and by its own lamp only: in the dark without one it can't be read. */
+		public boolean tabletNeedsLight = true;
+		/** The light of the glowstone lamp and of the redstone lamp on a tablet, 1 to 15. */
+		public int tabletGlowLight = 7;
+		public int tabletLampLight = 14;
+		/** The redstone lamp burns this many minutes on one redstone dust, and takes this many of them. */
+		public int tabletLampMinutes = 10;
+		public int tabletLampDust = 8;
+		/** A tablet with the big clip holds this many papers more. */
+		public int tabletClipSheets = 9;
 	}
 
 	/** Buildings to copy, shown in the ledger book: the mod's, data packs', and the server's own in config/fairtrade/blueprints. */
@@ -1254,6 +1264,11 @@ public final class FairTradeConfig {
 		u.tabletPrice = Math.clamp(u.tabletPrice, 1, 64);
 		u.tabletSheets = Math.clamp(u.tabletSheets, 0, 32);
 		u.tabletLiveSeconds = Math.clamp(u.tabletLiveSeconds, 0, 60);
+		u.tabletGlowLight = Math.clamp(u.tabletGlowLight, 1, 15);
+		u.tabletLampLight = Math.clamp(u.tabletLampLight, 1, 15);
+		u.tabletLampMinutes = Math.clamp(u.tabletLampMinutes, 1, 600);
+		u.tabletLampDust = Math.clamp(u.tabletLampDust, 1, 64);
+		u.tabletClipSheets = Math.clamp(u.tabletClipSheets, 0, 32);
 
 		if (this.orders == null) {
 			this.orders = new Orders();

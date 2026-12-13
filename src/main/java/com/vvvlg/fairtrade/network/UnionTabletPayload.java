@@ -31,9 +31,10 @@ import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
  * @param villagers  the villagers of the village, nearest the bell first
  * @param villages   the villages that know the player: this bell's first, then the others nearest first; empty with
  *                   village trust off
+ * @param places     the village's shops, with the map on the tablet; the bell's own place is not among them
  */
 public record UnionTabletPayload(BlockPos bell, Component village, boolean exact, List<Integer> history, List<Integer> limits, List<Integer> causes,
-	List<Component> notes, List<Resident> villagers, List<Known> villages) implements CustomPacketPayload {
+	List<Component> notes, List<Resident> villagers, List<Known> villages, List<Place> places) implements CustomPacketPayload {
 	public static final CustomPacketPayload.Type<UnionTabletPayload> TYPE = new CustomPacketPayload.Type<>(FairTrade.id("union_tablet"));
 	/** Villagers and notes at most. */
 	public static final int MAX_LINES = 64;
@@ -49,6 +50,7 @@ public record UnionTabletPayload(BlockPos bell, Component village, boolean exact
 		ComponentSerialization.TRUSTED_STREAM_CODEC.apply(ByteBufCodecs.list(MAX_LINES)), UnionTabletPayload::notes,
 		Resident.CODEC.apply(ByteBufCodecs.list(MAX_LINES)), UnionTabletPayload::villagers,
 		Known.CODEC.apply(ByteBufCodecs.list(MAX_LINES)), UnionTabletPayload::villages,
+		Place.CODEC.apply(ByteBufCodecs.list(MAX_LINES)), UnionTabletPayload::places,
 		UnionTabletPayload::new
 	);
 
@@ -59,6 +61,22 @@ public record UnionTabletPayload(BlockPos bell, Component village, boolean exact
 		notes = List.copyOf(notes.size() > MAX_LINES ? notes.subList(0, MAX_LINES) : notes);
 		villagers = List.copyOf(villagers.size() > MAX_LINES ? villagers.subList(0, MAX_LINES) : villagers);
 		villages = List.copyOf(villages.size() > MAX_LINES ? villages.subList(0, MAX_LINES) : villages);
+		places = List.copyOf(places.size() > MAX_LINES ? places.subList(0, MAX_LINES) : places);
+	}
+
+	/**
+	 * A shop on the "Map" page, a tablet with the map module only.
+	 *
+	 * @param x, z        blocks east and south of the bell
+	 * @param profession  whose workplace it is: the profession's id
+	 */
+	public record Place(int x, int z, String profession) {
+		public static final StreamCodec<RegistryFriendlyByteBuf, Place> CODEC = StreamCodec.composite(
+			ByteBufCodecs.VAR_INT, Place::x,
+			ByteBufCodecs.VAR_INT, Place::z,
+			ByteBufCodecs.STRING_UTF8, Place::profession,
+			Place::new
+		);
 	}
 
 	/**

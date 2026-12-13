@@ -200,3 +200,6 @@ new ItemParticleOption\(ParticleTypes\.ITEM, Items\.(\w+)\) => new ItemParticleO
 {**/HolidayHats.java} \.getPixel\( => .getPixelRGBA(
 {**/HolidayHats.java} \.setPixel\( => .setPixelRGBA(
 {**/HolidayHats.java} new DynamicTexture\(festive::toString, => new DynamicTexture(
+
+# How dark the night is isn't kept on 1.21.1's client: from how bright its sky is (0.2 to 1)
+{**/TabletLight.java} minecraft\.level\.getSkyDarken\(\) => Math.round((1.0F - minecraft.level.getSkyDarken(1.0F)) / 0.8F * 11.0F)

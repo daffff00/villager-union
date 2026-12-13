@@ -4,9 +4,12 @@ import com.vvvlg.fairtrade.FairTrade;
 import com.vvvlg.fairtrade.config.ConfigManager;
 import com.vvvlg.fairtrade.config.FairTradeConfig;
 import com.vvvlg.fairtrade.content.FairTradeContent;
+import com.vvvlg.fairtrade.content.TabletModule;
+import com.vvvlg.fairtrade.content.TabletModules;
 import com.vvvlg.fairtrade.content.TabletSheets;
 import com.vvvlg.fairtrade.network.PetitionAnswerPayload;
 import com.vvvlg.fairtrade.network.PetitionScreenPayload;
+import com.vvvlg.fairtrade.network.PlayerCooldown;
 import com.vvvlg.fairtrade.platform.Platform;
 import com.vvvlg.fairtrade.speech.Speech;
 import com.vvvlg.fairtrade.speech.SpeechLines;
@@ -71,6 +74,9 @@ public final class Petitions {
 	private Petitions() {
 	}
 
+	/** Answers from afar, by the stamp. */
+	private static final PlayerCooldown STAMPED = new PlayerCooldown(20L);
+
 	/**
 	 * What a petition item says about itself.
 	 *
@@ -91,9 +97,17 @@ public final class Petitions {
 	 * hands it over, if one is close.
 	 */
 	static UnionState hand(ServerLevel level, BlockPos bell, UnionState state, UnionState.Rally rally, ServerPlayer culprit) {
+		if (culprit.level() != level || culprit.isSpectator() || !culprit.isAlive()) {
+			return state;
+		}
+
+		// Onto a tablet with the stamp it comes by itself, however far the player is.
+		if (!TabletModules.find(culprit.getInventory(), TabletModule.STAMP).isEmpty()) {
+			return give(level, bell, state, rally, culprit, ServerText.tr("fairtrade.petition.from_village"));
+		}
+
 		// Nobody of the village can be near a culprit this far off: no need to look.
-		if (culprit.level() != level || culprit.isSpectator() || !culprit.isAlive()
-			|| !culprit.blockPosition().closerThan(bell, Union.VILLAGE_RADIUS + HAND_RADIUS)) {
+		if (!culprit.blockPosition().closerThan(bell, Union.VILLAGE_RADIUS + HAND_RADIUS)) {
 			return state;
 		}
 
@@ -121,7 +135,8 @@ public final class Petitions {
 		UUID id = UUID.randomUUID();
 		ItemStack sheet = item(new Sheet(id, level.dimension(), bell, rally.culprit(), rally.culpritName(), rally.demands(),
 			UnionState.Petition.Status.HANDED, new int[0]));
-		if (!culprit.getInventory().add(sheet)) {
+		ItemStack stamped = TabletModules.find(culprit.getInventory(), TabletModule.STAMP);
+		if ((stamped.isEmpty() || !TabletSheets.putOn(stamped, sheet)) && !culprit.getInventory().add(sheet)) {
 			level.addFreshEntity(new ItemEntity(level, culprit.getX(), culprit.getY(), culprit.getZ(), sheet));
 		}
 
@@ -382,7 +397,13 @@ public final class Petitions {
 		// Only a village already loaded: an answer from the client doesn't load the world (it comes from the player's own
 		// petition, but they can send it as often as they like).
 		BlockPos bell = sheet.bell();
-		UnionState state = Union.atLoaded(level, bell);
+		// With the stamp on the tablet the answer gets there from anywhere: one load of the bell's chunk in a while.
+		boolean stamp = !TabletModules.find(player.getInventory(), TabletModule.STAMP).isEmpty();
+		if (stamp && !level.isLoaded(bell) && STAMPED.busy(player)) {
+			return;
+		}
+
+		UnionState state = stamp ? Union.at(level, bell) : Union.atLoaded(level, bell);
 		if (state == null || UnionMath.answerable(state, sheet.id(), player.getUUID()).isEmpty()) {
 			player.sendSystemMessage(ServerText.tr("fairtrade.petition.too_late").withStyle(ChatFormatting.GRAY));
 			return;

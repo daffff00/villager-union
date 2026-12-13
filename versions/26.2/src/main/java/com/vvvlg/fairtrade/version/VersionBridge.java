@@ -52,12 +52,12 @@ public final class VersionBridge {
 		stack.set(DataComponents.ITEM_MODEL, model);
 	}
 
-	/** The picture of the paper on top of a tablet (see TabletSheets), read by its item model; 0 for none. The papers are named in the lore, not by vanilla. */
-	public static void tabletPicture(ItemStack tablet, int picture) {
-		if (picture == 0) {
+	/** The picture of the paper on top of a tablet (see TabletSheets; 0 for none) and its modules (TabletModules.flags), read by its item model. The papers are named in the lore, not by vanilla. */
+	public static void tabletPicture(ItemStack tablet, int picture, List<Boolean> modules) {
+		if (picture == 0 && modules.isEmpty()) {
 			tablet.remove(DataComponents.CUSTOM_MODEL_DATA);
 		} else {
-			tablet.set(DataComponents.CUSTOM_MODEL_DATA, new CustomModelData(List.of((float) picture), List.of(), List.of(), List.of()));
+			tablet.set(DataComponents.CUSTOM_MODEL_DATA, new CustomModelData(picture == 0 ? List.of() : List.of((float) picture), modules, List.of(), List.of()));
 		}
 
 		if (tablet.has(DataComponents.CONTAINER)) {

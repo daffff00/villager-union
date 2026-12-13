@@ -4,6 +4,8 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.vvvlg.fairtrade.client.HandAnimations;
 import com.vvvlg.fairtrade.config.ConfigManager;
 import com.vvvlg.fairtrade.content.FairTradeContent;
+import com.vvvlg.fairtrade.content.TabletModule;
+import com.vvvlg.fairtrade.content.TabletModules;
 import com.vvvlg.fairtrade.content.TabletSheets;
 import com.vvvlg.fairtrade.core.HandMath;
 import com.vvvlg.fairtrade.core.PageCurl;
@@ -15,15 +17,25 @@ import com.vvvlg.fairtrade.union.TabletWords;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.function.ToIntFunction;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.renderer.SubmitNodeCollector;
+import net.minecraft.client.renderer.state.MapRenderState;
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.TextColor;
 import net.minecraft.util.LightCoordsUtil;
 import net.minecraft.world.entity.HumanoidArm;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.item.MapItem;
+import net.minecraft.world.item.component.ItemLore;
+import net.minecraft.world.level.saveddata.maps.MapId;
+import net.minecraft.world.level.saveddata.maps.MapItemSavedData;
 
 import org.joml.Matrix3f;
 import org.joml.Matrix4f;
@@ -60,7 +72,23 @@ public final class TabletInHand {
 	private static final float LEAN_X = (float) Math.toRadians(4.0);
 	private static final float LEAN_Y = (float) Math.toRadians(3.0);
 	private static final double LEAN_MS = 90.0;
-	/** A page being read is lit at least this well, or it couldn't be read at night. */
+	/** Where the lamps are on the board, and how much of their light is lost over a pixel of the model. */
+	private static final float LAMP_X = 14.5F;
+	private static final float LAMP_Z = 9.0F;
+	private static final float LAMP_FADES = 0.35F;
+	private static final int BOARD_LESS = 3;
+	/** The compass on the board: its middle, how high the needle is and how long each half of it. */
+	private static final float COMPASS_X = 14.9F;
+	private static final float COMPASS_Y = 1.04F;
+	private static final float COMPASS_Z = 1.5F;
+	private static final float NEEDLE = 0.9F;
+	/** A paper in the hand is written smaller than the union's sheet: this many pixels, and a map this much of its width. */
+	private static final int PAPER_W = 112;
+	private static final int PAPER_H = 154;
+	private static final int PAPER_TOP = 19;
+	private static final int PAPER_EDGE = 6;
+	private static final float MAP_SHARE = 0.92F;
+	/** With the setting that it needs no light: a page being read is lit at least this well. */
 	private static final int READING_LIGHT = 11;
 
 	/** The sheet in the hand, in pixels of its own: 8 by 11 of the model's. The chart under the clip, the words under it. */
@@ -70,6 +98,11 @@ public final class TabletInHand {
 	private static final int GLANCE_CHART = 32;
 	private static final int GLANCE_LINE = 10;
 
+	/** The papers on the tablet last drawn, and the top one laid out. */
+	private static @Nullable Object paperOf;
+	private static ItemStack paper = ItemStack.EMPTY;
+	private static List<ChalkSketch.Mark> paperMarks = List.of();
+	private static final MapRenderState MAP = new MapRenderState();
 	private static @Nullable UnionGlancePayload glance;
 	/** What the marks below say. */
 	private static @Nullable UnionGlancePayload laidOut;
@@ -127,6 +160,9 @@ public final class TabletInHand {
 	public static void clear() {
 		glance = null;
 		pages = null;
+		paperOf = null;
+		paper = ItemStack.EMPTY;
+		paperMarks = List.of();
 		holding = false;
 	}
 
@@ -156,8 +192,14 @@ public final class TabletInHand {
 	public static int place(PoseStack poseStack, HumanoidArm arm, ItemStack stack, int light) {
 		Minecraft minecraft = Minecraft.getInstance();
 		UnionTabletScreen read = pages;
-		if (read == null || !FairTradeContent.isUnionTablet(stack) || !reads(minecraft, arm)) {
+		if (!FairTradeContent.isUnionTablet(stack)) {
 			return light;
+		}
+
+		// The board is lit by its own lamp, a little less than the sheet by it.
+		int lit = LightCoordsUtil.withBlock(light, Math.max(LightCoordsUtil.block(light), TabletModules.light(stack) - BOARD_LESS));
+		if (read == null || !reads(minecraft, arm)) {
+			return lit;
 		}
 
 		float share = (float) HandMath.smooth(HandAnimations.tabletRaised());
@@ -177,7 +219,8 @@ public final class TabletInHand {
 		Quaternionf facing = new Quaternionf().rotationYXZ((float) leanX * LEAN_X, (float) leanY * LEAN_Y, 0.0F).mul(ON_ITS_SIDE);
 		RAISED.translation(at.lerp(new Vector3f(0.0F, 0.0F, -away), share)).rotate(turned.slerp(facing, share)).translate(-BOARD.x, -BOARD.y, -BOARD.z);
 		poseStack.mulPose(new Matrix4f(poseStack.last().pose()).invert().mul(camera).mul(RAISED).mul(new Matrix4f(display).invert()));
-		return LightCoordsUtil.withBlock(light, Math.max(LightCoordsUtil.block(light), Math.round(READING_LIGHT * share)));
+		return ConfigManager.get().rallies.tabletNeedsLight ? lit
+			: LightCoordsUtil.withBlock(lit, Math.max(LightCoordsUtil.block(lit), Math.round(READING_LIGHT * share)));
 	}
 
 	/** Turned a little towards the mouse, softly. */
@@ -234,26 +277,35 @@ public final class TabletInHand {
 		}
 
 		UnionTabletScreen read = reads(minecraft, arm) ? pages : null;
-		if (read == null && (glance == null || stack.has(DataComponents.CONTAINER) && !TabletSheets.top(stack).isEmpty())) {
-			return;
-		}
-
 		double raised = read != null ? HandAnimations.tabletRaised() : 0.0;
+		float lamp = TabletModules.light(stack);
+		int block = LightCoordsUtil.block(light);
+		SheetInk.Light lit = lamp <= 0.0F ? (x, z) -> light
+			: (x, z) -> LightCoordsUtil.withBlock(light, Math.max(block, Math.round(lamp - LAMP_FADES * (float) Math.hypot(x - LAMP_X, z - LAMP_Z))));
+		ItemStack top = read == null ? top(stack) : ItemStack.EMPTY;
 		poseStack.pushPose();
 		poseStack.mulPose(arm == HumanoidArm.RIGHT ? RIGHT : LEFT);
 		poseStack.translate(-0.5F, -0.5F, -0.5F);
 		poseStack.scale(1.0F / 16.0F, 1.0F / 16.0F, 1.0F / 16.0F);
 		// The short sheet goes as the tablet turns on its side, the page comes when it is nearly up.
-		if (read == null || raised < 0.5) {
-			drawGlance(minecraft.font, poseStack, collector, 1.0 - HandMath.smooth(raised / 0.4), light);
+		if (!top.isEmpty()) {
+			drawPaper(minecraft, top, poseStack, collector, lit, light);
+		} else if (read == null || raised < 0.5) {
+			if (glance != null) {
+				drawGlance(minecraft.font, poseStack, collector, 1.0 - HandMath.smooth(raised / 0.4), lit);
+			}
 		} else {
-			drawPages(minecraft, read, poseStack, collector, HandMath.smooth((raised - 0.6) / 0.4), light);
+			drawPages(minecraft, read, poseStack, collector, HandMath.smooth((raised - 0.6) / 0.4), lit);
+		}
+
+		if (TabletModules.has(stack, TabletModule.COMPASS)) {
+			drawNeedle(minecraft, poseStack, collector, HandMath.smooth(raised), light);
 		}
 
 		poseStack.popPose();
 	}
 
-	private static void drawPages(Minecraft minecraft, UnionTabletScreen read, PoseStack poseStack, SubmitNodeCollector collector, double shown, int light) {
+	private static void drawPages(Minecraft minecraft, UnionTabletScreen read, PoseStack poseStack, SubmitNodeCollector collector, double shown, SheetInk.Light light) {
 		int width = read.sheet()[0];
 		int height = read.sheet()[1];
 		float across = SheetInk.LENGTH / width;
@@ -280,15 +332,126 @@ public final class TabletInHand {
 		}
 	}
 
+	/** The compass's needle turns to the bell as the player turns: up on the board is ahead. */
+	private static void drawNeedle(Minecraft minecraft, PoseStack poseStack, SubmitNodeCollector collector, double onSide, int light) {
+		BlockPos bell = glance != null ? glance.compass().orElse(null) : null;
+		if (bell == null || minecraft.player == null) {
+			return;
+		}
+
+		double east = bell.getX() + 0.5 - minecraft.player.getX();
+		double south = bell.getZ() + 0.5 - minecraft.player.getZ();
+		double yaw = Math.toRadians(minecraft.player.getYRot());
+		double ahead = -Math.sin(yaw) * east + Math.cos(yaw) * south;
+		double right = -Math.cos(yaw) * east - Math.sin(yaw) * south;
+		double turn = Math.PI / 2.0 * onSide + Math.atan2(right, ahead);
+		SheetInk.needle(poseStack, collector, COMPASS_X, COMPASS_Y, COMPASS_Z, (float) Math.cos(turn), (float) Math.sin(turn), NEEDLE, light);
+	}
+
+	// ---- A paper on top ----------------------------------------------------------------------------------------------------
+
+	/** The paper on top of the tablet; EMPTY for the union's sheet. Looked up only when the papers have changed. */
+	private static ItemStack top(ItemStack tablet) {
+		Object papers = tablet.get(DataComponents.CONTAINER);
+		if (papers == null) {
+			return ItemStack.EMPTY;
+		}
+
+		if (papers != paperOf) {
+			paperOf = papers;
+			paper = TabletSheets.top(tablet);
+			ChalkSketch sketch = new ChalkSketch(10L);
+			layOutPaper(sketch, Minecraft.getInstance().font, paper);
+			paperMarks = sketch.marks();
+		}
+
+		return paper;
+	}
+
+	/** The paper for tests: how many marks are drawn on it. */
+	public static int paperMarks() {
+		return paperMarks.size();
+	}
+
+	private static void drawPaper(Minecraft minecraft, ItemStack paper, PoseStack poseStack, SubmitNodeCollector collector, SheetInk.Light lit, int light) {
+		SheetInk.Surface sheet = new SheetInk.Upright(SheetInk.WIDTH / PAPER_W);
+		SheetInk.blank(PAPER_W, PAPER_H).submit(poseStack, collector, sheet, 1, lit);
+		MapId id = paper.get(DataComponents.MAP_ID);
+		MapItemSavedData map = id != null && minecraft.level != null ? MapItem.getSavedData(id, minecraft.level) : null;
+		if (map != null) {
+			Matrix4f frame = new Matrix4f();
+			float pixel = SheetInk.WIDTH * MAP_SHARE / 128.0F;
+			float edge = (1.0F - MAP_SHARE) / 2.0F * PAPER_W;
+			sheet.frame(edge, PAPER_TOP - 4, frame);
+			poseStack.pushPose();
+			poseStack.mulPose(frame);
+			float scale = pixel / (SheetInk.WIDTH / PAPER_W);
+			// The game draws a map towards the eye on its far side.
+			poseStack.translate(0.0F, 0.0F, 2.0F * SheetInk.ABOVE / (SheetInk.WIDTH / PAPER_W));
+			poseStack.scale(scale, scale, -scale);
+			minecraft.getMapRenderer().extractRenderState(id, map, MAP);
+			minecraft.getMapRenderer().render(MAP, poseStack, collector, false, lit.at(8.0F, 5.0F));
+			poseStack.popPose();
+			return;
+		}
+
+		SheetInk ink = new SheetInk(1.0);
+		Chalk pencil = Chalk.pencil(ink, minecraft.font);
+		paperMarks.forEach(mark -> mark.draw().draw(pencil, 1.0));
+		ink.submit(poseStack, collector, sheet, 2, lit);
+	}
+
+	/** What the paper says of itself: its name, a line under it, and the lines of its tooltip but the dark ones, how to use it. */
+	private static void layOutPaper(ChalkSketch sketch, Font font, ItemStack paper) {
+		if (paper.isEmpty() || paper.is(Items.PAPER) && paper.getOrDefault(DataComponents.LORE, ItemLore.EMPTY).lines().isEmpty() && !paper.has(DataComponents.CUSTOM_NAME)) {
+			return;
+		}
+
+		ToIntFunction<String> width = text -> font.width(Component.literal(text));
+		int y = PAPER_TOP;
+		for (String line : ChalkMath.wrap(paper.getHoverName().getString(), PAPER_W - 2 * PAPER_EDGE, width)) {
+			sketch.text(line, (PAPER_W - width.applyAsInt(line)) / 2, y, PaperBoard.PENCIL);
+			y += GLANCE_LINE;
+		}
+
+		sketch.stroke(PAPER_EDGE, y + 1, PAPER_W - PAPER_EDGE, y + 1, PaperBoard.PENCIL);
+		y += 6;
+		for (Component lore : paper.getOrDefault(DataComponents.LORE, ItemLore.EMPTY).lines()) {
+			TextColor color = lore.getStyle().getColor();
+			int rgb = color != null ? color.getValue() : 0xFFFFFF;
+			if (rgb == DARK_GRAY) {
+				continue;
+			}
+
+			int red = rgb >> 16 & 0xFF;
+			int green = rgb >> 8 & 0xFF;
+			int ink = red > green * 3 / 2 ? PaperBoard.RED : green > red * 3 / 2 ? PaperBoard.GREEN : PaperBoard.PENCIL;
+			for (String line : ChalkMath.wrap(lore.getString(), PAPER_W - 2 * PAPER_EDGE, width)) {
+				if (y + GLANCE_LINE > PAPER_H - 2) {
+					return;
+				}
+
+				sketch.text(line, PAPER_EDGE, y, ink);
+				y += GLANCE_LINE;
+			}
+
+			y += 3;
+		}
+	}
+
+	private static final int DARK_GRAY = 0x555555;
+
 	// ---- At a glance -----------------------------------------------------------------------------------------------------
 
-	private static void drawGlance(Font font, PoseStack poseStack, SubmitNodeCollector collector, double shown, int light) {
+	private static void drawGlance(Font font, PoseStack poseStack, SubmitNodeCollector collector, double shown, SheetInk.Light light) {
 		SheetInk.Surface sheet = new SheetInk.Upright(SheetInk.WIDTH / GLANCE_W);
 		SheetInk.blank(GLANCE_W, GLANCE_H).submit(poseStack, collector, sheet, 1, light);
 		if (glance != laidOut) {
 			ChalkSketch sketch = new ChalkSketch(9L);
 			if (glance != null && !glance.blank()) {
 				layOut(sketch, font, glance);
+			} else if (glance != null && glance.compass().isPresent() && minecraftPlayer() != null) {
+				far(sketch, font, glance.compass().get(), minecraftPlayer());
 			}
 
 			marks = sketch.marks();
@@ -309,6 +472,21 @@ public final class TabletInHand {
 		}
 
 		ink.submit(poseStack, collector, sheet, 2, light);
+	}
+
+	private static @Nullable Player minecraftPlayer() {
+		return Minecraft.getInstance().player;
+	}
+
+	/** No bell near, but the compass knows one: how far off it was when the tablet was taken up. */
+	private static void far(ChalkSketch sketch, Font font, BlockPos bell, Player player) {
+		int blocks = (int) Math.round(Math.hypot(bell.getX() + 0.5 - player.getX(), bell.getZ() + 0.5 - player.getZ()));
+		int y = GLANCE_TOP + 20;
+		for (String part : ChalkMath.wrap(Component.translatable("fairtrade.tablet.compass.far", blocks).getString(), GLANCE_W - 8,
+			text -> font.width(Component.literal(text)))) {
+			sketch.text(part, (GLANCE_W - font.width(Component.literal(part))) / 2, y, PaperBoard.PENCIL);
+			y += GLANCE_LINE;
+		}
 	}
 
 	/** The week as a line and the two levels in red, then in a few words: who the player is there, the mood, a rally. */

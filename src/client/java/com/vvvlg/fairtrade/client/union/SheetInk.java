@@ -38,10 +38,17 @@ final class SheetInk implements PaperCanvas {
 	/** A sheet being turned over is made of strips this wide, its shadow of five of these. */
 	private static final float STRIP = 0.2F;
 	private static final float SHADOW = 0.3F;
+	private static final int SQUARES = 8;
 
 	private final double shown;
 	private final List<int[]> fills = new ArrayList<>();
 	private final List<Letter> letters = new ArrayList<>();
+
+	/** The light at a place on the board, as the game packs it. */
+	@FunctionalInterface
+	interface Light {
+		int at(float x, float z);
+	}
 
 	private record Letter(Component text, float width, int x, int y, int argb) {
 	}
@@ -74,7 +81,13 @@ final class SheetInk implements PaperCanvas {
 	/** A clean sheet of this many pixels, with its fibres. */
 	static SheetInk blank(int width, int height) {
 		SheetInk paper = new SheetInk(1.0);
-		paper.fill(0, 0, width, height, PaperBoard.PAPER);
+		// In squares: a lamp lights the near ones better.
+		for (int i = 0; i < SQUARES; i++) {
+			for (int j = 0; j < SQUARES; j++) {
+				paper.fill(width * i / SQUARES, height * j / SQUARES, width * (i + 1) / SQUARES, height * (j + 1) / SQUARES, PaperBoard.PAPER);
+			}
+		}
+
 		for (int[] fibre : PaperBoard.fibres(width, height)) {
 			paper.fill(fibre[0], fibre[1], fibre[0] + fibre[2], fibre[1] + 1, PaperBoard.PAPER_DARK);
 		}
@@ -83,7 +96,7 @@ final class SheetInk implements PaperCanvas {
 	}
 
 	/** Hands it to the renderer: this many layers over the model's sheet the pixels, the letters a layer over them. */
-	void submit(PoseStack poseStack, SubmitNodeCollector collector, Surface surface, int layer, int light) {
+	void submit(PoseStack poseStack, SubmitNodeCollector collector, Surface surface, int layer, Light light) {
 		if (!this.fills.isEmpty()) {
 			collector.order(layer).submitCustomGeometry(poseStack, RenderTypes.text(WHITE), (pose, buffer) -> {
 				Quads quads = new Quads(pose, buffer, light);
@@ -101,13 +114,13 @@ final class SheetInk implements PaperCanvas {
 			poseStack.pushPose();
 			poseStack.mulPose(frame);
 			poseStack.translate(0.0F, 0.0F, (layer + 1) * ABOVE / up(frame));
-			texts.submitText(poseStack, -middle, 0.0F, letter.text().getVisualOrderText(), false, Font.DisplayMode.NORMAL, light, letter.argb(), 0, 0);
+			texts.submitText(poseStack, -middle, 0.0F, letter.text().getVisualOrderText(), false, Font.DisplayMode.NORMAL, light.at(frame.m30(), frame.m32()), letter.argb(), 0, 0);
 			poseStack.popPose();
 		}
 	}
 
 	/** A sheet being turned over, from this layer on: its shadow on the next one, then its back and its face, strip by strip. */
-	static void turned(PoseStack poseStack, SubmitNodeCollector collector, PageCurl curl, int layer, int light) {
+	static void turned(PoseStack poseStack, SubmitNodeCollector collector, PageCurl curl, int layer, Light light) {
 		Surface flat = new OnItsSide(1.0F, 1.0F);
 		Surface bent = new Curled(1.0F, 1.0F, curl);
 		collector.order(layer).submitCustomGeometry(poseStack, RenderTypes.text(WHITE), (pose, buffer) -> {
@@ -125,6 +138,22 @@ final class SheetInk implements PaperCanvas {
 				double shade = 1.0 - 0.3 * Math.abs(Math.sin(curl.at(from + STRIP / 2.0)[2]));
 				quads.add(bent, from, 0.0F, from + STRIP, WIDTH, (layer + 0.5F) * ABOVE, shaded(PaperBoard.PAPER_BACK, shade), true);
 				quads.add(bent, from, 0.0F, from + STRIP, WIDTH, (layer + 1.0F) * ABOVE, shaded(PaperBoard.PAPER, shade), false);
+			}
+		});
+	}
+
+	/** A compass needle over the model, red where it points: its middle and the way it points, along the board. */
+	static void needle(PoseStack poseStack, SubmitNodeCollector collector, float x, float y, float z, float wayX, float wayZ, float length, int light) {
+		collector.order(1).submitCustomGeometry(poseStack, RenderTypes.text(WHITE), (pose, buffer) -> {
+			for (int half = -1; half <= 1; half += 2) {
+				int argb = half > 0 ? 0xFFC0281C : 0xFF3A3A42;
+				float[][] corners = {{0.0F, 0.18F}, {length * half, 0.03F}, {length * half, -0.03F}, {0.0F, -0.18F}};
+				// Both ways round: it is seen from above however the tablet is turned.
+				for (int i = 0; i < 8; i++) {
+					float[] corner = corners[i < 4 ? i : 7 - i];
+					buffer.addVertex(pose, x + wayX * corner[0] - wayZ * corner[1], y, z + wayZ * corner[0] + wayX * corner[1]).setColor(argb)
+						.setUv(0.5F, 0.5F).setLight(light);
+				}
 			}
 		});
 	}
@@ -181,11 +210,11 @@ final class SheetInk implements PaperCanvas {
 	private static final class Quads {
 		private final PoseStack.Pose pose;
 		private final VertexConsumer buffer;
-		private final int light;
+		private final Light light;
 		private final Matrix4f frame = new Matrix4f();
 		private final Vector3f at = new Vector3f();
 
-		Quads(PoseStack.Pose pose, VertexConsumer buffer, int light) {
+		Quads(PoseStack.Pose pose, VertexConsumer buffer, Light light) {
 			this.pose = pose;
 			this.buffer = buffer;
 			this.light = light;
@@ -204,7 +233,7 @@ final class SheetInk implements PaperCanvas {
 		private void corner(Surface surface, float x, float y, float above, int argb, float u, float v) {
 			surface.frame(x, y, this.frame);
 			this.frame.transformPosition(this.at.set(0.0F, 0.0F, above / up(this.frame)));
-			this.buffer.addVertex(this.pose, this.at.x, this.at.y, this.at.z).setColor(argb).setUv(u, v).setLight(this.light);
+			this.buffer.addVertex(this.pose, this.at.x, this.at.y, this.at.z).setColor(argb).setUv(u, v).setLight(this.light.at(this.at.x, this.at.z));
 		}
 	}
 }

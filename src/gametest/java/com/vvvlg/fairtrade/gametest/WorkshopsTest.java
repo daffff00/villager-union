@@ -250,6 +250,11 @@ public class WorkshopsTest implements FabricClientGameTest {
 		return null;
 	}
 
+	/** Farmland as if just watered: it may dry a little in the world before the water gets to it. */
+	private static BlockState watered(BlockState state) {
+		return state != null && state.hasProperty(BlockStateProperties.MOISTURE) ? state.setValue(BlockStateProperties.MOISTURE, 7) : state;
+	}
+
 	private static String difference(BlueprintShape built, BlueprintShape shipped) {
 		if (!built.size().equals(shipped.size())) {
 			return "size " + built.size() + " against " + shipped.size();
@@ -258,8 +263,8 @@ public class WorkshopsTest implements FabricClientGameTest {
 		for (int y = 0; y < built.height(); y++) {
 			for (int z = 0; z < built.depth(); z++) {
 				for (int x = 0; x < built.width(); x++) {
-					BlockState a = built.get(x, y, z);
-					BlockState b = shipped.get(x, y, z);
+					BlockState a = watered(built.get(x, y, z));
+					BlockState b = watered(shipped.get(x, y, z));
 					boolean bothEmpty = (a == null || a.isAir()) && (b == null || b.isAir());
 					if (!bothEmpty && a != b) {
 						return "at " + x + "," + y + "," + z + " the code builds " + a + ", the blueprint has " + b;

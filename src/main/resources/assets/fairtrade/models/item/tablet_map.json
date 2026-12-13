@@ -1,0 +1,48 @@
+{
+	"textures": { "m": "fairtrade:item/tablet_modules", "particle": "fairtrade:item/tablet_modules" },
+	"elements": [
+		{
+			"from": [5.000, 6.263, 2.000],
+			"to": [8.789, 9.737, 14.000],
+			"faces": {
+				"north": { "uv": [8, 4, 12, 8], "texture": "#m" },
+				"east": { "uv": [8, 4, 12, 8], "texture": "#m" },
+				"south": { "uv": [8, 4, 12, 8], "texture": "#m" },
+				"west": { "uv": [8, 4, 12, 8], "texture": "#m" },
+				"up": { "uv": [8, 4, 12, 8], "texture": "#m" },
+				"down": { "uv": [8, 4, 12, 8], "texture": "#m" }
+			}
+		},
+		{
+			"from": [4.684, 5.947, 7.368],
+			"to": [9.105, 10.053, 8.632],
+			"faces": {
+				"north": { "uv": [0, 8, 4, 12], "texture": "#m" },
+				"east": { "uv": [0, 8, 4, 12], "texture": "#m" },
+				"south": { "uv": [0, 8, 4, 12], "texture": "#m" },
+				"west": { "uv": [0, 8, 4, 12], "texture": "#m" },
+				"up": { "uv": [0, 8, 4, 12], "texture": "#m" },
+				"down": { "uv": [0, 8, 4, 12], "texture": "#m" }
+			}
+		},
+		{
+			"from": [8.474, 7.368, 6.421],
+			"to": [11.316, 8.158, 9.579],
+			"faces": {
+				"north": { "uv": [12, 12, 16, 16], "texture": "#m" },
+				"east": { "uv": [12, 12, 16, 16], "texture": "#m" },
+				"south": { "uv": [12, 12, 16, 16], "texture": "#m" },
+				"west": { "uv": [12, 12, 16, 16], "texture": "#m" },
+				"up": { "uv": [12, 12, 16, 16], "texture": "#m" },
+				"down": { "uv": [12, 12, 16, 16], "texture": "#m" }
+			}
+		}
+	],
+	"display": {
+		"gui": { "rotation": [50, 62, 8], "scale": [0.95, 0.95, 0.95] },
+		"ground": { "translation": [0, 2, 0], "scale": [0.4, 0.4, 0.4] },
+		"fixed": { "rotation": [-90, -90, 0], "scale": [0.8, 0.8, 0.8] },
+		"thirdperson_righthand": { "rotation": [75, 45, 0], "translation": [0, 2.5, 0], "scale": [0.35, 0.35, 0.35] },
+		"firstperson_righthand": { "rotation": [30, 70, 40], "translation": [1, 3, 0], "scale": [0.4, 0.4, 0.4] }
+	}
+}

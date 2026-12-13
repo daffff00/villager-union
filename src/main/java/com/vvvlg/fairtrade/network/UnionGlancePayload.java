@@ -3,6 +3,9 @@ package com.vvvlg.fairtrade.network;
 import com.vvvlg.fairtrade.FairTrade;
 
 import java.util.List;
+import java.util.Optional;
+
+import net.minecraft.core.BlockPos;
 
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
@@ -20,9 +23,10 @@ import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
  * @param mood     {@link com.vvvlg.fairtrade.union.TabletWords.Mood#key}
  * @param when     {@link com.vvvlg.fairtrade.union.TabletWords.When#key}
  */
-public record UnionGlancePayload(List<Integer> history, int murmur, int rally, String step, String mood, String when) implements CustomPacketPayload {
+public record UnionGlancePayload(List<Integer> history, int murmur, int rally, String step, String mood, String when,
+	Optional<BlockPos> compass) implements CustomPacketPayload {
 	public static final CustomPacketPayload.Type<UnionGlancePayload> TYPE = new CustomPacketPayload.Type<>(FairTrade.id("union_glance"));
-	public static final UnionGlancePayload BLANK = new UnionGlancePayload(List.of(), 1, 1, "", "", "");
+	public static final UnionGlancePayload BLANK = new UnionGlancePayload(List.of(), 1, 1, "", "", "", Optional.empty());
 	private static final int MAX_NUMBERS = 16;
 	private static final int MAX_KEY = 64;
 
@@ -33,11 +37,17 @@ public record UnionGlancePayload(List<Integer> history, int murmur, int rally, S
 		ByteBufCodecs.stringUtf8(MAX_KEY), UnionGlancePayload::step,
 		ByteBufCodecs.stringUtf8(MAX_KEY), UnionGlancePayload::mood,
 		ByteBufCodecs.stringUtf8(MAX_KEY), UnionGlancePayload::when,
+		BlockPos.STREAM_CODEC.apply(ByteBufCodecs::optional), UnionGlancePayload::compass,
 		UnionGlancePayload::new
 	);
 
 	public UnionGlancePayload {
 		history = List.copyOf(history.size() > MAX_NUMBERS ? history.subList(history.size() - MAX_NUMBERS, history.size()) : history);
+	}
+
+	/** The same with the bell the tablet's compass points to. */
+	public UnionGlancePayload pointing(Optional<BlockPos> bell) {
+		return new UnionGlancePayload(this.history, this.murmur, this.rally, this.step, this.mood, this.when, bell);
 	}
 
 	public boolean blank() {

@@ -7,13 +7,19 @@ import com.vvvlg.fairtrade.FairTrade;
 import com.vvvlg.fairtrade.GameEvents;
 import com.vvvlg.fairtrade.client.HandAnimations;
 import com.vvvlg.fairtrade.client.RepairFormScreen;
+import com.vvvlg.fairtrade.client.union.TabletInHand;
 import com.vvvlg.fairtrade.client.union.UnionTabletScreen;
 import com.vvvlg.fairtrade.config.ConfigManager;
 import com.vvvlg.fairtrade.content.FairTradeContent;
+import com.vvvlg.fairtrade.content.TabletModule;
+import com.vvvlg.fairtrade.content.TabletModules;
 import com.vvvlg.fairtrade.content.TabletSheets;
 import com.vvvlg.fairtrade.contract.Contracts;
 import com.vvvlg.fairtrade.order.OrderForm;
+import com.vvvlg.fairtrade.network.PetitionAnswerPayload;
 import com.vvvlg.fairtrade.repair.Repairs;
+import com.vvvlg.fairtrade.union.Petitions;
+import com.vvvlg.fairtrade.union.Union;
 
 import java.util.List;
 import java.util.UUID;
@@ -38,6 +44,7 @@ import net.minecraft.world.entity.npc.villager.VillagerProfession;
 import net.minecraft.world.inventory.ContainerInput;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.item.MapItem;
 import net.minecraft.world.level.block.Blocks;
 
 /**
@@ -49,6 +56,7 @@ import net.minecraft.world.level.block.Blocks;
 public class TabletSheetsTest implements FabricClientGameTest {
 	private static final BlockPos CENTER = new BlockPos(0, 200, 13600);
 	private static final BlockPos LECTERN = CENTER.offset(0, 0, 4);
+	private static final BlockPos BELL = CENTER.offset(7, 0, 0);
 	/** Inventory menu slots: the first hotbar slot, and the ones after it. */
 	private static final int HOTBAR = 36;
 
@@ -63,7 +71,7 @@ public class TabletSheetsTest implements FabricClientGameTest {
 				ServerLevel level = s.overworld();
 				Arena.build(level, CENTER, 9, false);
 				level.setBlockAndUpdate(LECTERN, Blocks.LECTERN.defaultBlockState());
-				level.setBlockAndUpdate(CENTER.offset(7, 0, 0), Blocks.BELL.defaultBlockState());
+				level.setBlockAndUpdate(BELL, Blocks.BELL.defaultBlockState());
 			});
 			server.runCommand("gamemode survival @a");
 			// Looking up, at nothing to click.
@@ -73,6 +81,9 @@ public class TabletSheetsTest implements FabricClientGameTest {
 			this.inventory(context, server);
 			this.turning(context, server);
 			this.limit(server);
+			this.modules(context, server);
+			this.map(context, server);
+			this.stamp(context, server);
 			this.ticket(context, server);
 			this.contract(context, server);
 		}
@@ -194,6 +205,114 @@ public class TabletSheetsTest implements FabricClientGameTest {
 			require(TabletSheets.takeOff(tablet).isEmpty() && ItemStack.matches(tablet, emptied(new ItemStack(FairTradeContent.unionTablet()))),
 				"an emptied tablet isn't like a new one: " + tablet.getComponentsPatch());
 		});
+	}
+
+	/** Modules go on and come off with the same clicks, one of a kind and one lamp; redstone goes into the lamp. */
+	private void modules(ClientGameTestContext context, TestServerContext server) {
+		server.runCommand("clear @a");
+		server.runCommand("item replace entity @a hotbar.0 with fairtrade:union_tablet");
+		server.runCommand("item replace entity @a hotbar.1 with fairtrade:tablet_lamp");
+		server.runCommand("item replace entity @a hotbar.2 with minecraft:redstone 64");
+		server.runCommand("item replace entity @a hotbar.3 with fairtrade:tablet_glow_lamp");
+		server.runCommand("item replace entity @a hotbar.4 with fairtrade:tablet_clip");
+		context.waitTicks(5);
+		context.runOnClient(mc -> mc.gui.setScreen(new InventoryScreen(mc.player)));
+		context.waitTicks(2);
+		for (int slot = 1; slot <= 4; slot++) {
+			click(context, HOTBAR + slot, 0);
+			click(context, HOTBAR, 1);
+			click(context, HOTBAR + slot, 0);
+		}
+
+		int dust = ConfigManager.get().rallies.tabletLampDust;
+		server.runOnServer(s -> {
+			ServerPlayer player = player(s);
+			ItemStack tablet = player.getInventory().getItem(0);
+			require(TabletModules.on(tablet).equals(List.of(TabletModule.LAMP, TabletModule.CLIP)), "the modules on the tablet: " + TabletModules.on(tablet));
+			require(FairTradeContent.tabletModule(player.getInventory().getItem(3)) == TabletModule.GLOW_LAMP, "the second lamp is gone");
+			require(player.getInventory().getItem(1).isEmpty() && player.getInventory().getItem(4).isEmpty(), "a module on the tablet is in the inventory too");
+			require(player.getInventory().getItem(2).getCount() == 64 - dust, "the lamp took " + (64 - player.getInventory().getItem(2).getCount()) + " dust");
+			require(TabletModules.light(tablet) == ConfigManager.get().rallies.tabletLampLight, "the lamp isn't lit");
+		});
+		context.getInput().setCursorPos(context.computeOnClient(mc -> (mc.gui.screen().width - 176) / 2 + 16) * scale(context),
+			context.computeOnClient(mc -> (mc.gui.screen().height - 166) / 2 + 150) * scale(context));
+		context.waitTicks(3);
+		context.takeScreenshot("fairtrade_module_tooltip");
+		context.runOnClient(mc -> mc.player.closeContainer());
+		context.waitTicks(5);
+
+		server.runOnServer(s -> {
+			ItemStack tablet = player(s).getInventory().getItem(0);
+			ItemStack papers = new ItemStack(Items.PAPER, 64);
+			int most = ConfigManager.get().rallies.tabletSheets + ConfigManager.get().rallies.tabletClipSheets;
+			while (TabletSheets.putOn(tablet, papers)) {
+				require(64 - papers.getCount() <= most, "the big clip holds more than the setting allows");
+			}
+
+			require(papers.getCount() == 64 - most, "the big clip holds " + (64 - papers.getCount()));
+			// Without the clip the papers stay, there is only no room for more.
+			require(FairTradeContent.tabletModule(TabletModules.takeOff(tablet)) == TabletModule.CLIP && TabletSheets.papers(tablet).size() == most
+				&& !TabletSheets.putOn(tablet, papers), "the papers without the clip");
+			while (!TabletSheets.takeOff(tablet).isEmpty()) {
+				require(TabletModules.has(tablet, TabletModule.LAMP), "the lamp went with the papers");
+			}
+
+			// The lamp keeps its redstone off the tablet and back on it.
+			int charge = TabletModules.charge(tablet);
+			ItemStack lamp = TabletModules.takeOff(tablet);
+			require(charge > 0 && TabletModules.charge(tablet) == 0 && TabletModules.charge(lamp) == charge, "the lamp lost its redstone");
+			require(ItemStack.matches(tablet, emptied(new ItemStack(FairTradeContent.unionTablet()))), "a tablet without modules isn't like a new one: "
+				+ tablet.getComponentsPatch());
+			require(TabletModules.putOn(tablet, lamp) && TabletModules.charge(tablet) == charge, "the lamp put on again is empty");
+		});
+		server.runCommand("clear @a");
+	}
+
+	/** A map on top is drawn on the tablet in the hand, as the server sends it. */
+	private void map(ClientGameTestContext context, TestServerContext server) {
+		server.runCommand("tp @a 0.5 200 13597.5 0 20");
+		server.runOnServer(s -> {
+			ItemStack map = MapItem.create(s.overworld(), 0, 13600, (byte) 0, true, false);
+			player(s).setItemInHand(InteractionHand.MAIN_HAND, map);
+		});
+		// In the hand it is drawn, on the tablet it is shown.
+		context.waitTicks(60);
+		server.runOnServer(s -> {
+			ItemStack tablet = new ItemStack(FairTradeContent.unionTablet());
+			require(TabletSheets.putOn(tablet, player(s).getMainHandItem()), "the map didn't go on");
+			player(s).setItemInHand(InteractionHand.MAIN_HAND, tablet);
+		});
+		context.waitTicks(30);
+		context.takeScreenshot("fairtrade_tablet_sheets_filled_map");
+		server.runCommand("tp @a 0.5 200 13597.5 0 -60");
+	}
+
+	/** With the stamp a petition comes onto the tablet, and is signed though the village isn't even loaded. */
+	private void stamp(ClientGameTestContext context, TestServerContext server) {
+		server.runOnServer(s -> {
+			ItemStack tablet = new ItemStack(FairTradeContent.unionTablet());
+			TabletModules.putOn(tablet, FairTradeContent.tabletModule(TabletModule.STAMP));
+			player(s).setItemInHand(InteractionHand.MAIN_HAND, tablet);
+			require(Union.petition(s.overworld(), BELL, player(s)), "no petition");
+			require(Petitions.isPetition(TabletSheets.top(player(s).getMainHandItem())), "the petition isn't on the tablet");
+		});
+		context.waitTicks(30);
+		require(context.computeOnClient(mc -> TabletInHand.paperMarks()) > 3, "the petition on the tablet has no words");
+		context.takeScreenshot("fairtrade_tablet_sheets_petition");
+		server.runCommand("tp @a 0.5 200 15597.5 0 -60");
+		for (int waited = 0; server.computeOnServer(s -> s.overworld().isLoaded(BELL)); waited += 10) {
+			require(waited < 1200, "the village stays loaded");
+			context.waitTicks(10);
+		}
+
+		server.runOnServer(s -> {
+			ItemStack tablet = player(s).getMainHandItem();
+			UUID id = Union.at(s.overworld(), BELL).rally().orElseThrow().petition().orElseThrow().id();
+			Petitions.answer(player(s), new PetitionAnswerPayload(id, true, List.of(PetitionAnswerPayload.point(1, 1, true), PetitionAnswerPayload.point(20, 10, false))));
+			require(Union.at(s.overworld(), BELL).rally().orElseThrow().signed() && Petitions.isSigned(TabletSheets.top(tablet)), "the petition wasn't signed from afar");
+		});
+		server.runCommand("tp @a 0.5 200 13597.5 0 -60");
+		context.waitTicks(40);
 	}
 
 	/** A new tablet after one paper on and off. */

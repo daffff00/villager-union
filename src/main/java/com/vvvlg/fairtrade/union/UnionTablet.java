@@ -4,6 +4,8 @@ import com.vvvlg.fairtrade.advancement.FairTradeAdvancements;
 import com.vvvlg.fairtrade.config.ConfigManager;
 import com.vvvlg.fairtrade.config.FairTradeConfig;
 import com.vvvlg.fairtrade.content.FairTradeContent;
+import com.vvvlg.fairtrade.content.TabletModule;
+import com.vvvlg.fairtrade.content.TabletModules;
 import com.vvvlg.fairtrade.content.TabletSheets;
 import com.vvvlg.fairtrade.core.TrustMath;
 import com.vvvlg.fairtrade.laws.FatigueState;
@@ -28,13 +30,18 @@ import java.util.WeakHashMap;
 
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
+import net.minecraft.network.protocol.Packet;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.ai.memory.MemoryModuleType;
 import net.minecraft.world.entity.ai.village.poi.PoiManager;
 import net.minecraft.world.entity.ai.village.poi.PoiTypes;
 import net.minecraft.world.entity.npc.villager.Villager;
@@ -43,10 +50,15 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.item.MapItem;
 import net.minecraft.world.item.trading.ItemCost;
 import net.minecraft.world.item.trading.MerchantOffer;
 import net.minecraft.world.item.trading.MerchantOffers;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.saveddata.maps.MapId;
+import net.minecraft.world.level.saveddata.maps.MapItemSavedData;
+
+import org.jspecify.annotations.Nullable;
 
 /**
  * The union tablet (fairtrade:union_tablet): a cartographer of level 2 sells it, and a right-click shows the player the
@@ -74,6 +86,7 @@ public final class UnionTablet {
 	/** Forgets who asked when: the server stopped. */
 	static void clear() {
 		GLANCES.clear();
+		HEARD.clear();
 		JOURNAL_ASKED.clear();
 	}
 
@@ -156,6 +169,14 @@ public final class UnionTablet {
 			PoiManager.Occupancy.ANY);
 		UnionState state = found.map(bell -> Union.at(level, bell)).orElse(null);
 		if (found.isEmpty() || state == null) {
+			BlockPos known = holdsWith(player, TabletModule.COMPASS) ? nearestKnown(level, player) : null;
+			if (known != null) {
+				int way = Math.floorMod(Math.round((float) Math.toDegrees(Math.atan2(known.getX() + 0.5 - player.getX(), player.getZ() - known.getZ() - 0.5)) / 45.0F), 8);
+				player.sendOverlayMessage(ServerText.tr("fairtrade.tablet.compass.way", (int) Math.round(distance(player, known)),
+					ServerText.tr("fairtrade.tablet.compass." + WAYS.get(way))).withStyle(ChatFormatting.GOLD));
+				return;
+			}
+
 			player.sendOverlayMessage(ServerText.tr("fairtrade.tablet.no_bell", BELL_RADIUS).withStyle(ChatFormatting.GRAY));
 			return;
 		}
@@ -176,16 +197,97 @@ public final class UnionTablet {
 		villageLines(villages(level, bell, player, exact)).forEach(player::sendSystemMessage);
 	}
 
+	/** The ways of the compass, from north round by the east. */
+	private static final List<String> WAYS = List.of("n", "ne", "e", "se", "s", "sw", "w", "nw");
+
+	/** The bell of the nearest village in this world that knows the player, or null. */
+	private static @Nullable BlockPos nearestKnown(ServerLevel level, ServerPlayer player) {
+		return VillageTrust.known(player).stream().filter(known -> known.level() == level).map(VillageTrust.Known::bell)
+			.min(Comparator.comparingDouble(bell -> distance(player, bell))).orElse(null);
+	}
+
+	// ---- The modules -------------------------------------------------------------------------------------------------
+
+	/** The villages' moods as the bells on the tablets last heard them. */
+	private static final Map<ServerPlayer, Heard> HEARD = new WeakHashMap<>();
+	private static final int RING_CHECK = 20;
+
+	private record Heard(BlockPos bell, int mood) {
+	}
+
+	private static void modulesTick(MinecraftServer server) {
+		int tick = server.getTickCount();
+		for (ServerPlayer player : server.getPlayerList().getPlayers()) {
+			if (tick % (TabletModules.BURN_SECONDS * 20) == 0) {
+				TabletModules.burn(player);
+			}
+
+			if (tick % RING_CHECK == 0) {
+				ring(player);
+			}
+		}
+	}
+
+	/** The bell on a tablet in the inventory rings when the village the player is in has got worse: grumbling, a rally, a boycott. */
+	private static void ring(ServerPlayer player) {
+		BlockPos bell = player.isSpectator() || TabletModules.find(player.getInventory(), TabletModule.BELL).isEmpty() ? null : nearestBell(player.level(), player);
+		UnionState state = bell != null ? Union.at(player.level(), bell) : null;
+		if (state == null) {
+			HEARD.remove(player);
+			return;
+		}
+
+		TabletWords.Mood mood = mood(state, player);
+		Heard heard = HEARD.put(player, new Heard(bell, mood.ordinal()));
+		if (heard != null && heard.bell().equals(bell) && mood.ordinal() > heard.mood()) {
+			player.level().playSound(null, player.blockPosition(), SoundEvents.BELL_BLOCK, SoundSource.PLAYERS, 0.5F, 1.8F);
+			player.sendOverlayMessage(ServerText.tr("fairtrade.tablet.bell", ServerText.tr("fairtrade.tablet.glance." + mood.key())).withStyle(ChatFormatting.GOLD));
+		}
+	}
+
+	private static TabletWords.Mood mood(UnionState state, ServerPlayer player) {
+		UnionState.Grievance g = state.grievance(player.getUUID());
+		Optional<UnionState.Rally> rally = state.rally().filter(r -> r.culprit().equals(player.getUUID()));
+		return TabletWords.mood(g.points(), ConfigManager.get().rallies.threshold, rally.isPresent(), rally.filter(UnionState.Rally::active).isPresent(),
+			g.boycotted(state.day()));
+	}
+
+	private static @Nullable BlockPos nearestBell(ServerLevel level, ServerPlayer player) {
+		return level.getPoiManager().findClosest(type -> type.is(PoiTypes.MEETING), player.blockPosition(), BELL_RADIUS, PoiManager.Occupancy.ANY).orElse(null);
+	}
+
+	/** A map on top of a tablet in a hand: the player is sent what is on it, as for a map in the hand. */
+	private static void showMap(ServerPlayer player) {
+		for (InteractionHand hand : InteractionHand.values()) {
+			ItemStack tablet = player.getItemInHand(hand);
+			ItemStack top = FairTradeContent.isUnionTablet(tablet) ? TabletSheets.top(tablet) : ItemStack.EMPTY;
+			MapId id = top.get(DataComponents.MAP_ID);
+			MapItemSavedData map = id != null ? MapItem.getSavedData(id, player.level()) : null;
+			if (map != null) {
+				map.getHoldingPlayer(player);
+				Packet<?> packet = map.getUpdatePacket(id, player);
+				if (packet != null) {
+					player.connection.send(packet);
+				}
+			}
+		}
+	}
+
 	// ---- At a glance, in the hand ------------------------------------------------------------------------------------
 
 	/** Tells those who hold a tablet what its sheet says, when they take it up and whenever that has changed. */
 	public static void serverTick(MinecraftServer server) {
+		if (enabled()) {
+			modulesTick(server);
+		}
+
 		int seconds = ConfigManager.get().rallies.tabletLiveSeconds;
 		if (server.getTickCount() % GLANCE_CHECK != 0 || seconds <= 0 || !enabled()) {
 			return;
 		}
 
 		for (ServerPlayer player : server.getPlayerList().getPlayers()) {
+			showMap(player);
 			if (!reads(player) || !Platform.INSTANCE.canSend(player, UnionGlancePayload.TYPE)) {
 				GLANCES.remove(player);
 				continue;
@@ -206,7 +308,7 @@ public final class UnionTablet {
 		}
 	}
 
-	/** Whether the player holds a tablet with the union's own sheet on top. */
+	/** Whether the player holds a tablet with the union's own sheet on top, or one with a compass: its needle shows under any. */
 	private static boolean reads(ServerPlayer player) {
 		if (player.isSpectator()) {
 			return false;
@@ -214,7 +316,7 @@ public final class UnionTablet {
 
 		for (InteractionHand hand : InteractionHand.values()) {
 			ItemStack stack = player.getItemInHand(hand);
-			if (FairTradeContent.isUnionTablet(stack) && TabletSheets.top(stack).isEmpty()) {
+			if (FairTradeContent.isUnionTablet(stack) && (TabletSheets.top(stack).isEmpty() || TabletModules.has(stack, TabletModule.COMPASS))) {
 				return true;
 			}
 		}
@@ -224,11 +326,12 @@ public final class UnionTablet {
 
 	/** The week, the player's step, the mood and the rally of the nearest bell's village; blank with no bell near. */
 	static UnionGlancePayload glance(ServerLevel level, ServerPlayer player) {
-		BlockPos bell = level.getPoiManager().findClosest(type -> type.is(PoiTypes.MEETING), player.blockPosition(), BELL_RADIUS,
-			PoiManager.Occupancy.ANY).orElse(null);
+		BlockPos bell = nearestBell(level, player);
 		UnionState state = bell != null ? Union.at(level, bell) : null;
+		Optional<BlockPos> compass = !holdsWith(player, TabletModule.COMPASS) ? Optional.empty()
+			: Optional.ofNullable(state != null ? bell : nearestKnown(level, player));
 		if (state == null) {
-			return UnionGlancePayload.BLANK;
+			return UnionGlancePayload.BLANK.pointing(compass);
 		}
 
 		int threshold = ConfigManager.get().rallies.threshold;
@@ -238,8 +341,8 @@ public final class UnionTablet {
 		long today = state.day();
 		VillageTrust.View trust = VillageTrust.view(level, bell, player);
 		return new UnionGlancePayload(state.historyOf(player.getUUID()).week(today, g.points()), TabletWords.murmurAt(threshold), threshold,
-			trust != null ? trust.step().key() : "", TabletWords.mood(g.points(), threshold, rally.isPresent(), active, g.boycotted(today)).key(),
-			TabletWords.when(rally.isPresent(), active, today, rallyDay(rally, today)).key());
+			trust != null ? trust.step().key() : "", mood(state, player).key(),
+			TabletWords.when(rally.isPresent(), active, today, rallyDay(rally, today)).key(), compass);
 	}
 
 	/** The day the rally comes: its own, or a signed petition's deadline. */
@@ -268,7 +371,28 @@ public final class UnionTablet {
 		List<Component> notes = new ArrayList<>(standing(level, bell, player, exact));
 		notes.addAll(affairs(state, player, exact, false));
 		return new UnionTabletPayload(bell, village, exact, history, List.of(TabletWords.murmurAt(config.threshold), config.threshold), causes,
-			notes, residents(level, bell), villages(level, bell, player, exact));
+			notes, residents(level, bell), villages(level, bell, player, exact), places(level, bell, player));
+	}
+
+	/** The shops of the village's villagers, for the map on the tablet in the player's hand; none without it. */
+	private static List<UnionTabletPayload.Place> places(ServerLevel level, BlockPos bell, ServerPlayer player) {
+		if (!holdsWith(player, TabletModule.MAP)) {
+			return List.of();
+		}
+
+		List<UnionTabletPayload.Place> places = new ArrayList<>();
+		for (Villager villager : Union.villagersOf(level, bell)) {
+			villager.getBrain().getMemory(MemoryModuleType.JOB_SITE).filter(site -> site.dimension() == level.dimension())
+				.ifPresent(site -> places.add(new UnionTabletPayload.Place(site.pos().getX() - bell.getX(), site.pos().getZ() - bell.getZ(), Union.who(villager))));
+		}
+
+		// The map is there without shops too: the bell and the player.
+		return places.isEmpty() ? List.of(new UnionTabletPayload.Place(0, 0, "")) : places;
+	}
+
+	/** Whether the player has a tablet with this module in a hand. */
+	private static boolean holdsWith(ServerPlayer player, TabletModule module) {
+		return TabletModules.has(player.getMainHandItem(), module) || TabletModules.has(player.getOffhandItem(), module);
 	}
 
 	/**

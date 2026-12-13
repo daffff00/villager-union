@@ -1,0 +1,15 @@
+{
+	"fabric:load_conditions": [
+		{ "condition": "fabric:registry_contains", "registry": "minecraft:item", "values": ["fairtrade:tablet_bell"] }
+	],
+	"type": "minecraft:crafting_shapeless",
+	"category": "misc",
+	"ingredients": [
+		"minecraft:gold_ingot",
+		"minecraft:gold_ingot",
+		"minecraft:string"
+	],
+	"result": {
+		"id": "fairtrade:tablet_bell"
+	}
+}

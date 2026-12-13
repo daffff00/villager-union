@@ -4,6 +4,7 @@ import com.vvvlg.fairtrade.FairTrade;
 import com.vvvlg.fairtrade.version.VersionBridge;
 
 import java.util.ArrayList;
+import java.util.EnumMap;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -79,6 +80,7 @@ public final class FairTradeContent {
 	private static @Nullable Item workSchedule;
 	private static @Nullable Item placard;
 	private static @Nullable Item unionTablet;
+	private static final Map<TabletModule, Item> tabletModules = new EnumMap<>(TabletModule.class);
 
 	private FairTradeContent() {
 	}
@@ -141,6 +143,14 @@ public final class FairTradeContent {
 		Item holidayHat = new Item(new Item.Properties().setId(HOLIDAY_HAT_ITEM).stacksTo(1).equippable(EquipmentSlot.HEAD));
 		unionTablet = new TabletItem(hint(new Item.Properties().setId(UNION_TABLET_ITEM).stacksTo(1), "item.fairtrade.union_tablet.hint",
 			"item.fairtrade.union_tablet.hint_sheets", "item.fairtrade.union_tablet.hint_turn"));
+		for (TabletModule module : TabletModule.values()) {
+			ResourceKey<Item> id = module.item();
+			Item item = new Item(hint(new Item.Properties().setId(id).stacksTo(1), "item.fairtrade.tablet_" + module.key() + ".hint",
+				"fairtrade.tablet.module.how"));
+			tabletModules.put(module, item);
+			registry.accept(id, item);
+		}
+
 		registry.accept(SHOP_SIGN_ITEM, signItem);
 		registry.accept(LEDGER_ITEM, ledger);
 		registry.accept(MARKET_BOARD_ITEM, boardItem);
@@ -221,6 +231,9 @@ public final class FairTradeContent {
 		List<ItemStack> stacks = new ArrayList<>();
 		for (ItemLike item : List.of(ledger, unionTablet, laborContract, workSchedule, signItem, boardItem, calendarItem, showcaseItem)) {
 			stacks.add(new ItemStack(item));
+			if (item == unionTablet) {
+				tabletModules.values().forEach(module -> stacks.add(new ItemStack(module)));
+			}
 		}
 
 		for (ShowcaseTrade trade : ShowcaseTrade.values()) {
@@ -297,6 +310,23 @@ public final class FairTradeContent {
 	/** The union tablet, or null with the mod's content off. */
 	public static @Nullable Item unionTablet() {
 		return unionTablet;
+	}
+
+	/** The tablet's module this is, or null. */
+	public static @Nullable TabletModule tabletModule(ItemStack stack) {
+		for (Map.Entry<TabletModule, Item> module : tabletModules.entrySet()) {
+			if (stack.is(module.getValue())) {
+				return module.getKey();
+			}
+		}
+
+		return null;
+	}
+
+	/** The module as an item; EMPTY with the mod's content off. */
+	public static ItemStack tabletModule(TabletModule module) {
+		Item item = tabletModules.get(module);
+		return item != null ? new ItemStack(item) : ItemStack.EMPTY;
 	}
 
 	/** The placard, or null with the mod's content off. */

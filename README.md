@@ -282,6 +282,9 @@ then the culprit's own face, crossed out (the placard model is by martyr_1).
 - **Thanks.** When all is well in a village, now and then the villagers gather at the bell to thank the player who
   trades with them most: one of them makes a short speech and hands over a wrapped gift with emeralds, a flower and
   something by luck.
+- **Modules for the tablet.** Crafted and fastened to it with a right-click in the inventory: a glowstone or a redstone
+  lamp (in the dark the tablet can't be read without one), a bell, a compass, a map of the village's shops, a big clip
+  for more papers, and a stamp that signs petitions from afar.
 - **The union tablet.** A cartographer of level 2 sells it (8 emeralds). Held, its sheet shows the week, the mood and a
   rally of the nearest village (26.2 and 26.3). Right-click it and it comes up before your eyes: "My affairs" charts the last week of what the village at the nearest bell held against you, with
   the grumbling and rally levels in red, the causes (cells, boats, overwork, killings, children) as hatched bars, and

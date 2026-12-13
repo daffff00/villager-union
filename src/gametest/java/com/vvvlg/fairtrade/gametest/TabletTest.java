@@ -11,10 +11,13 @@ import com.vvvlg.fairtrade.client.union.TabletInHand;
 import com.vvvlg.fairtrade.client.union.UnionTabletScreen;
 import com.vvvlg.fairtrade.config.ConfigManager;
 import com.vvvlg.fairtrade.content.FairTradeContent;
+import com.vvvlg.fairtrade.content.TabletModule;
+import com.vvvlg.fairtrade.content.TabletModules;
 import com.vvvlg.fairtrade.core.FatigueMath;
 import com.vvvlg.fairtrade.core.TrustMath;
 import com.vvvlg.fairtrade.laws.FatigueState;
 import com.vvvlg.fairtrade.laws.Laws;
+import com.vvvlg.fairtrade.network.UnionGlancePayload;
 import com.vvvlg.fairtrade.network.UnionJournalPayload;
 import com.vvvlg.fairtrade.network.UnionTabletPayload;
 import com.vvvlg.fairtrade.trust.VillageTrust;
@@ -55,6 +58,7 @@ import net.minecraft.world.entity.npc.villager.VillagerProfession;
 import net.minecraft.world.entity.vehicle.boat.Boat;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.BellBlockEntity;
 
@@ -118,6 +122,7 @@ public class TabletTest implements FabricClientGameTest {
 				context.getInput().resizeWindow(1600, 900);
 				context.waitTicks(10);
 				this.inHand(context, server);
+				this.modules(context, server);
 			} finally {
 				ConfigManager.get().client.handAnimations = true;
 				context.getInput().resizeWindow(854, 480);
@@ -210,7 +215,7 @@ public class TabletTest implements FabricClientGameTest {
 		context.takeScreenshot("fairtrade_live_bubble");
 		context.runOnClient(mc -> ((UnionTabletScreen) mc.gui.screen()).hover(-1));
 
-		// In the dark it can still be read.
+		// Under the moon it is as dark as everything.
 		server.runCommand("time set 258000");
 		context.waitTicks(20);
 		this.press(context, 0);
@@ -245,6 +250,102 @@ public class TabletTest implements FabricClientGameTest {
 		server.runCommand("clear @a");
 		context.waitTicks(10);
 		require(context.computeOnClient(mc -> mc.gui.screen() == null), "the pages stayed without the tablet");
+	}
+
+	/** A tablet in the hand with these modules, the lamp full. */
+	private static void hold(TestServerContext server, TabletModule... modules) {
+		server.runOnServer(s -> {
+			ItemStack tablet = new ItemStack(FairTradeContent.unionTablet());
+			for (TabletModule module : modules) {
+				require(TabletModules.putOn(tablet, FairTradeContent.tabletModule(module)), module + " didn't go on");
+			}
+
+			TabletModules.feed(tablet, new ItemStack(Items.REDSTONE, 64));
+			player(s).setItemInHand(InteractionHand.MAIN_HAND, tablet);
+		});
+	}
+
+	/** The modules: the lamps in a room without light, the map's page, the compass far from the village, the bell. */
+	private void modules(ClientGameTestContext context, TestServerContext server) {
+		server.runCommand("fill -3 209 2586 3 214 2594 minecraft:stone hollow");
+		server.runCommand("tp @a 0.5 210 2590.5 0 10");
+		hold(server);
+		context.waitTicks(60);
+		context.takeScreenshot("fairtrade_module_dark");
+		hold(server, TabletModule.GLOW_LAMP);
+		context.waitTicks(40);
+		context.takeScreenshot("fairtrade_module_glow_lamp");
+
+		hold(server, TabletModule.LAMP);
+		int full = server.computeOnServer(s -> TabletModules.charge(player(s).getMainHandItem()));
+		require(full == ConfigManager.get().rallies.tabletLampDust * ConfigManager.get().rallies.tabletLampMinutes * 60, "the lamp isn't full: " + full);
+		context.waitTicks(TabletModules.BURN_SECONDS * 20 + 20);
+		context.takeScreenshot("fairtrade_module_lamp");
+		int left = server.computeOnServer(s -> TabletModules.charge(player(s).getMainHandItem()));
+		require(left < full && left >= full - 3 * TabletModules.BURN_SECONDS, "the lamp in the dark burned " + (full - left) + " seconds");
+		this.use(context);
+		this.raised(context);
+		context.takeScreenshot("fairtrade_module_lamp_raised");
+		context.runOnClient(mc -> mc.gui.setScreen(null));
+
+		// By day over the village: the lamp is spared, all of them are on the board, and the map's page is there.
+		server.runCommand("fill -3 209 2586 3 214 2594 minecraft:air");
+		server.runCommand("tp @a 0.5 206 2590.5 0 25");
+		hold(server, TabletModule.LAMP, TabletModule.BELL, TabletModule.COMPASS, TabletModule.MAP, TabletModule.CLIP, TabletModule.STAMP);
+		context.waitTicks(TabletModules.BURN_SECONDS * 20 + 20);
+		require(server.computeOnServer(s -> TabletModules.charge(player(s).getMainHandItem())) == full, "the lamp burned by day");
+		require(context.computeOnClient(mc -> TabletInHand.glance()).compass().filter(BELL::equals).isPresent(), "the compass: " + TabletInHand.glance());
+		context.takeScreenshot("fairtrade_module_all");
+		server.runCommand("tp @a 0.5 206 2590.5 90 25");
+		context.waitTicks(10);
+		context.takeScreenshot("fairtrade_module_compass_aside");
+		this.use(context);
+		require(context.computeOnClient(mc -> ((UnionTabletScreen) mc.gui.screen()).data().places().size()) == 5, "the map's shops: "
+			+ context.computeOnClient(mc -> ((UnionTabletScreen) mc.gui.screen()).data().places()));
+		context.runOnClient(mc -> {
+			UnionTabletScreen screen = (UnionTabletScreen) mc.gui.screen();
+			for (int i = 0; i < 4 && !screen.showsMap(); i++) {
+				screen.flip();
+			}
+
+			require(screen.showsMap(), "no page with the map");
+		});
+		this.raised(context);
+		context.takeScreenshot("fairtrade_module_map");
+		context.runOnClient(mc -> mc.gui.setScreen(null));
+
+		// The village got worse: the bell on the tablet rings (its line is over the hotbar).
+		for (int points : new int[] {0, 20}) {
+			server.runOnServer(s -> {
+				UnionState.Grievance g = this.state(s).grievance(player(s).getUUID());
+				Union.STATE.set((BellBlockEntity) s.overworld().getBlockEntity(BELL), this.state(s).withGrievance(player(s).getUUID(),
+					new UnionState.Grievance(g.name(), points, g.reasons(), g.lastDay(), g.ignored(), g.boycottUntil(), g.golemDay(), g.causes(),
+						g.prisoners(), g.wrecked())));
+			});
+			context.waitTicks(25);
+		}
+
+		context.takeScreenshot("fairtrade_module_bell");
+
+		// Far from every bell: the compass knows the way to a village that knows the player.
+		server.runCommand("setblock 0 205 2760 minecraft:barrier");
+		server.runCommand("tp @a 0.5 206 2760.5 180 10");
+		context.waitTicks(60);
+		UnionGlancePayload far = context.computeOnClient(mc -> TabletInHand.glance());
+		require(far.blank() && far.compass().isPresent(), "the compass far off: " + far);
+		context.takeScreenshot("fairtrade_module_compass_far");
+		context.getInput().pressKey(options -> options.keyUse);
+		context.waitTicks(10);
+		require(context.computeOnClient(mc -> mc.gui.screen() == null), "a tablet far from every bell opened");
+		context.takeScreenshot("fairtrade_module_compass_way");
+	}
+
+	private void use(ClientGameTestContext context) {
+		context.getInput().pressKey(options -> options.keyUse);
+		for (int waited = 0; !context.computeOnClient(mc -> mc.gui.screen() instanceof UnionTabletScreen); waited++) {
+			require(waited < 40, "the tablet in the hand didn't open");
+			context.waitTicks(1);
+		}
 	}
 
 	/** Draws the page in full and lets the tablet come to rest. */

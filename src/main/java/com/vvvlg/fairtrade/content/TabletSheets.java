@@ -2,6 +2,7 @@ package com.vvvlg.fairtrade.content;
 
 import com.vvvlg.fairtrade.FairTrade;
 import com.vvvlg.fairtrade.config.ConfigManager;
+import com.vvvlg.fairtrade.config.FairTradeConfig;
 import com.vvvlg.fairtrade.order.Orders;
 import com.vvvlg.fairtrade.repair.Repairs;
 import com.vvvlg.fairtrade.union.Petitions;
@@ -108,19 +109,23 @@ public final class TabletSheets {
 
 	/** Writes the sheets onto the tablet, with the picture of the top one and their names under the tablet's. */
 	private static void save(ItemStack tablet, List<ItemStack> sheets) {
-		Item item = tablet.getItem();
-		ItemLore hint = item.components().getOrDefault(DataComponents.LORE, ItemLore.EMPTY);
 		if (sheets.stream().allMatch(ItemStack::isEmpty)) {
 			tablet.remove(DataComponents.CONTAINER);
-			tablet.set(DataComponents.LORE, hint);
-			VersionBridge.tabletPicture(tablet, 0);
-			return;
+		} else {
+			tablet.set(DataComponents.CONTAINER, ItemContainerContents.fromItems(sheets));
 		}
 
-		tablet.set(DataComponents.CONTAINER, ItemContainerContents.fromItems(sheets));
-		VersionBridge.tabletPicture(tablet, picture(sheets.getFirst()));
-		List<Component> lines = new ArrayList<>(hint.lines());
-		for (int i = 0; i < sheets.size(); i++) {
+		refresh(tablet);
+	}
+
+	/** The tablet's picture and the lines under its name, after what is on it. */
+	static void refresh(ItemStack tablet) {
+		List<ItemStack> sheets = order(tablet);
+		boolean papers = tablet.has(DataComponents.CONTAINER);
+		VersionBridge.tabletPicture(tablet, papers ? picture(sheets.getFirst()) : 0, TabletModules.flags(tablet));
+		List<Component> lines = new ArrayList<>(tablet.getItem().components().getOrDefault(DataComponents.LORE, ItemLore.EMPTY).lines());
+		lines.addAll(TabletModules.lines(tablet));
+		for (int i = 0; papers && i < sheets.size(); i++) {
 			ItemStack sheet = sheets.get(i);
 			Component name = sheet.isEmpty() ? Component.translatable("fairtrade.tablet.sheet.union") : sheet.getHoverName();
 			lines.add(Component.translatable(i == 0 ? "fairtrade.tablet.sheet.top" : "fairtrade.tablet.sheet.under", name)
@@ -155,7 +160,9 @@ public final class TabletSheets {
 	}
 
 	public static boolean hasRoom(ItemStack tablet) {
-		return papers(tablet).size() < Math.min(MOST, ConfigManager.get().rallies.tabletSheets);
+		FairTradeConfig.Rallies config = ConfigManager.get().rallies;
+		int more = TabletModules.has(tablet, TabletModule.CLIP) ? config.tabletClipSheets : 0;
+		return papers(tablet).size() < Math.min(MOST, config.tabletSheets + more);
 	}
 
 	/** Puts one of the stack on top of the tablet, if it is a paper and there is room for it. */

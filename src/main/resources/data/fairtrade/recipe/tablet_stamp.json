@@ -1,0 +1,15 @@
+{
+	"fabric:load_conditions": [
+		{ "condition": "fabric:registry_contains", "registry": "minecraft:item", "values": ["fairtrade:tablet_stamp"] }
+	],
+	"type": "minecraft:crafting_shapeless",
+	"category": "misc",
+	"ingredients": [
+		"minecraft:emerald",
+		"minecraft:stick",
+		"minecraft:ink_sac"
+	],
+	"result": {
+		"id": "fairtrade:tablet_stamp"
+	}
+}

@@ -5,6 +5,7 @@ import com.vvvlg.fairtrade.client.platform.ClientPlatform;
 import com.vvvlg.fairtrade.core.HandMath;
 import com.vvvlg.fairtrade.core.TrustMath;
 import com.vvvlg.fairtrade.network.UnionTabletPayload.Known;
+import com.vvvlg.fairtrade.network.UnionTabletPayload.Place;
 import com.vvvlg.fairtrade.network.UnionJournalPayload;
 import com.vvvlg.fairtrade.network.UnionJournalRequestPayload;
 import com.vvvlg.fairtrade.network.UnionTabletPayload;
@@ -91,6 +92,9 @@ public class UnionTabletScreen extends Screen {
 	/** The pencil is heard no more often than this: its sound is long. */
 	private static final double PENCIL_MS = 420.0;
 	private static final long SEED = 0x7AB1E7C4A1L;
+	/** The map draws a block this many pixels wide at most. */
+	private static final double MAP_NEAREST = 4.0;
+	private static final String[] BELL = {"    #    ", "  #####  ", "  #   #  ", "  #   #  ", " #     # ", "#########", "    #    "};
 	private static final int FRAME = PaperBoard.FRAME;
 	/**
 	 * On the item its sheet, 11 by 8 of the model's pixels, is this many of the page's across and down, short or for the
@@ -163,7 +167,8 @@ public class UnionTabletScreen extends Screen {
 	private enum Side {
 		AFFAIRS("fairtrade.tablet.affairs", "fairtrade.tablet.show_affairs"),
 		VILLAGERS("fairtrade.tablet.villagers", "fairtrade.tablet.show_villagers"),
-		VILLAGES("fairtrade.tablet.villages", "fairtrade.tablet.show_villages");
+		VILLAGES("fairtrade.tablet.villages", "fairtrade.tablet.show_villages"),
+		MAP("fairtrade.tablet.map", "fairtrade.tablet.show_map");
 
 		final String title;
 		final String button;
@@ -257,6 +262,10 @@ public class UnionTabletScreen extends Screen {
 
 	public boolean showsVillages() {
 		return this.side == Side.VILLAGES;
+	}
+
+	public boolean showsMap() {
+		return this.side == Side.MAP;
 	}
 
 	public boolean showsDetail() {
@@ -374,9 +383,15 @@ public class UnionTabletScreen extends Screen {
 	private Side next() {
 		return switch (this.side) {
 			case AFFAIRS -> Side.VILLAGERS;
-			case VILLAGERS -> this.data.villages().isEmpty() ? Side.AFFAIRS : Side.VILLAGES;
-			case VILLAGES -> Side.AFFAIRS;
+			case VILLAGERS -> this.data.villages().isEmpty() ? this.afterVillages() : Side.VILLAGES;
+			case VILLAGES -> this.afterVillages();
+			case MAP -> Side.AFFAIRS;
 		};
+	}
+
+	/** "Map" only with the map on the tablet (the server sent the places). */
+	private Side afterVillages() {
+		return this.data.places().isEmpty() ? Side.AFFAIRS : Side.MAP;
 	}
 
 	/** The buttons come with the board, once it is in and grown. */
@@ -461,7 +476,7 @@ public class UnionTabletScreen extends Screen {
 	/** Lays the page's marks out, in drawing order. */
 	private void layOut() {
 		int[] board = this.rect(this.detail);
-		ChalkSketch sketch = new ChalkSketch(this.detail ? 3L : this.side == Side.VILLAGES ? 4L : this.side == Side.VILLAGERS ? 2L : 1L);
+		ChalkSketch sketch = new ChalkSketch(this.detail ? 3L : this.side == Side.MAP ? 5L : this.side == Side.VILLAGES ? 4L : this.side == Side.VILLAGERS ? 2L : 1L);
 		this.title(sketch, board);
 		this.page = null;
 		if (this.detail) {
@@ -476,6 +491,7 @@ public class UnionTabletScreen extends Screen {
 				case AFFAIRS -> this.affairsPage(sketch);
 				case VILLAGERS -> this.villagerPage(sketch);
 				case VILLAGES -> this.villagesPage(sketch);
+				case MAP -> this.mapPage(sketch);
 			}
 		}
 
@@ -732,6 +748,10 @@ public class UnionTabletScreen extends Screen {
 	}
 
 	private int maxScroll() {
+		if (this.side == Side.MAP) {
+			return 0;
+		}
+
 		int rows = this.side == Side.VILLAGES ? this.data.villages().size() : (this.data.villagers().size() + COLUMNS - 1) / COLUMNS;
 		return Math.max(0, rows - this.rows());
 	}
@@ -812,6 +832,67 @@ public class UnionTabletScreen extends Screen {
 		}
 
 		sketch.hint(x, y, GRID_W, VILLAGE_H - 2, hint);
+	}
+
+	// ---- The map -------------------------------------------------------------------------------------------------------
+
+	/** The village from above, north up: the bell in the middle, every shop by its trade's sign, the player a red cross. */
+	private void mapPage(ChalkSketch sketch) {
+		int x = this.left() + PAD;
+		int top = this.top() + CONTENT_Y;
+		int width = GRID_W;
+		int height = CONTENT_BOTTOM - CONTENT_Y - 2;
+		int half = PROFESSION_ICON / 2;
+		int middleX = x + width / 2;
+		int middleY = top + height / 2;
+		double[] player = {0.0, 0.0};
+		if (this.minecraft.player != null) {
+			player[0] = this.minecraft.player.getX() - this.data.bell().getX() - 0.5;
+			player[1] = this.minecraft.player.getZ() - this.data.bell().getZ() - 0.5;
+		}
+
+		// All the shops fit on it; the player too, or at its edge.
+		double scale = MAP_NEAREST;
+		for (Place place : this.data.places()) {
+			scale = Math.min(scale, Math.min((width / 2.0 - half - 3) / Math.max(1, Math.abs(place.x())), (height / 2.0 - half - 3) / Math.max(1, Math.abs(place.z()))));
+		}
+
+		sketch.box(x, top, width, height, PaperBoard.PENCIL);
+		String north = Component.translatable("fairtrade.tablet.map.north").getString();
+		sketch.text(north, x + width - this.width(north) - 4, top + 3, PaperBoard.PENCIL);
+		sketch.picture(BELL, middleX - 4, middleY - 4, PaperBoard.GREEN);
+		sketch.hint(middleX - 5, middleY - 5, 11, 11, List.of(Component.translatable("fairtrade.tablet.map.bell")));
+		List<int[]> taken = new ArrayList<>(List.of(new int[] {middleX, middleY}));
+		for (Place place : this.data.places()) {
+			if (place.profession().isEmpty()) {
+				continue;
+			}
+
+			int placeX = middleX + (int) Math.round(place.x() * scale);
+			int placeY = middleY + (int) Math.round(place.z() * scale);
+			// Neighbours stand side by side rather than one on another.
+			for (int tries = 0; tries < 8; tries++) {
+				int atX = placeX;
+				int atY = placeY;
+				if (taken.stream().noneMatch(other -> Math.abs(other[0] - atX) < PROFESSION_ICON && Math.abs(other[1] - atY) < PROFESSION_ICON)) {
+					break;
+				}
+
+				placeX += placeX + PROFESSION_ICON + half < x + width ? PROFESSION_ICON + 1 : -PROFESSION_ICON * 3;
+			}
+
+			taken.add(new int[] {placeX, placeY});
+			sketch.icon(ChalkIcons.profession(place.profession()), placeX - half, placeY - half, PROFESSION_ICON, PaperBoard.PENCIL);
+			sketch.hint(placeX - half, placeY - half, PROFESSION_ICON, PROFESSION_ICON, List.of(
+				Component.translatable("entity.minecraft.villager." + place.profession().substring(place.profession().indexOf(':') + 1)),
+				Component.translatable("fairtrade.tablet.villages.blocks", (int) Math.round(Math.hypot(place.x() - player[0], place.z() - player[1])))));
+		}
+
+		int playerX = Math.clamp(middleX + Math.round(player[0] * scale), x + 5, x + width - 6);
+		int playerY = Math.clamp(middleY + Math.round(player[1] * scale), top + 5, top + height - 6);
+		sketch.line(playerX - 3, playerY - 3, playerX + 3, playerY + 3, PaperBoard.RED);
+		sketch.line(playerX + 3, playerY - 3, playerX - 3, playerY + 3, PaperBoard.RED);
+		sketch.hint(playerX - 4, playerY - 4, 9, 9, List.of(Component.translatable("fairtrade.tablet.map.you")));
 	}
 
 	/** A villager: its head, who it is, how tired; bars if locked up or in a boat, a red cross if on sick leave. */
@@ -997,10 +1078,17 @@ public class UnionTabletScreen extends Screen {
 			}
 
 			this.drawOver(canvas, mouseX, mouseY);
+			// As dark as it is where the player stands, but for the tablet's own lamp.
+			int shade = (int) Math.round(TabletLight.darkness() * 255.0);
+			if (shade > 0) {
+				int[] board = this.board();
+				int y = board[1] + this.slide();
+				graphics.fill(board[0] - FRAME, y - FRAME, board[0] + board[2] + FRAME, y + board[3] + FRAME, shade << 24);
+			}
 		}
 
 		this.scratch(this.drawTime());
-		if (this.animating() || this.growing()) {
+		if (this.animating() || this.growing() || TabletLight.unreadable()) {
 			return;
 		}
 

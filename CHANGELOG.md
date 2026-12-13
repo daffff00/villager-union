@@ -40,7 +40,17 @@ For Minecraft **26.2**, **26.3** and **1.21.1**, on Fabric and NeoForge. Worlds 
   week, how you stand with the village, its mood, the day of a rally. It keeps up while you hold it
   (`rallies.tablet_live_seconds`). Right-click: it comes up before your eyes, turns on its side, and you read it and
   click on it right there, in the light of the world; it leans a little after the mouse, and a page turned goes over
-  the clip. Being hurt puts it down.
+  the clip. Being hurt puts it down. A paper on top shows its own words there, and a map its picture.
+- **Modules for the union tablet.** Crafted, and put on and taken off in the inventory with a right-click, as papers are;
+  one of each on a tablet. On 26.2 and 26.3 you see them on it.
+  - *Glowstone lamp*: a dim light, for ever. *Redstone lamp*: a bright one on redstone dust (right-click it on, 10 minutes
+    a dust, up to 8); it burns only in a hand and in the dark. There is room for one lamp.
+  - *Bell*: rings when the village near you gets angrier. *Compass*: its needle points to the bell, and far from one to
+    the nearest village that knows you. *Map*: a page with the village's shops, the bell and you.
+  - *Big clip*: 9 papers more. *Stamp*: a petition comes onto the tablet by itself, and you can sign or refuse it from
+    anywhere, even when the village isn't loaded.
+- **The union tablet needs light.** It is as dark as the place you stand in: in a cave you can't read it without a lamp on
+  it. Setting `rallies.tablet_needs_light`; the rest of the modules' numbers are beside it.
 - **The union tablet's pages are paper now**, drawn in pencil and ink under the clip instead of a green chalk board. On
   1.21.1, and with `client.hand_animations` off, they open as a screen. The elder's slate stays chalk.
 - **Holidays are datapack files** (`data/<namespace>/fairtrade/holidays/<name>.json`): name, days, discount, greeting

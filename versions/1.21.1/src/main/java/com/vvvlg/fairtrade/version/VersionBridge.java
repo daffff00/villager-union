@@ -50,8 +50,8 @@ public final class VersionBridge {
 		stack.set(DataComponents.CUSTOM_MODEL_DATA, new CustomModelData(CRACKED_BELL));
 	}
 
-	/** The picture of the paper on top of a tablet (see TabletSheets), read by its item model's overrides; 0 for none. */
-	public static void tabletPicture(ItemStack tablet, int picture) {
+	/** The picture of the paper on top of a tablet (see TabletSheets), read by its item model's overrides; 0 for none. Its modules aren't drawn here. */
+	public static void tabletPicture(ItemStack tablet, int picture, java.util.List<Boolean> modules) {
 		if (picture == 0) {
 			tablet.remove(DataComponents.CUSTOM_MODEL_DATA);
 		} else {
