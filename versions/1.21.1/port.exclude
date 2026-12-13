@@ -12,5 +12,9 @@ com/vvvlg/fairtrade/client/mixin/MerchantScreenMixin.java
 com/vvvlg/fairtrade/client/mixin/ScreenAccessor.java
 com/vvvlg/fairtrade/client/mixin/VillagerRendererMixin.java
 com/vvvlg/fairtrade/client/mixin/VillagerRenderStateMixin.java
+# The frames of the ledger and the tablet in the hand: 1.21.1 has no item model properties, its models are still.
+com/vvvlg/fairtrade/client/HandAnimations.java
+assets/fairtrade/models/item/ledger/*
+assets/fairtrade/models/item/tablet/*
 # The bell's render state mixin: 1.21.1 has no render states, its BellRendererMixin reads the bell itself.
 com/vvvlg/fairtrade/client/mixin/BellRenderStateMixin.java

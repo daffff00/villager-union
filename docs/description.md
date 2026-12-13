@@ -71,7 +71,7 @@ fixes the reason those basements exist: finding the librarian with the right boo
 
 The code was written with an AI assistant (Claude) following my design: I came up with the features, made the
 decisions and tested them in game. The icon is mine. The ledger texture started as the assistant's draft and I
-finished it in Aseprite. The market board, shop sign and placard models are by martyr_1, with thanks; the houses of
+finished it in Aseprite. The market board, shop sign, placard, ledger, union tablet and calendar models are by martyr_1, with thanks; the houses of
 the rich villages are built by `_gerostray_`; bombarik gave ideas and tested. The other textures are the assistant's
 placeholders.
 

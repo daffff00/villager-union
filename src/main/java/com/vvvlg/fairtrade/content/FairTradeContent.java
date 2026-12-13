@@ -59,6 +59,8 @@ public final class FairTradeContent {
 	public static final ResourceKey<Item> PLACARD_ITEM = ResourceKey.create(Registries.ITEM, FairTrade.id("placard"));
 	/** What villagers wear on a holiday (drawn on the client only, see HolidayHats); a player may wear it too. Not in a tab. */
 	public static final ResourceKey<Item> HOLIDAY_HAT_ITEM = ResourceKey.create(Registries.ITEM, FairTrade.id("holiday_hat"));
+	/** What hangs over the shops on a holiday (drawn on the client only, see Garlands). Not in a tab. */
+	public static final ResourceKey<Item> GARLAND_ITEM = ResourceKey.create(Registries.ITEM, FairTrade.id("garland"));
 	/** The mod's own creative tab, besides what it adds to vanilla's. */
 	public static final ResourceKey<CreativeModeTab> TAB = ResourceKey.create(Registries.CREATIVE_MODE_TAB, FairTrade.id("villager_union"));
 
@@ -146,6 +148,7 @@ public final class FairTradeContent {
 		registry.accept(WORK_SCHEDULE_ITEM, workSchedule);
 		registry.accept(PLACARD_ITEM, placard);
 		registry.accept(HOLIDAY_HAT_ITEM, holidayHat);
+		registry.accept(GARLAND_ITEM, new Item(new Item.Properties().setId(GARLAND_ITEM)));
 		registry.accept(UNION_TABLET_ITEM, unionTablet);
 	}
 

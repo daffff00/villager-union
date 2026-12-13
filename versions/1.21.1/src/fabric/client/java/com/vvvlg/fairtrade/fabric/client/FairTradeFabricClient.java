@@ -55,7 +55,8 @@ public final class FairTradeFabricClient implements ClientModInitializer {
 		ClientTickEvents.START_CLIENT_TICK.register(FairTradeClient::tick);
 		WorldRenderEvents.AFTER_ENTITIES.register(context -> FairTradeClient.renderLevel(context.matrixStack(), context.consumers(),
 			context.camera(), context.tickCounter().getGameTimeDeltaPartialTick(false)));
-		ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> FairTradeClient.disconnected());
+		// The event may come on the network thread, and textures are let go on the render thread only.
+		ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> client.execute(FairTradeClient::disconnected));
 		HudRenderCallback.EVENT.register(FairTradeClient::drawHud);
 		GhostKeys.create(FairTradeClient.keyCategory()).forEach(KeyBindingHelper::registerKeyBinding);
 		ScreenEvents.AFTER_INIT.register((client, screen, width, height) -> {

@@ -45,7 +45,8 @@ public final class FairTradeNetwork {
 		new ToClient<>(SpeechPayload.TYPE, SpeechPayload.CODEC),
 		new ToClient<>(DebugPanelPayload.TYPE, DebugPanelPayload.CODEC),
 		new ToClient<>(CalendarPayload.TYPE, CalendarPayload.CODEC),
-		new ToClient<>(HolidayPayload.TYPE, HolidayPayload.CODEC)
+		new ToClient<>(HolidayPayload.TYPE, HolidayPayload.CODEC),
+		new ToClient<>(GarlandsPayload.TYPE, GarlandsPayload.CODEC)
 	);
 	public static final List<ToServer<?>> TO_SERVER = List.of(
 		new ToServer<>(LocateTraderPayload.TYPE, LocateTraderPayload.CODEC, MarketBoard::locate),

@@ -1,8 +1,12 @@
 {
 	"variants": {
-		"facing=north": { "model": "fairtrade:block/market_board" },
-		"facing=east": { "model": "fairtrade:block/market_board", "y": 90 },
-		"facing=south": { "model": "fairtrade:block/market_board", "y": 180 },
-		"facing=west": { "model": "fairtrade:block/market_board", "y": 270 }
+		"facing=north,wall=false": { "model": "fairtrade:block/market_board" },
+		"facing=north,wall=true": { "model": "fairtrade:block/market_board_wall" },
+		"facing=east,wall=false": { "model": "fairtrade:block/market_board", "y": 90 },
+		"facing=east,wall=true": { "model": "fairtrade:block/market_board_wall", "y": 90 },
+		"facing=south,wall=false": { "model": "fairtrade:block/market_board", "y": 180 },
+		"facing=south,wall=true": { "model": "fairtrade:block/market_board_wall", "y": 180 },
+		"facing=west,wall=false": { "model": "fairtrade:block/market_board", "y": 270 },
+		"facing=west,wall=true": { "model": "fairtrade:block/market_board_wall", "y": 270 }
 	}
 }

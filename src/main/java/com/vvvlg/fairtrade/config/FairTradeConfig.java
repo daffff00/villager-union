@@ -602,6 +602,10 @@ public final class FairTradeConfig {
 		public SpeechMode speech = SpeechMode.BUBBLES;
 		/** On a holiday villagers wear the holiday's hat (drawn on this client only). */
 		public boolean holidayHats = true;
+		/** On a holiday garlands hang over the shops (drawn on this client only). */
+		public boolean holidayGarlands = true;
+		/** The ledger opens in the hand before its screen does, the tablet's papers flip (26.x). */
+		public boolean handAnimations = true;
 	}
 
 	/**
@@ -790,6 +794,8 @@ public final class FairTradeConfig {
 		public boolean gifts = true;
 		/** Once a day on a holiday a fair comes to each village's bell with a player near: traders with one rare offer each (the holiday's file). */
 		public boolean fair = true;
+		/** Garlands hang over the shops on a holiday; drawn by the clients, nothing is placed. */
+		public boolean garlands = true;
 		/** How many traders come to a fair. */
 		public int fairTraders = 2;
 		/** The hour the fair comes, by the game's clock (8 is 8:00). */

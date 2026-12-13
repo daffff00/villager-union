@@ -42,7 +42,7 @@ import net.minecraft.world.phys.AABB;
  * wares, the last swapped for an offer of the holiday's file for emeralds, no name tag, leaving by the evening; not
  * twice a day; every offer of the file makes a trade (the totem and mending once a fair); an ordinary wandering trader
  * isn't one of them; none in the evening or with the fair off.
- * The traders wear the holiday's hat. Garlands (not drawn yet): one hangs over the workstation of a villager with a shop.
+ * The traders wear the holiday's hat. Garlands: one hangs over the workstation of a villager with a shop.
  */
 public class HolidayFairTest implements FabricClientGameTest {
 	private static final BlockPos CENTER = new BlockPos(0, 200, 10400);

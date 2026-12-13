@@ -22,6 +22,7 @@ import com.vvvlg.fairtrade.network.BlueprintPlanPayload;
 import com.vvvlg.fairtrade.network.DebugPanelPayload;
 import com.vvvlg.fairtrade.network.ElderSlatePayload;
 import com.vvvlg.fairtrade.network.CalendarPayload;
+import com.vvvlg.fairtrade.network.GarlandsPayload;
 import com.vvvlg.fairtrade.network.HolidayPayload;
 import com.vvvlg.fairtrade.network.LawsScreenPayload;
 import com.vvvlg.fairtrade.network.LedgerBookPayload;
@@ -62,6 +63,7 @@ public final class FairTradeClient {
 		new Handler<>(MarketBoardPayload.TYPE, payload -> Minecraft.getInstance().setScreen(new MarketBoardScreen(payload))),
 		// A calendar shown again after a mark keeps the month it showed.
 		new Handler<>(HolidayPayload.TYPE, HolidayHats::receive),
+		new Handler<>(GarlandsPayload.TYPE, Garlands::receive),
 		new Handler<>(CalendarPayload.TYPE, payload -> Minecraft.getInstance().setScreen(
 			Minecraft.getInstance().screen instanceof CalendarScreen open && open.shows(payload) ? new CalendarScreen(payload, open.monthStart())
 				: new CalendarScreen(payload))),
@@ -113,6 +115,7 @@ public final class FairTradeClient {
 	 */
 	public static void renderLevel(PoseStack poseStack, MultiBufferSource buffers, Camera camera, float partialTick) {
 		GhostDrawing.render(poseStack, buffers, camera);
+		GarlandDrawing.render(poseStack, buffers, camera.getPosition());
 		SpeechBubbles.render(poseStack, buffers, camera, partialTick);
 	}
 
@@ -133,6 +136,7 @@ public final class FairTradeClient {
 		SpeechBubbles.clear();
 		VoiceChoice.disconnected();
 		HolidayHats.clear();
+		Garlands.clear();
 	}
 
 	/** @param handle  runs on the client thread */

@@ -7,6 +7,7 @@
 	"fireworks": true,
 	"colors": ["#B3312C", "#3B511A", "#DECF2A", "#F0F0F0"],
 	"hat": "fairtrade:holiday_hat",
+	"garland": "fairtrade:garland",
 	"gifts": {
 		"acquaintance": "fairtrade:holiday/new_year/acquaintance",
 		"regular": "fairtrade:holiday/new_year/regular",

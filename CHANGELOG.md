@@ -23,8 +23,16 @@ For Minecraft **26.2**, **26.3** and **1.21.1**, on Fabric and NeoForge. Worlds 
   rare offer for emeralds. New Year: a totem of undying and a mending book (one each a fair), a heart of the sea, a
   music disc, sea lanterns and a stack of rockets. Offers and prices are in the holiday's file (`fair`). Ordinary
   wandering traders are left as they are. Settings: on or off, how many traders, the hours.
+- **Garlands.** On a holiday a garland with blinking lights hangs at every shop: under the roof over the workstation, or
+  round the workstation where there is none. Only drawn, nothing is placed, so nothing is left after the holiday.
+  Settings `holidays.garlands` and, for your own game, `client.holiday_garlands`.
+- **New models by martyr_1.** The ledger is a real book in the hand and the union tablet a clipboard with papers. The
+  calendar hangs on a wall with one of four pictures, or stands on a floor or a counter. The market board can hang on a
+  wall too.
+- **They move in the hand** (26.2 and 26.3). The ledger opens before its screen, turns a page now and then and closes
+  after; the tablet's papers flip. Setting `client.hand_animations`; off, the screen opens right away.
 - **Holidays are datapack files** (`data/<namespace>/fairtrade/holidays/<name>.json`): name, days, discount, greeting
-  lines, fireworks and their colors, gifts, the fair. A new holiday needs no code.
+  lines, fireworks and their colors, gifts, the fair, the garland. A new holiday needs no code.
 - Settings under `holidays`: on or off, a holiday every day (to try it out), the noon bell and fireworks, the news on
   joining, gifts, the fair. Operators: `/fairtrade debug holiday` (`date 12-24`, `clear`, `noon`, `gift_reset` so everyone gets
   a gift again, and `lineup`: a row of villagers of every profession and village type and two children, standing

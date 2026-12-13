@@ -30,9 +30,10 @@ import org.jspecify.annotations.Nullable;
  * @param gifts      the loot table of the village's gift, by trust step ("acquaintance", "regular", "one_of_us",
  *                   "keeper"); a step without one gets the next step's below it, once a holiday a player
  * @param fair       what the traders of the holiday's fair sell, one offer each (see {@link HolidayFair})
+ * @param garland    the item that hangs over the shops (drawn by the client only), "" for none (see {@link HolidayGarlands})
  */
 public record Holiday(String name, MonthDay from, MonthDay to, double discount, int greetings, boolean fireworks, List<Integer> colors, String hat,
-	Map<TrustMath.Step, Identifier> gifts, List<HolidayFair.Offer> fair) {
+	Map<TrustMath.Step, Identifier> gifts, List<HolidayFair.Offer> fair, String garland) {
 	/** Red, green, gold and white. */
 	public static final List<Integer> FESTIVE = List.of(0xB3312C, 0x3B511A, 0xDECF2A, 0xF0F0F0);
 
@@ -66,7 +67,8 @@ public record Holiday(String name, MonthDay from, MonthDay to, double discount, 
 		COLOR.listOf(1, 8).optionalFieldOf("colors", FESTIVE).forGetter(Holiday::colors),
 		Codec.STRING.optionalFieldOf("hat", "").forGetter(Holiday::hat),
 		Codec.unboundedMap(STEP, Identifier.CODEC).optionalFieldOf("gifts", Map.of()).forGetter(Holiday::gifts),
-		HolidayFair.Offer.CODEC.listOf().optionalFieldOf("fair", List.of()).forGetter(Holiday::fair)
+		HolidayFair.Offer.CODEC.listOf().optionalFieldOf("fair", List.of()).forGetter(Holiday::fair),
+		Codec.STRING.optionalFieldOf("garland", "").forGetter(Holiday::garland)
 	).apply(i, Holiday::new));
 
 	public HolidayMath.Window window() {

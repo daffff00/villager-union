@@ -1,6 +1,7 @@
 package com.vvvlg.fairtrade.neoforge.smoketest;
 
 import com.vvvlg.fairtrade.FairTrade;
+import com.vvvlg.fairtrade.client.Garlands;
 import com.vvvlg.fairtrade.client.TradeStatusBadge;
 import com.vvvlg.fairtrade.client.blueprint.BlueprintGhost;
 import com.vvvlg.fairtrade.client.config.ConfigScreen;
@@ -8,12 +9,16 @@ import com.vvvlg.fairtrade.client.ledger.LedgerBookScreen;
 import com.vvvlg.fairtrade.client.market.MarketBoardScreen;
 import com.vvvlg.fairtrade.client.speech.VoiceScreen;
 import com.vvvlg.fairtrade.config.ConfigManager;
+import com.vvvlg.fairtrade.content.CalendarBlock;
 import com.vvvlg.fairtrade.content.FairTradeContent;
+import com.vvvlg.fairtrade.content.MarketBoardBlock;
 import com.vvvlg.fairtrade.content.ShowcaseBlock;
 import com.vvvlg.fairtrade.content.ShowcaseBlockEntity;
 import com.vvvlg.fairtrade.content.Showcases;
+import com.vvvlg.fairtrade.holiday.HolidayGarlands;
 import com.vvvlg.fairtrade.ledger.LedgerCatalog;
 import com.vvvlg.fairtrade.market.MarketBoard;
+import com.vvvlg.fairtrade.network.GarlandsPayload;
 import com.vvvlg.fairtrade.network.TraderStatusPayload;
 import com.vvvlg.fairtrade.platform.Platform;
 
@@ -33,6 +38,9 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.npc.villager.Villager;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.HorizontalDirectionalBlock;
 import net.minecraft.world.level.block.Rotation;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
@@ -78,6 +86,8 @@ public final class SmokeTestClient {
 
 		try {
 			switch (++this.ticksInWorld) {
+				// A window without focus would pause the game, and the server with it.
+				case 1 -> minecraft.options.pauseOnLostFocus = false;
 				case 30 -> server.execute(() -> {
 					// Working hours, and a showcase in front of the librarian: it shows what the librarian sells.
 					ServerLevel level = server.overworld();
@@ -176,7 +186,14 @@ public final class SmokeTestClient {
 					this.screenshot(minecraft, "smoke_voice");
 					minecraft.gui.setScreen(null);
 				}
-				case 285 -> this.finish(minecraft);
+				case 285 -> server.execute(() -> this.models(server));
+				case 320 -> {
+					this.check(minecraft.level != null && minecraft.player != null && Garlands.pieces(minecraft.level, minecraft.player.position()).size() == 5,
+						"the garlands came to the client");
+					// The calendars, the boards, the garlands and the ledger in the hand.
+					this.screenshot(minecraft, "smoke_models");
+				}
+				case 325 -> this.finish(minecraft);
 				default -> {
 				}
 			}
@@ -185,6 +202,36 @@ public final class SmokeTestClient {
 			this.failures.add("exception: " + t);
 			this.finish(minecraft);
 		}
+	}
+
+	/** North of the village: a wall with a calendar and a board, the desk calendar, a garland over it and one round a block. */
+	private void models(IntegratedServer server) {
+		ServerLevel level = server.overworld();
+		ServerPlayer player = server.getPlayerList().getPlayers().getFirst();
+		BlockPos wall = BASE.offset(0, 0, -10);
+		for (int x = -3; x <= 3; x++) {
+			for (int z = 0; z <= 6; z++) {
+				level.setBlockAndUpdate(wall.offset(x, -1, z), Blocks.STONE.defaultBlockState());
+				for (int y = 0; y <= 2; y++) {
+					level.setBlockAndUpdate(wall.offset(x, y, z), (z == 0 ? Blocks.OAK_PLANKS : Blocks.AIR).defaultBlockState());
+				}
+			}
+		}
+
+		BlockState calendar = FairTradeContent.calendar().defaultBlockState().setValue(HorizontalDirectionalBlock.FACING, Direction.SOUTH);
+		level.setBlockAndUpdate(wall.offset(-2, 1, 1), calendar);
+		level.setBlockAndUpdate(wall.offset(0, 0, 2), calendar.setValue(CalendarBlock.FLOOR, true));
+		level.setBlockAndUpdate(wall.offset(2, 1, 1), FairTradeContent.marketBoard().defaultBlockState()
+			.setValue(HorizontalDirectionalBlock.FACING, Direction.SOUTH).setValue(MarketBoardBlock.WALL, true));
+		level.setBlockAndUpdate(wall.offset(-2, 0, 2), Blocks.COMPOSTER.defaultBlockState());
+		// The trading of before is still open on the server, and its menu tells the client nothing of the other hand.
+		player.closeContainer();
+		player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(BuiltInRegistries.ITEM.getValue(FairTradeContent.LEDGER_ITEM.identifier())));
+		player.setItemInHand(InteractionHand.OFF_HAND, new ItemStack(FairTradeContent.unionTablet()));
+		server.getCommands().performPrefixedCommand(server.createCommandSourceStack(),
+			"tp @a " + (wall.getX() + 0.5) + " " + wall.getY() + " " + (wall.getZ() + 5.5) + " 180 5");
+		Platform.INSTANCE.send(player, new GarlandsPayload("fairtrade:garland", level.dimension().identifier(), List.of(
+			new HolidayGarlands.Garland(wall.offset(0, 0, 2), true, 3), new HolidayGarlands.Garland(wall.offset(-2, 0, 2), true, 0))));
 	}
 
 	private void screenshot(Minecraft minecraft, String name) {

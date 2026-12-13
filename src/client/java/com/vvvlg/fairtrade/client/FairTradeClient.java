@@ -18,6 +18,7 @@ import com.vvvlg.fairtrade.client.union.UnionTabletScreen;
 import com.vvvlg.fairtrade.network.BlueprintPlanPayload;
 import com.vvvlg.fairtrade.network.DebugPanelPayload;
 import com.vvvlg.fairtrade.network.CalendarPayload;
+import com.vvvlg.fairtrade.network.GarlandsPayload;
 import com.vvvlg.fairtrade.network.HolidayPayload;
 import com.vvvlg.fairtrade.network.LawsScreenPayload;
 import com.vvvlg.fairtrade.network.LedgerBookPayload;
@@ -57,13 +58,14 @@ public final class FairTradeClient {
 		new Handler<>(MarketBoardPayload.TYPE, payload -> Minecraft.getInstance().gui.setScreen(new MarketBoardScreen(payload))),
 		// A calendar shown again after a mark keeps the month it showed.
 		new Handler<>(HolidayPayload.TYPE, HolidayHats::receive),
+		new Handler<>(GarlandsPayload.TYPE, Garlands::receive),
 		new Handler<>(CalendarPayload.TYPE, payload -> Minecraft.getInstance().gui.setScreen(
 			Minecraft.getInstance().gui.screen() instanceof CalendarScreen open && open.shows(payload) ? new CalendarScreen(payload, open.monthStart())
 				: new CalendarScreen(payload))),
 		new Handler<>(LawsScreenPayload.TYPE, payload -> Minecraft.getInstance().gui.setScreen(new LawsScreen(payload,
 			Minecraft.getInstance().gui.screen() instanceof LawsScreen open && open.showsCouncilOf(payload)))),
 		new Handler<>(OpenConfigPayload.TYPE, payload -> Minecraft.getInstance().gui.setScreen(new ConfigScreen(null))),
-		new Handler<>(LedgerBookPayload.TYPE, payload -> Minecraft.getInstance().gui.setScreen(new LedgerBookScreen(payload))),
+		new Handler<>(LedgerBookPayload.TYPE, payload -> HandAnimations.showLedger(() -> new LedgerBookScreen(payload))),
 		new Handler<>(BlueprintPlanPayload.TYPE, payload -> {
 			if (Minecraft.getInstance().gui.screen() instanceof LedgerBookScreen book) {
 				book.acceptPlan(payload);
@@ -76,7 +78,7 @@ public final class FairTradeClient {
 		new Handler<>(OrderQuotePayload.TYPE, SpecialOrderButton::receive),
 		new Handler<>(OrderFormPayload.TYPE, payload -> Minecraft.getInstance().gui.setScreen(new OrderFormScreen(payload))),
 		new Handler<>(RepairFormPayload.TYPE, payload -> Minecraft.getInstance().gui.setScreen(new RepairFormScreen(payload))),
-		new Handler<>(UnionTabletPayload.TYPE, payload -> Minecraft.getInstance().gui.setScreen(new UnionTabletScreen(payload))),
+		new Handler<>(UnionTabletPayload.TYPE, payload -> HandAnimations.showTablet(() -> new UnionTabletScreen(payload))),
 		new Handler<>(ElderSlatePayload.TYPE, payload -> Minecraft.getInstance().gui.setScreen(new ElderSlateScreen(payload))),
 		new Handler<>(SpeechPayload.TYPE, SpeechBubbles::receive),
 		new Handler<>(UnionJournalPayload.TYPE, payload -> {
@@ -100,11 +102,13 @@ public final class FairTradeClient {
 	public static void tick(Minecraft minecraft) {
 		BlueprintGhost.tick(minecraft);
 		VoiceChoice.tick(minecraft);
+		HandAnimations.tick(minecraft);
 	}
 
 	/** Adds what the mod shows in the level to the frame being drawn; the pose stack is relative to the camera. */
 	public static void submitLevel(SubmitNodeCollector collector, PoseStack poseStack, CameraRenderState camera) {
 		GhostDrawing.submit(collector, poseStack, camera.pos);
+		GarlandDrawing.submit(collector, poseStack, camera.pos);
 		SpeechBubbles.submit(collector, poseStack, camera);
 	}
 
@@ -120,6 +124,8 @@ public final class FairTradeClient {
 		SpeechBubbles.clear();
 		VoiceChoice.disconnected();
 		HolidayHats.clear();
+		Garlands.clear();
+		HandAnimations.clear();
 	}
 
 	/** @param handle  runs on the client thread */

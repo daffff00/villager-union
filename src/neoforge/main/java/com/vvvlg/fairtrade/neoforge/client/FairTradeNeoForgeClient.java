@@ -2,6 +2,7 @@ package com.vvvlg.fairtrade.neoforge.client;
 
 import com.vvvlg.fairtrade.FairTrade;
 import com.vvvlg.fairtrade.client.FairTradeClient;
+import com.vvvlg.fairtrade.client.HandAnimations;
 import com.vvvlg.fairtrade.client.ShowcaseRenderer;
 import com.vvvlg.fairtrade.content.FairTradeContent;
 import com.vvvlg.fairtrade.client.blueprint.GhostKeys;
@@ -20,6 +21,7 @@ import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.client.event.EntityRenderersEvent;
 import net.neoforged.neoforge.client.event.RegisterGuiLayersEvent;
 import net.neoforged.neoforge.client.event.RegisterKeyMappingsEvent;
+import net.neoforged.neoforge.client.event.RegisterRangeSelectItemModelPropertyEvent;
 import net.neoforged.neoforge.client.event.SubmitCustomGeometryEvent;
 import net.neoforged.neoforge.client.gui.IConfigScreenFactory;
 import net.neoforged.neoforge.client.network.event.RegisterClientPayloadHandlersEvent;
@@ -38,6 +40,7 @@ public final class FairTradeNeoForgeClient {
 			event.registerCategory(category);
 			GhostKeys.create(category).forEach(event::register);
 		});
+		modBus.addListener(RegisterRangeSelectItemModelPropertyEvent.class, event -> event.register(HandAnimations.PROPERTY, HandAnimations.Property.CODEC));
 		modBus.addListener(EntityRenderersEvent.RegisterRenderers.class, event -> {
 			if (FairTradeContent.showcaseEntity() != null) {
 				event.registerBlockEntityRenderer(FairTradeContent.showcaseEntity(), ShowcaseRenderer::new);

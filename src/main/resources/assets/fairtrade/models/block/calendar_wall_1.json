@@ -1,0 +1,201 @@
+{
+	"format_version": "26.3",
+	"credit": "Made with Blockbench",
+	"texture_size": [64, 64],
+	"textures": {
+		"5": "fairtrade:block/calendar_wall_1",
+		"6": "fairtrade:block/calendar_wall_1",
+		"particle": "fairtrade:block/calendar_wall_1"
+	},
+	"elements": [
+		{
+			"name": "лицо низ",
+			"from": [0, 0.25, 13.75],
+			"to": [16, 11.25, 14.54],
+			"rotation": {
+				"angle": 5,
+				"axis": "x",
+				"origin": [0, -4.75, 12.25]
+			},
+			"faces": {
+				"north": {
+					"uv": [0, 0, 4, 2.75],
+					"texture": "#6"
+				},
+				"east": {
+					"uv": [8, 1.5, 8.25, 4.25],
+					"texture": "#6"
+				},
+				"south": {
+					"uv": [0, 2.75, 4, 5.5],
+					"texture": "#6"
+				},
+				"west": {
+					"uv": [8, 4.25, 8.25, 7],
+					"texture": "#6"
+				},
+				"up": {
+					"uv": [8, 0, 12, 0.25],
+					"texture": "#6"
+				},
+				"down": {
+					"uv": [8, 0.25, 12, 0.5],
+					"texture": "#6"
+				}
+			}
+		},
+		{
+			"name": "верх",
+			"from": [0, 11, 15.25],
+			"to": [16, 22, 16],
+			"rotation": {
+				"angle": 0,
+				"axis": "y",
+				"origin": [0, 11, 14]
+			},
+			"faces": {
+				"north": {
+					"uv": [4, 0, 8, 2.75],
+					"texture": "#5"
+				},
+				"east": {
+					"uv": [8, 7, 8.25, 9.75],
+					"texture": "#5"
+				},
+				"south": {
+					"uv": [4, 2.75, 8, 5.5],
+					"texture": "#5"
+				},
+				"west": {
+					"uv": [0, 8.25, 0.25, 11],
+					"texture": "#5"
+				},
+				"up": {
+					"uv": [8, 0.5, 12, 0.75],
+					"texture": "#5"
+				},
+				"down": {
+					"uv": [8, 0.75, 12, 1],
+					"texture": "#5"
+				}
+			}
+		},
+		{
+			"name": "низ зад",
+			"from": [0, 0, 15],
+			"to": [16, 11, 16],
+			"rotation": {
+				"angle": 0,
+				"axis": "y",
+				"origin": [0, -5, 13.75]
+			},
+			"faces": {
+				"north": {
+					"uv": [0, 5.5, 4, 8.25],
+					"texture": "#5"
+				},
+				"east": {
+					"uv": [0.25, 8.25, 0.5, 11],
+					"texture": "#5"
+				},
+				"south": {
+					"uv": [4, 5.5, 8, 8.25],
+					"texture": "#5"
+				},
+				"west": {
+					"uv": [0.5, 8.25, 0.75, 11],
+					"texture": "#5"
+				},
+				"up": {
+					"uv": [8, 1, 12, 1.25],
+					"texture": "#5"
+				},
+				"down": {
+					"uv": [8, 1.25, 12, 1.5],
+					"texture": "#5"
+				}
+			}
+		},
+		{
+			"name": "соединение1",
+			"from": [3, 10.5, 14.75],
+			"to": [5, 11.5, 15.75],
+			"rotation": {
+				"angle": 0,
+				"axis": "y",
+				"origin": [3, 10.5, 14]
+			},
+			"faces": {
+				"north": {
+					"uv": [0, 8.75, 0.25, 9],
+					"texture": "#5"
+				},
+				"east": {
+					"uv": [0, 8.75, 0.25, 9],
+					"texture": "#5"
+				},
+				"south": {
+					"uv": [0, 8.75, 0.25, 9],
+					"texture": "#5"
+				},
+				"west": {
+					"uv": [0, 8.75, 0.25, 9],
+					"texture": "#5"
+				},
+				"up": {
+					"uv": [0, 8.75, 0.25, 9],
+					"texture": "#5"
+				},
+				"down": {
+					"uv": [0, 8.75, 0.25, 9],
+					"texture": "#5"
+				}
+			}
+		},
+		{
+			"name": "соединение2",
+			"from": [11, 10.5, 14.75],
+			"to": [13, 11.5, 15.75],
+			"rotation": {
+				"angle": 0,
+				"axis": "y",
+				"origin": [11, 10.5, 14]
+			},
+			"faces": {
+				"north": {
+					"uv": [0, 8.75, 0.25, 9],
+					"texture": "#5"
+				},
+				"east": {
+					"uv": [0, 8.75, 0.25, 9],
+					"texture": "#5"
+				},
+				"south": {
+					"uv": [0, 8.75, 0.25, 9],
+					"texture": "#5"
+				},
+				"west": {
+					"uv": [0, 8.75, 0.25, 9],
+					"texture": "#5"
+				},
+				"up": {
+					"uv": [0, 8.75, 0.25, 9],
+					"texture": "#5"
+				},
+				"down": {
+					"uv": [0, 8.75, 0.25, 9],
+					"texture": "#5"
+				}
+			}
+		}
+	],
+	"groups": [
+		{
+			"name": "календарь",
+			"origin": [0, 11, 14],
+			"scope": 0,
+			"color": 0,
+			"children": [0, 1, 2, 3, 4]
+		}
+	]
+}

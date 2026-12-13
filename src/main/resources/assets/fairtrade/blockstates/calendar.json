@@ -1,8 +1,32 @@
 {
 	"variants": {
-		"facing=north": { "model": "fairtrade:block/calendar" },
-		"facing=east": { "model": "fairtrade:block/calendar", "y": 90 },
-		"facing=south": { "model": "fairtrade:block/calendar", "y": 180 },
-		"facing=west": { "model": "fairtrade:block/calendar", "y": 270 }
+		"facing=north,floor=false": [
+			{ "model": "fairtrade:block/calendar_wall_1" },
+			{ "model": "fairtrade:block/calendar_wall_2" },
+			{ "model": "fairtrade:block/calendar_wall_3" },
+			{ "model": "fairtrade:block/calendar_wall_4" }
+		],
+		"facing=north,floor=true": { "model": "fairtrade:block/calendar_desk" },
+		"facing=east,floor=false": [
+			{ "model": "fairtrade:block/calendar_wall_1", "y": 90 },
+			{ "model": "fairtrade:block/calendar_wall_2", "y": 90 },
+			{ "model": "fairtrade:block/calendar_wall_3", "y": 90 },
+			{ "model": "fairtrade:block/calendar_wall_4", "y": 90 }
+		],
+		"facing=east,floor=true": { "model": "fairtrade:block/calendar_desk", "y": 90 },
+		"facing=south,floor=false": [
+			{ "model": "fairtrade:block/calendar_wall_1", "y": 180 },
+			{ "model": "fairtrade:block/calendar_wall_2", "y": 180 },
+			{ "model": "fairtrade:block/calendar_wall_3", "y": 180 },
+			{ "model": "fairtrade:block/calendar_wall_4", "y": 180 }
+		],
+		"facing=south,floor=true": { "model": "fairtrade:block/calendar_desk", "y": 180 },
+		"facing=west,floor=false": [
+			{ "model": "fairtrade:block/calendar_wall_1", "y": 270 },
+			{ "model": "fairtrade:block/calendar_wall_2", "y": 270 },
+			{ "model": "fairtrade:block/calendar_wall_3", "y": 270 },
+			{ "model": "fairtrade:block/calendar_wall_4", "y": 270 }
+		],
+		"facing=west,floor=true": { "model": "fairtrade:block/calendar_desk", "y": 270 }
 	}
 }

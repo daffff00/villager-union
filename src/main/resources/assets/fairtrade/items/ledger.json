@@ -1,6 +1,24 @@
 {
 	"model": {
-		"type": "minecraft:model",
-		"model": "fairtrade:item/ledger"
+		"type": "minecraft:select",
+		"property": "minecraft:display_context",
+		"cases": [
+			{ "when": "gui", "model": { "type": "minecraft:model", "model": "fairtrade:item/ledger" } }
+		],
+		"fallback": {
+			"type": "minecraft:range_dispatch",
+			"property": "fairtrade:hand_animation",
+			"track": "ledger",
+			"entries": [
+				{ "threshold": 1, "model": { "type": "minecraft:model", "model": "fairtrade:item/ledger/opening_1" } },
+				{ "threshold": 2, "model": { "type": "minecraft:model", "model": "fairtrade:item/ledger/opening_2" } },
+				{ "threshold": 3, "model": { "type": "minecraft:model", "model": "fairtrade:item/ledger/opening_3" } },
+				{ "threshold": 4, "model": { "type": "minecraft:model", "model": "fairtrade:item/ledger/open" } },
+				{ "threshold": 5, "model": { "type": "minecraft:model", "model": "fairtrade:item/ledger/turning_1" } },
+				{ "threshold": 6, "model": { "type": "minecraft:model", "model": "fairtrade:item/ledger/turning_2" } },
+				{ "threshold": 7, "model": { "type": "minecraft:model", "model": "fairtrade:item/ledger/turning_3" } }
+			],
+			"fallback": { "type": "minecraft:model", "model": "fairtrade:item/ledger/closed" }
+		}
 	}
 }
