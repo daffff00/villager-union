@@ -18,7 +18,7 @@ import net.minecraft.network.chat.Component;
 import org.jspecify.annotations.Nullable;
 
 /**
- * The union tablet's detail page, laid out in chalk on the grown board: "The village's attitude", the last two weeks as
+ * The union tablet's detail page, drawn in pencil on the grown sheet: "The village's attitude", the last two weeks as
  * a line (down in red where things got worse, up in green where better), the grumbling and rally levels dashed in red
  * near the bottom, an arrow by the last point for the trend; under it the journal by day, the newest first. In survival
  * the vertical axis has marks only and points are counted in sticks; in creative the numbers are written. What is under
@@ -73,9 +73,9 @@ final class TabletDetail {
 
 	private static int rgb(AttitudeChart.Change change) {
 		return switch (change) {
-			case WORSE -> Chalk.RED;
-			case BETTER -> Chalk.GREEN;
-			case LEVEL -> Chalk.WHITE;
+			case WORSE -> PaperBoard.RED;
+			case BETTER -> PaperBoard.GREEN;
+			case LEVEL -> PaperBoard.PENCIL;
 		};
 	}
 
@@ -107,20 +107,20 @@ final class TabletDetail {
 		int top = chart.top();
 
 		// The axes: up is better.
-		sketch.stroke(left, bottom, left, top - 4, Chalk.WHITE);
-		sketch.stroke(left - 2, top - 1, left, top - 4, Chalk.WHITE);
-		sketch.stroke(left + 2, top - 1, left, top - 4, Chalk.WHITE);
-		sketch.stroke(left, bottom, right + 4, bottom, Chalk.WHITE);
-		sketch.stroke(right + 1, bottom - 3, right + 4, bottom, Chalk.WHITE);
-		sketch.stroke(right + 1, bottom + 3, right + 4, bottom, Chalk.WHITE);
+		sketch.stroke(left, bottom, left, top - 4, PaperBoard.PENCIL);
+		sketch.stroke(left - 2, top - 1, left, top - 4, PaperBoard.PENCIL);
+		sketch.stroke(left + 2, top - 1, left, top - 4, PaperBoard.PENCIL);
+		sketch.stroke(left, bottom, right + 4, bottom, PaperBoard.PENCIL);
+		sketch.stroke(right + 1, bottom - 3, right + 4, bottom, PaperBoard.PENCIL);
+		sketch.stroke(right + 1, bottom + 3, right + 4, bottom, PaperBoard.PENCIL);
 
 		// Marks on the vertical axis; numbers in creative only.
 		for (int value : AttitudeChart.ticks(chart, this.journal.murmur(), this.journal.rally(), LINE)) {
 			int y = chart.y(value);
-			sketch.stroke(left - 3, y, left, y, Chalk.WHITE);
+			sketch.stroke(left - 3, y, left, y, PaperBoard.PENCIL);
 			if (exact) {
 				String number = Integer.toString(value);
-				sketch.text(number, left - 4 - this.width(number), y - 4, Chalk.WHITE);
+				sketch.text(number, left - 4 - this.width(number), y - 4, PaperBoard.PENCIL);
 			}
 		}
 
@@ -129,7 +129,7 @@ final class TabletDetail {
 		long first = UnionJournal.firstDay(today);
 		for (long day = first; day <= today + 1; day++) {
 			int dayX = chart.dayX(day);
-			sketch.stroke(dayX, bottom, dayX, bottom + 2, Chalk.WHITE);
+			sketch.stroke(dayX, bottom, dayX, bottom + 2, PaperBoard.PENCIL);
 		}
 
 		if (exact) {
@@ -139,29 +139,29 @@ final class TabletDetail {
 				int center = (chart.dayX(day) + chart.dayX(day + 1)) / 2;
 				int labelX = center - this.width(label) / 2;
 				if (labelX > last + 3) {
-					sketch.text(label, labelX, bottom + 4, Chalk.WHITE);
+					sketch.text(label, labelX, bottom + 4, PaperBoard.PENCIL);
 					last = labelX + this.width(label);
 				}
 			}
 		} else {
 			String ago = Component.translatable("fairtrade.tablet.chart.two_weeks_ago").getString();
 			String now = Component.translatable("fairtrade.tablet.chart.today").getString();
-			sketch.text(ago, left, bottom + 4, Chalk.WHITE);
+			sketch.text(ago, left, bottom + 4, PaperBoard.PENCIL);
 			int center = (chart.dayX(today) + chart.dayX(today + 1)) / 2;
-			sketch.text(now, Math.min(center - this.width(now) / 2, right - this.width(now)), bottom + 4, Chalk.WHITE);
+			sketch.text(now, Math.min(center - this.width(now) / 2, right - this.width(now)), bottom + 4, PaperBoard.PENCIL);
 		}
 
 		// Near the bottom, dashed in red: where the villagers grumble and where they rally.
 		int rallyY = chart.y(0);
 		if (this.journal.murmur() < this.journal.rally()) {
 			int murmurY = chart.y(AttitudeChart.attitude(this.journal.rally(), this.journal.murmur()));
-			sketch.dashed(left + 1, murmurY, right + 2, murmurY, Chalk.RED);
+			sketch.dashed(left + 1, murmurY, right + 2, murmurY, PaperBoard.RED);
 			int labelY = murmurY - 9 > top ? murmurY - 9 : murmurY + 2;
-			sketch.text(Component.translatable("fairtrade.tablet.chart.murmur").getString(), left + 3, labelY, Chalk.RED);
+			sketch.text(Component.translatable("fairtrade.tablet.chart.murmur").getString(), left + 3, labelY, PaperBoard.RED);
 		}
 
-		sketch.dashed(left + 1, rallyY, right + 2, rallyY, Chalk.RED);
-		sketch.text(Component.translatable("fairtrade.tablet.chart.rally").getString(), left + 3, rallyY + 2, Chalk.RED);
+		sketch.dashed(left + 1, rallyY, right + 2, rallyY, PaperBoard.RED);
+		sketch.text(Component.translatable("fairtrade.tablet.chart.rally").getString(), left + 3, rallyY + 2, PaperBoard.RED);
 
 		// The line: down in red, up in green; a dot for each entry.
 		List<AttitudeChart.Point> points = chart.points();
@@ -171,14 +171,14 @@ final class TabletDetail {
 			AttitudeChart.Point to = points.get(i);
 			sketch.stroke(from.x(), from.y(), to.x(), to.y(), rgb(segments.get(i - 1)));
 			if (to.event()) {
-				sketch.picture(ChalkPictures.DOT, to.x() - 1, to.y() - 1, Chalk.WHITE);
+				sketch.picture(ChalkPictures.DOT, to.x() - 1, to.y() - 1, PaperBoard.PENCIL);
 			}
 		}
 
 		this.trend(sketch, points.getLast());
 	}
 
-	/** The arrow by the last point: up and green if things got better, down and red if worse, level and white; its word. */
+	/** The arrow by the last point: up and green if things got better, down and red if worse, level and gray; its word. */
 	private void trend(ChalkSketch sketch, AttitudeChart.Point last) {
 		AttitudeChart.Change trend = AttitudeChart.trend(this.entries, this.journal.points(), this.journal.today(), this.journal.tick());
 		int rgb = rgb(trend);
@@ -202,7 +202,7 @@ final class TabletDetail {
 	private void list(ChalkSketch sketch) {
 		int right = this.listX + this.listWidth;
 		if (this.lines.isEmpty()) {
-			sketch.text(Component.translatable("fairtrade.tablet.detail.empty").getString(), this.listX, this.listTop, Chalk.WHITE);
+			sketch.text(Component.translatable("fairtrade.tablet.detail.empty").getString(), this.listX, this.listTop, PaperBoard.PENCIL);
 			return;
 		}
 
@@ -212,8 +212,8 @@ final class TabletDetail {
 			int y = this.listTop + (i - this.scroll) * LINE;
 			if (line.heading()) {
 				String day = Component.translatable("fairtrade.journal.day", line.day()).getString();
-				sketch.text(day, this.listX, y, Chalk.WHITE);
-				sketch.dashed(this.listX + this.width(day) + 4, y + 4, right, y + 4, Chalk.WHITE);
+				sketch.text(day, this.listX, y, PaperBoard.PENCIL);
+				sketch.dashed(this.listX + this.width(day) + 4, y + 4, right, y + 4, PaperBoard.PENCIL);
 				continue;
 			}
 
@@ -221,7 +221,7 @@ final class TabletDetail {
 			sketch.icon(ChalkIcons.of(entry.kind()), this.listX + 4, y, ENTRY_ICON, rgb(AttitudeChart.of(entry)));
 			String text = texts.get(line.entry()).text().getString() + JournalWords.times(entry.count());
 			String shown = this.fit(text, right - this.listX - 14);
-			sketch.text(shown, this.listX + 14, y, Chalk.WHITE);
+			sketch.text(shown, this.listX + 14, y, PaperBoard.PENCIL);
 			if (!shown.equals(text)) {
 				sketch.hint(this.listX, y, this.listWidth, LINE, List.of(Component.literal(text)));
 			}
@@ -229,11 +229,11 @@ final class TabletDetail {
 
 		int arrowX = right + 3;
 		if (this.scroll > 0) {
-			sketch.picture(ChalkPictures.UP, arrowX, this.listTop + 1, Chalk.WHITE);
+			sketch.picture(ChalkPictures.UP, arrowX, this.listTop + 1, PaperBoard.PENCIL);
 		}
 
 		if (this.scroll < JournalPage.maxScroll(this.lines, this.visible)) {
-			sketch.picture(ChalkPictures.DOWN, arrowX, this.listTop + this.visible * LINE - 5, Chalk.WHITE);
+			sketch.picture(ChalkPictures.DOWN, arrowX, this.listTop + this.visible * LINE - 5, PaperBoard.PENCIL);
 		}
 	}
 
@@ -288,21 +288,21 @@ final class TabletDetail {
 		ChalkSketch sketch = new ChalkSketch(4L + entry);
 		int[] point = this.point(entry);
 		if (point != null) {
-			sketch.ring(point[0], point[1], 5, Chalk.WHITE);
+			sketch.ring(point[0], point[1], 5, PaperBoard.PENCIL);
 		}
 
 		int line = JournalPage.lineOf(this.lines, entry);
 		if (line >= this.scroll && line < this.scroll + this.visible) {
 			int y = this.listTop + (line - this.scroll) * LINE;
-			sketch.picture(new String[] {"#  ", "## ", "###", "## ", "#  "}, this.listX - 6, y + 1, Chalk.WHITE);
+			sketch.picture(new String[] {"#  ", "## ", "###", "## ", "#  "}, this.listX - 6, y + 1, PaperBoard.PENCIL);
 		}
 
 		return sketch;
 	}
 
 	/**
-	 * A chalk bubble by the entry's point: what happened, and the points it cost or forgave (sticks in survival, minus
-	 * in red; the number in creative). Its box ({x, y, width, height}), to clear the board under it first.
+	 * A bubble by the entry's point: what happened, and the points it cost or forgave (sticks in survival, minus
+	 * in red; the number in creative). Its box ({x, y, width, height}), to clear the paper under it first.
 	 */
 	record Bubble(int[] box, ChalkSketch sketch) {
 	}
@@ -334,32 +334,32 @@ final class TabletDetail {
 			board[1] + board[3] - 2);
 
 		ChalkSketch sketch = new ChalkSketch(8L + entry);
-		sketch.box(place.x(), place.y(), place.width(), place.height(), Chalk.WHITE);
-		sketch.stroke(place.baseX() - 3, place.baseY(), place.tipX(), place.tipY(), Chalk.WHITE);
-		sketch.stroke(place.baseX() + 3, place.baseY(), place.tipX(), place.tipY(), Chalk.WHITE);
+		sketch.box(place.x(), place.y(), place.width(), place.height(), PaperBoard.PENCIL);
+		sketch.stroke(place.baseX() - 3, place.baseY(), place.tipX(), place.tipY(), PaperBoard.PENCIL);
+		sketch.stroke(place.baseX() + 3, place.baseY(), place.tipX(), place.tipY(), PaperBoard.PENCIL);
 		int y = place.y() + 4;
 		for (String line : lines) {
-			sketch.text(line, place.x() + 5, y, Chalk.WHITE);
+			sketch.text(line, place.x() + 5, y, PaperBoard.PENCIL);
 			y += LINE;
 		}
 
 		if (delta != 0) {
 			int x = place.x() + 5;
-			int rgb = delta > 0 ? Chalk.RED : Chalk.GREEN;
+			int rgb = delta > 0 ? PaperBoard.RED : PaperBoard.GREEN;
 			if (exact) {
 				sketch.text(number, x, y, rgb);
 			} else {
 				if (delta < 0) {
-					sketch.stroke(x, y + TALLY_H / 2, x + 3, y + TALLY_H / 2, Chalk.RED);
+					sketch.stroke(x, y + TALLY_H / 2, x + 3, y + TALLY_H / 2, PaperBoard.RED);
 					x += 6;
 				}
 
 				for (int[] stroke : ChalkTally.strokes(count, x, y, TALLY_H)) {
-					sketch.stroke(stroke[0], stroke[1], stroke[2], stroke[3], Chalk.WHITE);
+					sketch.stroke(stroke[0], stroke[1], stroke[2], stroke[3], PaperBoard.PENCIL);
 				}
 
 				if (ChalkTally.more(count)) {
-					sketch.text("..", x + ChalkTally.width(count) + 2, y, Chalk.WHITE);
+					sketch.text("..", x + ChalkTally.width(count) + 2, y, PaperBoard.PENCIL);
 				}
 			}
 		}

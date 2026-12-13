@@ -10,7 +10,7 @@ import net.minecraft.client.gui.GuiGraphicsExtractor;
 import org.jspecify.annotations.Nullable;
 
 /**
- * A slate board in a wooden frame, as the union tablet and the elder's slate draw it: a shadow, the frame with its
+ * A slate board in a wooden frame, as the elder's slate draws it: a shadow, the frame with its
  * grain, the slate with faint smears of old chalk wiped off, two sticks of chalk on the ledge. The grain and the smears
  * are the same every time for the same size.
  */
@@ -19,7 +19,7 @@ final class ChalkBoard {
 	/** The size the grain's and smears' counts are reckoned against. */
 	private static final int BASE_W = 300;
 	private static final int BASE_H = 210;
-	/** The tablet's item texture's colours. */
+	/** The frame's colours. */
 	private static final int WOOD = 0xFF6B4423;
 	private static final int WOOD_LIGHT = 0xFF8E5F35;
 	private static final int WOOD_DARK = 0xFF4A2E17;

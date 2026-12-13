@@ -15,7 +15,7 @@ import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 
 /**
- * Server to client: open the union tablet, a chalk board. The figures come as they are, for the chalk to draw (in
+ * Server to client: open the union tablet, a sheet of paper. The figures come as they are, for the pencil to draw (in
  * survival the board shows the shapes and words only, in creative the numbers too); the short lines under the chart
  * come written, in words or numbers as the player's game mode says.
  *

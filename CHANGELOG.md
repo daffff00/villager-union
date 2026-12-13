@@ -35,7 +35,10 @@ For Minecraft **26.2**, **26.3** and **1.21.1**, on Fabric and NeoForge. Worlds 
   schedules, petitions, order and repair tickets, the note, maps and plain paper (the item tag
   `fairtrade:tablet_sheets`), up to 7 of them (`rallies.tablet_sheets`). A right-click with an empty cursor takes the
   top one off. The top one shows on the tablet and works as if it were in your hand: a contract hires, a schedule opens,
-  a petition or a ticket is read. Sneak and right-click to turn it over; the union's slate is always among the sheets.
+  a petition or a ticket is read. Sneak and right-click to turn it over; the union's sheet is always among the sheets.
+- **The union tablet's screen is paper now.** It was a green chalk board, while the tablet in the hand holds papers. Now
+  the board in your hand comes up before your eyes (26.2 and 26.3) and you read its top sheet: the same pages, drawn in
+  pencil and ink under the clip. Turning a page folds it up over the clip. The elder's slate stays chalk.
 - **Holidays are datapack files** (`data/<namespace>/fairtrade/holidays/<name>.json`): name, days, discount, greeting
   lines, fireworks and their colors, gifts, the fair, the garland. A new holiday needs no code.
 - Settings under `holidays`: on or off, a holiday every day (to try it out), the noon bell and fireworks, the news on

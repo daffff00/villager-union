@@ -282,7 +282,7 @@ then the culprit's own face, crossed out (the placard model is by martyr_1).
 - **Thanks.** When all is well in a village, now and then the villagers gather at the bell to thank the player who
   trades with them most: one of them makes a short speech and hands over a wrapped gift with emeralds, a flower and
   something by luck.
-- **The union tablet.** A cartographer of level 2 sells it (8 emeralds). Right-click it and a chalk board slides up
+- **The union tablet.** A cartographer of level 2 sells it (8 emeralds). Right-click it and it comes up before your eyes
   and is drawn on: "My affairs" charts the last week of what the village at the nearest bell held against you, with
   the grumbling and rally levels in red, the causes (cells, boats, overwork, killings, children) as hatched bars, and
   the petition, ignored rallies and a boycott; "Villagers" draws each villager's head with its job, how tired it is,

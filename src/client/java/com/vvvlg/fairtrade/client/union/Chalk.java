@@ -10,7 +10,7 @@ import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.network.chat.Component;
 
 /**
- * Chalk on the union tablet's board: strokes pixel by pixel (moved a little like a hand's, see {@link ChalkMath}),
+ * Drawing by hand: chalk on the elder's slate, pencil and ink on the union tablet's paper. Strokes pixel by pixel (moved a little like a hand's, see {@link ChalkMath}),
  * dashed lines, words letter by letter, little pictures dot by dot and hatched bars, each as far as its progress (0
  * to 1) has got. A stroke's pixels are worked out once, when the page is laid out; every mark has its own seed, so
  * it looks the same every frame.
@@ -30,13 +30,32 @@ final class Chalk {
 	private static final double TEXT_DRIFT = 5.0;
 	/** Pictures are small: no gaps in them, only the chalk's unevenness from here up. */
 	private static final int PICTURE_ALPHA = 0xA0;
+	/** Pencil: at least this much. */
+	private static final int PENCIL_ALPHA = 0xA8;
 
 	private final GuiGraphicsExtractor graphics;
 	private final Font font;
+	/** Pencil leaves no gaps and presses more evenly than chalk. */
+	private final boolean pencil;
 
 	Chalk(GuiGraphicsExtractor graphics, Font font) {
+		this(graphics, font, false);
+	}
+
+	private Chalk(GuiGraphicsExtractor graphics, Font font, boolean pencil) {
 		this.graphics = graphics;
 		this.font = font;
+		this.pencil = pencil;
+	}
+
+	/** For paper: pencil and ink instead of chalk. */
+	static Chalk pencil(GuiGraphicsExtractor graphics, Font font) {
+		return new Chalk(graphics, font, true);
+	}
+
+	private int alpha(long seed, int index) {
+		int alpha = ChalkMath.alpha(seed, index);
+		return this.pencil ? PENCIL_ALPHA + alpha * (0xFF - PENCIL_ALPHA) / 0xFF : alpha;
 	}
 
 	/** A hand drawn stroke's pixels, in drawing order. */
@@ -68,7 +87,7 @@ final class Chalk {
 				continue;
 			}
 
-			int alpha = ChalkMath.alpha(seed, i);
+			int alpha = this.alpha(seed, i);
 			if (alpha > 0) {
 				int[] p = pixels.get(i);
 				this.graphics.fill(p[0], p[1], p[0] + 1, p[1] + 1, ChalkMath.argb(rgb, alpha));
@@ -117,7 +136,7 @@ final class Chalk {
 		for (int row = 0; row < rows.length && index < shown; row++) {
 			for (int column = 0; column < rows[row].length() && index < shown; column++) {
 				if (rows[row].charAt(column) == '#') {
-					int alpha = Math.max(PICTURE_ALPHA, ChalkMath.alpha(seed, index));
+					int alpha = Math.max(PICTURE_ALPHA, this.alpha(seed, index));
 					this.graphics.fill(x + column, y + row, x + column + 1, y + row + 1, ChalkMath.argb(rgb, alpha));
 					index++;
 				}

@@ -14,7 +14,7 @@ import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 
 /**
  * Server to client: the union tablet's detail page, the journal of a village with the player over the last two weeks.
- * The figures come as they are, for the chalk to draw (in survival the board counts them in sticks, in creative it
+ * The figures come as they are, for the pencil to draw (in survival the board counts them in sticks, in creative it
  * writes the numbers); each entry's line comes written.
  *
  * @param exact    creative: the numbers are shown

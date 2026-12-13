@@ -2,6 +2,7 @@ package com.vvvlg.fairtrade.client.union;
 
 import com.mojang.blaze3d.platform.InputConstants;
 import com.vvvlg.fairtrade.client.platform.ClientPlatform;
+import com.vvvlg.fairtrade.core.HandMath;
 import com.vvvlg.fairtrade.core.TrustMath;
 import com.vvvlg.fairtrade.network.UnionTabletPayload.Known;
 import com.vvvlg.fairtrade.network.UnionJournalPayload;
@@ -32,17 +33,19 @@ import net.minecraft.sounds.SoundEvents;
 import org.jspecify.annotations.Nullable;
 
 /**
- * The union tablet: a slate board in a wooden frame, drawn in chalk. It slides up from below, then the page is drawn
+ * The union tablet: the board in the hand from near, a sheet of paper under its clip ({@link PaperBoard}), drawn in pencil
+ * and ink. Raised from the hand it grows out of the item ({@link #raised}), else it slides up from below; then the page is drawn
  * stroke by stroke and word by word, with a quiet scratch; a click or a key shows it all at once. "My affairs": a week
  * of what the village held against the player as a line, the levels it grumbles and rallies from as red dashes, the
  * causes as little pictures with hatched bars, and the short lines (mood, the rally, the petition, ignored rallies, a
  * boycott). "Villagers": a head with a nose for each, its profession, how tired as a hatched bar, red bars over one
  * locked up or kept in a boat, a red cross over one on sick leave. In survival only words (see {@link TabletWords}); in
  * creative the numbers on the axes, by the bars and the fatigue in percent. "Villages": every village that knows the
- * player, the step there and a bar to the next one. Time is real time, not ticks, so the chalk
+ * player, the step there and a bar to the next one. Time is real time, not ticks, so the pencil
  * moves as smoothly as the frames.
  *
- * <p>"More", in chalk under the page, grows the board to nearly the whole screen (it doesn't slide in again) and draws
+ * <p>The button at the left turns to the next page: the sheet folds up over the clip. "More", in pencil under the page, grows
+ * the board to nearly the whole screen (it doesn't slide in again) and draws
  * the detail page on it, the same way: the village's attitude over two weeks and the journal ({@link TabletDetail}).
  * "Back" shrinks it again.
  */
@@ -81,9 +84,16 @@ public class UnionTabletScreen extends Screen {
 	private static final double GROW_MS = 300.0;
 	/** A bubble by a point is drawn this long. */
 	private static final double BUBBLE_MS = 220.0;
-	private static final int SLATE = ChalkBoard.SLATE;
-	private static final long SEED = ChalkBoard.SEED;
-	private static final int FRAME = ChalkBoard.FRAME;
+	/** A page folds up and is gone in this time. */
+	private static final double FOLD_MS = 340.0;
+	/** The pencil is heard no more often than this: its sound is long. */
+	private static final double PENCIL_MS = 420.0;
+	private static final long SEED = 0x7AB1E7C4A1L;
+	private static final int FRAME = PaperBoard.FRAME;
+	/** The item in the hand is this much darker than a screen: the board comes into the light as it grows. */
+	private static final double HAND_SHADE = 0.6;
+	/** The item's board is this wide for its height (the model's 10 by 14). */
+	private static final double ITEM_SHAPE = 10.0 / 14.0;
 
 	private final UnionTabletPayload data;
 	private final long opened = System.nanoTime();
@@ -95,12 +105,17 @@ public class UnionTabletScreen extends Screen {
 	private boolean skipped;
 	/** When this page's drawing started, in milliseconds after opening: the first once the board is in. */
 	private double pageStart = ChalkSchedule.SLIDE_MS;
-	/** When the chalk was last heard, in milliseconds into the page's drawing. */
-	private double lastSound = -ChalkSchedule.SOUND_MS;
+	/** When the pencil was last heard, in milliseconds into the page's drawing. */
+	private double lastSound = -PENCIL_MS;
 	/** The short page shown; the button under it turns to the next. */
 	private Side side = Side.AFFAIRS;
 	/** The detail page is shown, on the grown board. */
 	private boolean detail;
+	/** The board grows out of the item raised in the hand, not from the other page's size. */
+	private boolean rising;
+	/** The page before, while it is turned over, and since when. */
+	private List<ChalkSketch.Mark> turned = List.of();
+	private double foldStart = -FOLD_MS;
 	/** When the board last started to grow or shrink, in milliseconds after opening. */
 	private double growStart = -GROW_MS;
 	private int scroll;
@@ -119,11 +134,11 @@ public class UnionTabletScreen extends Screen {
 	private List<ChalkSketch.Mark> marks = List.of();
 	private ChalkSchedule schedule = new ChalkSchedule(List.of());
 	private List<ChalkSketch.Hint> hints = List.of();
-	/** The chalk button ("More" or "Back"): {x, y, width, height}. */
-	private int[] chalkButton = new int[4];
+	/** The pencil button ("More" or "Back"): {x, y, width, height}. */
+	private int[] pencilButton = new int[4];
 	private @Nullable Button toggle;
 	private @Nullable Button done;
-	private final ChalkBoard chalkBoard = new ChalkBoard();
+	private final PaperBoard paperBoard = new PaperBoard();
 
 	/** The short pages, in the order the button turns them. */
 	private enum Side {
@@ -162,7 +177,7 @@ public class UnionTabletScreen extends Screen {
 		return this.placed ? 0 : ChalkSchedule.slideOffset(this.now(), this.height - this.rect(false)[1] + FRAME);
 	}
 
-	/** Whether the board is still sliding in or growing, or the chalk still drawing. */
+	/** Whether the board is still sliding in or growing, or the pencil still drawing. */
 	public boolean animating() {
 		return !this.skipped && !ChalkSchedule.drawn(this.drawTime());
 	}
@@ -171,14 +186,33 @@ public class UnionTabletScreen extends Screen {
 		return this.now() - this.growStart < GROW_MS;
 	}
 
+	private boolean folding() {
+		return this.now() - this.foldStart < FOLD_MS;
+	}
+
+	/** Opened from the hand, the item held up before the eyes: the board grows out of it instead of sliding in. */
+	public UnionTabletScreen raised() {
+		this.rising = true;
+		this.placed = true;
+		this.growStart = 0.0;
+		this.pageStart = GROW_MS;
+		return this;
+	}
+
+	/** How much of the screen's height the item held up fills, for it to be where the board comes. */
+	public static double raisedShare(int screenHeight) {
+		return Math.min(0.95, (BOARD_H + 2 * FRAME) / (double) Math.max(1, screenHeight));
+	}
+
 	/** Shows the page all at once, the board in place. */
 	public void skipAnimation() {
 		this.placed = true;
 		this.skipped = true;
 		this.growStart = Math.min(this.growStart, this.now() - GROW_MS);
+		this.foldStart = Math.min(this.foldStart, this.now() - FOLD_MS);
 	}
 
-	/** For tests: stops the clock at this many milliseconds after opening, for a screenshot of the chalk half drawn. */
+	/** For tests: stops the clock at this many milliseconds after opening, for a screenshot of the page half drawn. */
 	public void freezeAt(double ms) {
 		this.frozen = Math.max(0.0, ms);
 	}
@@ -239,7 +273,7 @@ public class UnionTabletScreen extends Screen {
 			return to;
 		}
 
-		int[] from = this.rect(!this.detail);
+		int[] from = this.rising ? this.itemRect() : this.rect(!this.detail);
 		double eased = ChalkSchedule.easeOutCubic(t);
 		int[] now = new int[4];
 		for (int i = 0; i < 4; i++) {
@@ -247,6 +281,13 @@ public class UnionTabletScreen extends Screen {
 		}
 
 		return now;
+	}
+
+	/** Where the item held up in the hand is: as high as the board, as wide as it is. */
+	private int[] itemRect() {
+		int[] board = this.rect(false);
+		int width = (int) Math.round((board[3] + 2 * FRAME) * ITEM_SHAPE) - 2 * FRAME;
+		return new int[] {(this.width - width) / 2, board[1], width, board[3]};
 	}
 
 	private int left() {
@@ -260,6 +301,8 @@ public class UnionTabletScreen extends Screen {
 	@Override
 	protected void init() {
 		int[] board = this.rect(this.detail);
+		// The page before lies where the window had it.
+		this.foldStart = -FOLD_MS;
 		int y = board[1] + board[3] - PAD - BUTTON_H + 2;
 		if (!this.detail) {
 			this.toggle = this.addRenderableWidget(Button.builder(this.toggleLabel(), button -> this.flip())
@@ -305,14 +348,17 @@ public class UnionTabletScreen extends Screen {
 	private void newPage() {
 		this.placed = true;
 		this.skipped = false;
-		this.pageStart = Math.max(this.now(), this.growStart + GROW_MS);
-		this.lastSound = -ChalkSchedule.SOUND_MS;
+		this.pageStart = Math.max(this.now(), Math.max(this.growStart + GROW_MS, this.foldStart + FOLD_MS));
+		this.lastSound = -PENCIL_MS;
 	}
 
-	/** Turns to the next short page; it is drawn in chalk, the board stays. */
+	/** Turns to the next short page; the one before folds up over the clip, the board stays. */
 	public void flip() {
 		this.side = this.next();
 		this.scroll = 0;
+		this.turned = this.marks;
+		this.foldStart = this.now();
+		this.minecraft.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.BOOK_PAGE_TURN, 1.0F, 0.6F));
 		this.newPage();
 		if (this.toggle != null) {
 			this.toggle.setMessage(this.toggleLabel());
@@ -345,6 +391,8 @@ public class UnionTabletScreen extends Screen {
 	private void switchTo(boolean detail) {
 		this.detail = detail;
 		this.growStart = this.now();
+		this.rising = false;
+		this.foldStart = -FOLD_MS;
 		this.highlighted = -1;
 		this.journalScroll = 0;
 		this.bubbleEntry = -1;
@@ -375,7 +423,7 @@ public class UnionTabletScreen extends Screen {
 				this.page = TabletDetail.layOut(sketch, this.font, board, this.journal, this.journalScroll, board[1] + board[3] - PAD - BUTTON_H - 4);
 				this.journalScroll = this.page.scroll();
 			} else {
-				sketch.text("...", board[0] + board[2] / 2 - 6, board[1] + board[3] / 2 - 4, Chalk.WHITE);
+				sketch.text("...", board[0] + board[2] / 2 - 6, board[1] + board[3] / 2 - 4, PaperBoard.PENCIL);
 			}
 		} else {
 			switch (this.side) {
@@ -385,26 +433,26 @@ public class UnionTabletScreen extends Screen {
 			}
 		}
 
-		this.chalkButton(sketch, board);
+		this.pencilButton(sketch, board);
 		this.marks = sketch.marks();
 		this.hints = sketch.hints();
 		this.schedule = new ChalkSchedule(sketch.weights());
 		this.bubbleEntry = this.pinned >= 0 ? -2 : -1;
 	}
 
-	/** "More" in the middle under a short page, "Back" at the left under the detail page: chalk in a chalk box. */
-	private void chalkButton(ChalkSketch sketch, int[] board) {
+	/** "More" in the middle under a short page, "Back" at the left under the detail page: pencil in a pencil box. */
+	private void pencilButton(ChalkSketch sketch, int[] board) {
 		String label = Component.translatable(this.detail ? "fairtrade.tablet.back" : "fairtrade.tablet.more").getString();
 		int width = this.width(label) + 12;
 		int x = this.detail ? board[0] + PAD : board[0] + (board[2] - width) / 2;
 		int y = board[1] + board[3] - PAD - BUTTON_H + 2;
-		this.chalkButton = new int[] {x, y, width, BUTTON_H};
-		sketch.box(x, y, width, BUTTON_H, Chalk.WHITE);
-		sketch.text(label, x + 6, y + 4, Chalk.WHITE);
+		this.pencilButton = new int[] {x, y, width, BUTTON_H};
+		sketch.box(x, y, width, BUTTON_H, PaperBoard.PENCIL);
+		sketch.text(label, x + 6, y + 4, PaperBoard.PENCIL);
 	}
 
-	private boolean overChalkButton(double mouseX, double mouseY) {
-		int[] b = this.chalkButton;
+	private boolean overPencilButton(double mouseX, double mouseY) {
+		int[] b = this.pencilButton;
 		return mouseX >= b[0] && mouseX < b[0] + b[2] && mouseY >= b[1] && mouseY < b[1] + b[3];
 	}
 
@@ -427,10 +475,10 @@ public class UnionTabletScreen extends Screen {
 		int width = board[2] - 2 * PAD;
 		String key = this.detail ? "fairtrade.tablet.detail.title" : this.side.title;
 		String page = Component.translatable(key).getString();
-		sketch.text(page, x, y, Chalk.WHITE);
+		sketch.text(page, x, y, PaperBoard.PENCIL);
 		String village = this.fit(this.data.village().getString(), width - this.width(page) - 12);
-		sketch.text(village, x + width - this.width(village), y, Chalk.WHITE);
-		sketch.stroke(x - 2, y + 11, x + width + 2, y + 11, Chalk.WHITE);
+		sketch.text(village, x + width - this.width(village), y, PaperBoard.PENCIL);
+		sketch.stroke(x - 2, y + 11, x + width + 2, y + 11, PaperBoard.PENCIL);
 	}
 
 	// ---- My affairs ----------------------------------------------------------------------------------------------------
@@ -442,7 +490,7 @@ public class UnionTabletScreen extends Screen {
 		int causesY = this.chart(sketch, x, top);
 		this.causes(sketch, x, causesY);
 		int column = x + CHART_COLUMN + 2;
-		sketch.stroke(column, top, column, bottom - 2, Chalk.WHITE);
+		sketch.stroke(column, top, column, bottom - 2, PaperBoard.PENCIL);
 		this.notes(sketch, column + 6, top, BOARD_W - 2 * PAD - CHART_COLUMN - 8, bottom);
 	}
 
@@ -458,35 +506,35 @@ public class UnionTabletScreen extends Screen {
 		int bottom = chart.bottom();
 
 		// The axes, with little arrows.
-		sketch.stroke(left, bottom, left, top, Chalk.WHITE);
-		sketch.stroke(left - 2, top + 3, left, top, Chalk.WHITE);
-		sketch.stroke(left + 2, top + 3, left, top, Chalk.WHITE);
-		sketch.stroke(left, bottom, right + 4, bottom, Chalk.WHITE);
-		sketch.stroke(right + 1, bottom - 3, right + 4, bottom, Chalk.WHITE);
-		sketch.stroke(right + 1, bottom + 3, right + 4, bottom, Chalk.WHITE);
+		sketch.stroke(left, bottom, left, top, PaperBoard.PENCIL);
+		sketch.stroke(left - 2, top + 3, left, top, PaperBoard.PENCIL);
+		sketch.stroke(left + 2, top + 3, left, top, PaperBoard.PENCIL);
+		sketch.stroke(left, bottom, right + 4, bottom, PaperBoard.PENCIL);
+		sketch.stroke(right + 1, bottom - 3, right + 4, bottom, PaperBoard.PENCIL);
+		sketch.stroke(right + 1, bottom + 3, right + 4, bottom, PaperBoard.PENCIL);
 
 		// The days: numbers in creative (-6 to 0), "a week ago" and "today" in survival.
 		int count = days.size();
 		for (int i = 0; i < count; i++) {
 			int dayX = chart.x(i, count);
-			sketch.stroke(dayX, bottom, dayX, bottom + 2, Chalk.WHITE);
+			sketch.stroke(dayX, bottom, dayX, bottom + 2, PaperBoard.PENCIL);
 			if (exact) {
 				String day = Integer.toString(i - (count - 1));
-				sketch.text(day, dayX - this.width(day) / 2, bottom + 4, Chalk.WHITE);
+				sketch.text(day, dayX - this.width(day) / 2, bottom + 4, PaperBoard.PENCIL);
 			}
 		}
 
 		if (!exact) {
 			String weekAgo = Component.translatable("fairtrade.tablet.chart.week_ago").getString();
 			String today = Component.translatable("fairtrade.tablet.chart.today").getString();
-			sketch.text(weekAgo, left, bottom + 4, Chalk.WHITE);
-			sketch.text(today, right - this.width(today), bottom + 4, Chalk.WHITE);
+			sketch.text(weekAgo, left, bottom + 4, PaperBoard.PENCIL);
+			sketch.text(today, right - this.width(today), bottom + 4, PaperBoard.PENCIL);
 		} else {
 			for (int value : chart.ticks(days, murmur, rally, LINE)) {
 				String number = Integer.toString(value);
 				int y = chart.y(value);
-				sketch.stroke(left - 2, y, left, y, Chalk.WHITE);
-				sketch.text(number, left - 3 - this.width(number), y - 4, Chalk.WHITE);
+				sketch.stroke(left - 2, y, left, y, PaperBoard.PENCIL);
+				sketch.text(number, left - 3 - this.width(number), y - 4, PaperBoard.PENCIL);
 			}
 		}
 
@@ -494,23 +542,23 @@ public class UnionTabletScreen extends Screen {
 		int rallyY = chart.y(rally);
 		if (murmur < rally) {
 			int murmurY = chart.y(murmur);
-			sketch.dashed(left + 1, murmurY, right + 2, murmurY, Chalk.RED);
+			sketch.dashed(left + 1, murmurY, right + 2, murmurY, PaperBoard.RED);
 			int labelY = murmurY - 9 > rallyY + 1 ? murmurY - 9 : murmurY + 2;
-			sketch.text(Component.translatable("fairtrade.tablet.chart.murmur").getString(), left + 3, labelY, Chalk.RED);
+			sketch.text(Component.translatable("fairtrade.tablet.chart.murmur").getString(), left + 3, labelY, PaperBoard.RED);
 		}
 
-		sketch.dashed(left + 1, rallyY, right + 2, rallyY, Chalk.RED);
-		sketch.text(Component.translatable("fairtrade.tablet.chart.rally").getString(), left + 3, Math.max(top, rallyY - 9), Chalk.RED);
+		sketch.dashed(left + 1, rallyY, right + 2, rallyY, PaperBoard.RED);
+		sketch.text(Component.translatable("fairtrade.tablet.chart.rally").getString(), left + 3, Math.max(top, rallyY - 9), PaperBoard.RED);
 
 		// The week, and today as a dot.
 		List<int[]> points = chart.points(days);
 		for (int i = 1; i < points.size(); i++) {
-			sketch.stroke(points.get(i - 1)[0], points.get(i - 1)[1], points.get(i)[0], points.get(i)[1], Chalk.WHITE);
+			sketch.stroke(points.get(i - 1)[0], points.get(i - 1)[1], points.get(i)[0], points.get(i)[1], PaperBoard.PENCIL);
 		}
 
 		if (!points.isEmpty()) {
 			int[] today = points.getLast();
-			sketch.picture(ChalkPictures.DOT, today[0] - 1, today[1] - 1, Chalk.WHITE);
+			sketch.picture(ChalkPictures.DOT, today[0] - 1, today[1] - 1, PaperBoard.PENCIL);
 		}
 
 		return bottom + 4 + LINE + 4;
@@ -531,7 +579,7 @@ public class UnionTabletScreen extends Screen {
 			return;
 		}
 
-		sketch.text(Component.translatable("fairtrade.tablet.chart.causes").getString(), x, y, Chalk.WHITE);
+		sketch.text(Component.translatable("fairtrade.tablet.chart.causes").getString(), x, y, PaperBoard.PENCIL);
 		int rowY = y + LINE + 1;
 		UnionState.Cause[] kinds = UnionState.Cause.values();
 		for (int i = 0; i < causes.size() && i < ChalkIcons.CAUSES.size(); i++) {
@@ -542,10 +590,10 @@ public class UnionTabletScreen extends Screen {
 
 			double share = points / (double) scale;
 			int barX = x + 11;
-			sketch.icon(ChalkIcons.CAUSES.get(i), x, rowY - 1, CAUSE_ICON, Chalk.WHITE);
-			sketch.hatch(barX, rowY + 1, CAUSE_BAR, 6, share, Chalk.WHITE);
+			sketch.icon(ChalkIcons.CAUSES.get(i), x, rowY - 1, CAUSE_ICON, PaperBoard.PENCIL);
+			sketch.hatch(barX, rowY + 1, CAUSE_BAR, 6, share, PaperBoard.PENCIL);
 			Component amount = exact ? Component.literal(Integer.toString(points)) : word(TabletWords.amount(points, this.data.rally()).key());
-			sketch.text(amount.getString(), barX + (int) Math.round(share * CAUSE_BAR) + 4, rowY, Chalk.WHITE);
+			sketch.text(amount.getString(), barX + (int) Math.round(share * CAUSE_BAR) + 4, rowY, PaperBoard.PENCIL);
 			Component name = Component.translatable("fairtrade.tablet.cause." + (i < kinds.length ? kinds[i].key() : "earlier"));
 			sketch.hint(x, rowY - 1, CHART_COLUMN - 4, CAUSE_LINE, List.of(exact ? Component.translatable("fairtrade.tablet.cause_exact", name, points)
 				: Component.translatable("fairtrade.tablet.cause", name, amount)));
@@ -560,7 +608,7 @@ public class UnionTabletScreen extends Screen {
 
 		List<Line> lines = new ArrayList<>();
 		for (Component note : this.data.notes()) {
-			int rgb = red(note) ? Chalk.RED : Chalk.WHITE;
+			int rgb = red(note) ? PaperBoard.RED : PaperBoard.PENCIL;
 			boolean first = true;
 			for (String line : ChalkMath.wrap(note.getString(), width - 5, this::width)) {
 				lines.add(new Line(line, rgb, first));
@@ -578,7 +626,7 @@ public class UnionTabletScreen extends Screen {
 
 			// No room for the line after this one: this one says there is more.
 			if (i + 1 < lines.size() && y + 2 * LINE + 2 > bottom) {
-				sketch.text("...", x + 5, y, Chalk.WHITE);
+				sketch.text("...", x + 5, y, PaperBoard.PENCIL);
 				cut = true;
 				break;
 			}
@@ -618,7 +666,7 @@ public class UnionTabletScreen extends Screen {
 		int top = this.top() + CONTENT_Y;
 		List<Resident> residents = this.data.villagers();
 		if (residents.isEmpty()) {
-			sketch.text(Component.translatable("fairtrade.tablet.no_villagers").getString(), x, top + 4, Chalk.WHITE);
+			sketch.text(Component.translatable("fairtrade.tablet.no_villagers").getString(), x, top + 4, PaperBoard.PENCIL);
 			return;
 		}
 
@@ -637,11 +685,11 @@ public class UnionTabletScreen extends Screen {
 	private void arrows(ChalkSketch sketch, int x, int top, int height) {
 		int arrowX = x + GRID_W + 3;
 		if (this.scroll > 0) {
-			sketch.picture(ChalkPictures.UP, arrowX, top + 1, Chalk.WHITE);
+			sketch.picture(ChalkPictures.UP, arrowX, top + 1, PaperBoard.PENCIL);
 		}
 
 		if (this.scroll < this.maxScroll()) {
-			sketch.picture(ChalkPictures.DOWN, arrowX, top + height - 6, Chalk.WHITE);
+			sketch.picture(ChalkPictures.DOWN, arrowX, top + height - 6, PaperBoard.PENCIL);
 		}
 	}
 
@@ -667,22 +715,22 @@ public class UnionTabletScreen extends Screen {
 		boolean exact = this.data.exact();
 		TrustMath.Step step = TrustMath.Step.byKey(village.step());
 		boolean top = step == TrustMath.Step.KEEPER;
-		int rgb = step == TrustMath.Step.OUTCAST ? Chalk.RED : top ? Chalk.GREEN : Chalk.WHITE;
+		int rgb = step == TrustMath.Step.OUTCAST ? PaperBoard.RED : top ? PaperBoard.GREEN : PaperBoard.PENCIL;
 		Component away = village.here() ? Component.translatable("fairtrade.tablet.villages.here")
 			: village.distance() == Known.ELSEWHERE ? Component.translatable("fairtrade.tablet.villages.elsewhere")
 			: Component.translatable("fairtrade.tablet.villages.blocks", village.distance());
 		String distance = away.getString();
-		sketch.text(this.fit(village.where().getString(), GRID_W - this.width(distance) - 8), x, y, Chalk.WHITE);
-		sketch.text(distance, x + GRID_W - this.width(distance), y, Chalk.WHITE);
+		sketch.text(this.fit(village.where().getString(), GRID_W - this.width(distance) - 8), x, y, PaperBoard.PENCIL);
+		sketch.text(distance, x + GRID_W - this.width(distance), y, PaperBoard.PENCIL);
 		Component name = Component.translatable("fairtrade.trust.step." + village.step());
 		sketch.text(this.fit(name.getString(), STEP_W - 9), x + 5, y + 11, rgb);
 		sketch.hatch(x + STEP_W, y + 12, STEP_BAR, 6, village.progress() / 100.0, rgb);
-		sketch.stroke(x + STEP_W, y + 18, x + STEP_W + STEP_BAR, y + 18, Chalk.WHITE);
+		sketch.stroke(x + STEP_W, y + 18, x + STEP_W + STEP_BAR, y + 18, PaperBoard.PENCIL);
 		Component next = top ? Component.translatable("fairtrade.tablet.villages.top")
 			: Component.translatable("fairtrade.tablet.villages.next", Component.translatable("fairtrade.trust.step." + step.next().key()));
 		int nextX = x + STEP_W + STEP_BAR + 6;
 		String after = exact && !top ? village.trust() + " / " + village.nextAt() : next.getString();
-		sketch.text(this.fit(after, x + GRID_W - nextX), nextX, y + 11, Chalk.WHITE);
+		sketch.text(this.fit(after, x + GRID_W - nextX), nextX, y + 11, PaperBoard.PENCIL);
 		List<Component> hint = new ArrayList<>(List.of(village.where(), name, next));
 		if (exact && !top) {
 			hint.add(Component.translatable("fairtrade.tablet.villages.trust", village.trust(), village.nextAt()));
@@ -698,44 +746,44 @@ public class UnionTabletScreen extends Screen {
 		boolean sick = resident.is(Resident.SICK);
 		boolean locked = resident.is(Resident.LOCKED_UP);
 		boolean boat = resident.is(Resident.IN_BOAT);
-		sketch.picture(baby ? ChalkPictures.CHILD_HEAD : ChalkPictures.HEAD, x + (baby ? 3 : 2), y + (baby ? 5 : 2), Chalk.WHITE);
+		sketch.picture(baby ? ChalkPictures.CHILD_HEAD : ChalkPictures.HEAD, x + (baby ? 3 : 2), y + (baby ? 5 : 2), PaperBoard.PENCIL);
 		if (boat) {
-			sketch.stroke(x, y + 15, x + 3, y + 18, Chalk.WHITE);
-			sketch.stroke(x + 3, y + 18, x + 12, y + 18, Chalk.WHITE);
-			sketch.stroke(x + 12, y + 18, x + 15, y + 15, Chalk.WHITE);
+			sketch.stroke(x, y + 15, x + 3, y + 18, PaperBoard.PENCIL);
+			sketch.stroke(x + 3, y + 18, x + 12, y + 18, PaperBoard.PENCIL);
+			sketch.stroke(x + 12, y + 18, x + 15, y + 15, PaperBoard.PENCIL);
 		}
 
 		if (locked || boat) {
-			sketch.stroke(x + 1, y, x + 14, y, Chalk.RED);
+			sketch.stroke(x + 1, y, x + 14, y, PaperBoard.RED);
 			for (int bar = 0; bar < 4; bar++) {
 				int barX = x + 2 + bar * 11 / 3;
-				sketch.stroke(barX, y, barX, y + 14, Chalk.RED);
+				sketch.stroke(barX, y, barX, y + 14, PaperBoard.RED);
 			}
 
-			sketch.stroke(x + 1, y + 14, x + 14, y + 14, Chalk.RED);
+			sketch.stroke(x + 1, y + 14, x + 14, y + 14, PaperBoard.RED);
 		}
 
 		if (sick) {
-			sketch.stroke(x + 10, y + 3, x + 16, y + 3, Chalk.RED);
-			sketch.stroke(x + 13, y, x + 13, y + 6, Chalk.RED);
+			sketch.stroke(x + 10, y + 3, x + 16, y + 3, PaperBoard.RED);
+			sketch.stroke(x + 13, y, x + 13, y + 6, PaperBoard.RED);
 		}
 
 		// The sign of its work by its head; a child has none yet.
 		if (!baby) {
-			sketch.icon(ChalkIcons.profession(resident.profession()), x + 17, y + 1, PROFESSION_ICON, Chalk.WHITE);
+			sketch.icon(ChalkIcons.profession(resident.profession()), x + 17, y + 1, PROFESSION_ICON, PaperBoard.PENCIL);
 		}
 
 		int textX = x + 32;
 		int textW = width - 34;
-		sketch.text(this.fit(resident.who().getString(), textW), textX, y + 1, Chalk.WHITE);
+		sketch.text(this.fit(resident.who().getString(), textW), textX, y + 1, PaperBoard.PENCIL);
 		List<Component> hint = new ArrayList<>();
 		hint.add(resident.who());
 		if (resident.tires()) {
 			Component tiredness = word(resident.tiredness().key());
 			String state = exact ? resident.fatigue() + "%" : tiredness.getString();
-			sketch.text(this.fit(state, textW), textX, y + 11, sick ? Chalk.RED : Chalk.WHITE);
-			sketch.hatch(textX, y + 21, FATIGUE_BAR, 5, resident.fatigue() / 100.0, Chalk.WHITE);
-			sketch.stroke(textX, y + 27, textX + FATIGUE_BAR, y + 27, Chalk.WHITE);
+			sketch.text(this.fit(state, textW), textX, y + 11, sick ? PaperBoard.RED : PaperBoard.PENCIL);
+			sketch.hatch(textX, y + 21, FATIGUE_BAR, 5, resident.fatigue() / 100.0, PaperBoard.PENCIL);
+			sketch.stroke(textX, y + 27, textX + FATIGUE_BAR, y + 27, PaperBoard.PENCIL);
 			hint.add(exact ? Component.translatable("fairtrade.tablet.fatigue_exact", resident.fatigue()) : tiredness);
 			if (exact && sick) {
 				hint.add(tiredness);
@@ -773,7 +821,7 @@ public class UnionTabletScreen extends Screen {
 			return true;
 		}
 
-		if (event.button() == InputConstants.MOUSE_BUTTON_LEFT && this.overChalkButton(event.x(), event.y())) {
+		if (event.button() == InputConstants.MOUSE_BUTTON_LEFT && this.overPencilButton(event.x(), event.y())) {
 			if (this.detail) {
 				this.back();
 			} else {
@@ -852,7 +900,11 @@ public class UnionTabletScreen extends Screen {
 		int y = board[1] + this.slide();
 		int w = board[2];
 		int h = board[3];
-		this.chalkBoard.draw(graphics, x, y, w, h);
+		this.paperBoard.draw(graphics, x, y, w, h);
+		if (this.rising && this.growing()) {
+			double shade = HAND_SHADE * (1.0 - HandMath.smooth((this.now() - this.growStart) / GROW_MS));
+			graphics.fill(x - FRAME, y - FRAME, x + w + FRAME, y + h + FRAME, ChalkMath.argb(0x000000, (int) Math.round(shade * 0xFF)));
+		}
 	}
 
 	@Override
@@ -860,7 +912,7 @@ public class UnionTabletScreen extends Screen {
 		this.showButtons();
 		super.extractRenderState(graphics, mouseX, mouseY, a);
 		double drawMs = this.drawTime();
-		Chalk chalk = new Chalk(graphics, this.font);
+		Chalk chalk = Chalk.pencil(graphics, this.font);
 		if (!this.growing()) {
 			for (int i = 0; i < this.marks.size(); i++) {
 				double progress = this.schedule.progress(i, drawMs);
@@ -873,14 +925,20 @@ public class UnionTabletScreen extends Screen {
 			}
 		}
 
+		if (this.folding()) {
+			int[] board = this.board();
+			double t = HandMath.smooth((this.now() - this.foldStart) / FOLD_MS);
+			this.paperBoard.fold(graphics, board[0], board[1], board[2], board[3], t, () -> this.turned.forEach(mark -> mark.draw().draw(chalk, 1.0)));
+		}
+
 		this.scratch(drawMs);
 		if (this.animating() || this.growing()) {
 			return;
 		}
 
-		if (this.overChalkButton(mouseX, mouseY)) {
-			int[] b = this.chalkButton;
-			graphics.fill(b[0] + 3, b[1] + b[3] - 3, b[0] + b[2] - 3, b[1] + b[3] - 2, ChalkMath.argb(Chalk.WHITE, 0x90));
+		if (this.overPencilButton(mouseX, mouseY)) {
+			int[] b = this.pencilButton;
+			graphics.fill(b[0] + 3, b[1] + b[3] - 3, b[0] + b[2] - 3, b[1] + b[3] - 2, ChalkMath.argb(PaperBoard.PENCIL, 0x90));
 		}
 
 		if (this.page != null) {
@@ -930,9 +988,9 @@ public class UnionTabletScreen extends Screen {
 			return;
 		}
 
-		// The board wiped clean under the bubble, then the bubble drawn quickly.
+		// Clean paper under the bubble, then the bubble drawn quickly.
 		int[] box = bubble.box();
-		graphics.fill(box[0], box[1], box[0] + box[2], box[1] + box[3], SLATE);
+		graphics.fill(box[0], box[1], box[0] + box[2], box[1] + box[3], PaperBoard.PAPER);
 		double drawn = (this.now() - this.bubbleStart) / BUBBLE_MS * ChalkSchedule.DRAW_MS;
 		List<ChalkSketch.Mark> marks = bubble.sketch().marks();
 		for (int i = 0; i < marks.size(); i++) {
@@ -945,15 +1003,15 @@ public class UnionTabletScreen extends Screen {
 		}
 	}
 
-	/** The chalk's quiet scratch while it draws, every few ticks at most, a little higher or lower each time. */
+	/** The pencil on the paper while it draws, a little higher or lower each time. */
 	private void scratch(double drawMs) {
-		if (this.frozen >= 0.0 || this.skipped || this.growing() || !ChalkSchedule.soundDue(this.lastSound, drawMs)) {
+		if (this.frozen >= 0.0 || this.skipped || this.growing() || drawMs - this.lastSound < PENCIL_MS || !ChalkSchedule.soundDue(this.lastSound, drawMs)) {
 			return;
 		}
 
 		this.lastSound = drawMs;
 		float pitch = 1.3F + (float) (ChalkMath.noise(SEED, (long) drawMs) * 0.2);
-		this.minecraft.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.BRUSH_GENERIC, pitch, 0.15F));
+		this.minecraft.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_CARTOGRAPHY_TABLE_TAKE_RESULT, pitch, 0.2F));
 	}
 
 	@Override

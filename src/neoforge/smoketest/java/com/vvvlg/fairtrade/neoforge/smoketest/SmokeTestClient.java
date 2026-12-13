@@ -8,6 +8,7 @@ import com.vvvlg.fairtrade.client.config.ConfigScreen;
 import com.vvvlg.fairtrade.client.ledger.LedgerBookScreen;
 import com.vvvlg.fairtrade.client.market.MarketBoardScreen;
 import com.vvvlg.fairtrade.client.speech.VoiceScreen;
+import com.vvvlg.fairtrade.client.union.UnionTabletScreen;
 import com.vvvlg.fairtrade.config.ConfigManager;
 import com.vvvlg.fairtrade.content.CalendarBlock;
 import com.vvvlg.fairtrade.content.FairTradeContent;
@@ -21,6 +22,7 @@ import com.vvvlg.fairtrade.ledger.LedgerCatalog;
 import com.vvvlg.fairtrade.market.MarketBoard;
 import com.vvvlg.fairtrade.network.GarlandsPayload;
 import com.vvvlg.fairtrade.network.TraderStatusPayload;
+import com.vvvlg.fairtrade.network.UnionTabletPayload;
 import com.vvvlg.fairtrade.platform.Platform;
 
 import java.util.ArrayList;
@@ -34,6 +36,7 @@ import net.minecraft.client.server.IntegratedServer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -194,7 +197,30 @@ public final class SmokeTestClient {
 					// The calendars, the boards, the garlands and the ledger in the hand.
 					this.screenshot(minecraft, "smoke_models");
 				}
-				case 325 -> this.finish(minecraft);
+				case 325 -> {
+					// The union tablet's paper, a page half folded over the clip (1.21.1 draws and cuts it its own way).
+					UnionTabletScreen tablet = new UnionTabletScreen(new UnionTabletPayload(BASE, Component.literal("Smoke"), true, List.of(0, 2, 3, 6, 5, 4, 4),
+						List.of(3, 8), List.of(2, 1, 1), List.of(Component.literal("A note")), List.of(new UnionTabletPayload.Resident(Component.literal("Librarian"), 40, 0,
+						"minecraft:librarian")), List.of()));
+					minecraft.gui.setScreen(tablet);
+					tablet.skipAnimation();
+					tablet.freezeAt(10000.0);
+					tablet.flip();
+					tablet.freezeAt(10120.0);
+				}
+				case 330 -> {
+					this.screenshot(minecraft, "smoke_tablet_folding");
+					if (minecraft.gui.screen() instanceof UnionTabletScreen tablet) {
+						tablet.flip();
+						tablet.skipAnimation();
+					}
+				}
+				case 335 -> {
+					this.check(minecraft.gui.screen() instanceof UnionTabletScreen, "the union tablet's paper stayed open: " + minecraft.gui.screen());
+					this.screenshot(minecraft, "smoke_tablet");
+					minecraft.gui.setScreen(null);
+				}
+				case 340 -> this.finish(minecraft);
 				default -> {
 				}
 			}

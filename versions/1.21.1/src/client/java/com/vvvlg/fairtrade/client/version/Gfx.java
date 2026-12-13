@@ -55,6 +55,14 @@ public final class Gfx {
 		this.graphics.fill(x0, y0, x1, y1, color);
 	}
 
+	public void enableScissor(int x0, int y0, int x1, int y1) {
+		this.graphics.enableScissor(x0, y0, x1, y1);
+	}
+
+	public void disableScissor() {
+		this.graphics.disableScissor();
+	}
+
 	public void outline(int x, int y, int width, int height, int color) {
 		this.graphics.renderOutline(x, y, width, height, color);
 	}

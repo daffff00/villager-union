@@ -25,7 +25,7 @@ fixes the reason those basements exist: finding the librarian with the right boo
 - **The villagers' union.** Cage them, hit them, overwork them or break their beds, and the village rallies: placards,
   children with little flags, a petition for you to sign, and nobody trades. Ignore it and the picketers break the cell
   open, the village boycotts you and its iron golem comes to warn you. Treat the village well and one day it gathers
-  at the bell to thank you. A union tablet from the cartographer shows where you stand, drawn in chalk. A "Villager
+  at the bell to thank you. A union tablet from the cartographer shows where you stand, drawn in pencil. A "Villager
   Union" advancement tab has 38 to earn.
 - **Village trust.** Every villager has its own attitude to you and sells a little cheaper to a friend; the village as a
   whole has one opinion of you, from Stranger to Keeper of the bell. Each village has an elder: sneak and use it with an

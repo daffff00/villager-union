@@ -56,15 +56,17 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.BellBlockEntity;
 
 /**
- * The union tablet's chalk board, for the eye: a village at a bell (a librarian a little tired, an armorer tired, a
+ * The union tablet's paper, for the eye: a village at a bell (a librarian a little tired, an armorer tired, a
  * weaponsmith locked in a glass cell, a fletcher on sick leave, a fisherman kept in a boat, a child) and a week of
  * grievances against the player, with its journal. The player hits the librarian: one point, once a day. The tablet
- * used: the board slides in and is drawn in chalk. Screenshots half drawn, then "My affairs", "Villagers" and "Villages"
+ * used: the board comes in and its sheet is drawn in pencil. Screenshots half drawn, then "My affairs", "Villagers" and "Villages"
  * (this one and another that knows the player) drawn in full; then "More": the board grows and the journal is drawn on
  * it, and a bubble by the hit's point; in survival
  * (words, sticks) and in creative (numbers, "_creative").
  */
 public class TabletTest implements FabricClientGameTest {
+	/** When a page is turned here, on the screen's stopped clock: long after it opened. */
+	private static final double FOLDING = 10000.0;
 	private static final BlockPos CENTER = new BlockPos(0, 200, 2600);
 	private static final BlockPos BELL = CENTER;
 	/** The bell of another village, and the deeds the player did there: enough for an acquaintance. */
@@ -264,7 +266,7 @@ public class TabletTest implements FabricClientGameTest {
 			"the board's villagers aren't the village's: " + data.villagers().size() + " villagers, " + locked + " locked up, " + boat + " in a boat, " + sick
 				+ " sick");
 
-		// Half way through the chalk.
+		// Half way through the drawing.
 		context.runOnClient(mc -> ((UnionTabletScreen) mc.gui.screen()).freezeAt(ChalkSchedule.SLIDE_MS + ChalkSchedule.DRAW_MS / 2.0));
 		context.waitTicks(2);
 		require(context.computeOnClient(mc -> ((UnionTabletScreen) mc.gui.screen()).animating()), "the board isn't being drawn half way through");
@@ -279,10 +281,15 @@ public class TabletTest implements FabricClientGameTest {
 		// The other page is drawn anew, the board stays.
 		context.runOnClient(mc -> {
 			UnionTabletScreen screen = (UnionTabletScreen) mc.gui.screen();
+			// Half way through the page folding up over the clip.
+			screen.freezeAt(FOLDING);
 			screen.flip();
 			require(screen.showsVillagers() && screen.animating(), "the villagers' page isn't drawn anew");
-			screen.skipAnimation();
+			screen.freezeAt(FOLDING + 120.0);
 		});
+		context.waitTicks(1);
+		context.takeScreenshot("fairtrade_tablet_folding" + suffix);
+		context.runOnClient(mc -> ((UnionTabletScreen) mc.gui.screen()).skipAnimation());
 		context.waitTicks(2);
 		context.takeScreenshot("fairtrade_tablet_villagers" + suffix);
 

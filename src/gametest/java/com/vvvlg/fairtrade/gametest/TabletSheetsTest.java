@@ -42,7 +42,7 @@ import net.minecraft.world.level.block.Blocks;
 
 /**
  * The union tablet holds papers: put on and taken off with right-clicks in the inventory, up to the configured number and
- * only papers; turned over with a sneaking right-click, the union's slate among them. The top one works as if it were in
+ * only papers; turned over with a sneaking right-click, the union's sheet among them. The top one works as if it were in
  * the hand: a ticket opens its form, a contract hires a villager and is used up, and the tablet stays in the hand.
  * Screenshots of the tablet with each kind of paper on top and of its tooltip.
  */
@@ -166,14 +166,14 @@ public class TabletSheetsTest implements FabricClientGameTest {
 		server.runOnServer(s -> require(FairTradeContent.isWorkSchedule(TabletSheets.top(player(s).getMainHandItem()))
 			&& TabletSheets.papers(player(s).getMainHandItem()).size() == 5, "a whole round doesn't end where it began"));
 
-		// The union's slate, by itself, from the tablet with papers.
+		// The union's sheet, by itself, from the tablet with papers.
 		server.runOnServer(s -> {
 			for (int i = 0; i < 5; i++) {
 				TabletSheets.turn(player(s).getMainHandItem());
 			}
 		});
 		context.waitTicks(10);
-		this.open(context, UnionTabletScreen.class, "the union's slate");
+		this.open(context, UnionTabletScreen.class, "the union's sheet");
 	}
 
 	private void limit(TestServerContext server) {

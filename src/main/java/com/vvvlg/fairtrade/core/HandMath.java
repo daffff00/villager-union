@@ -43,14 +43,20 @@ public final class HandMath {
 		return reading && into >= 0 ? LEDGER_OPEN + 1 + (int) (into * FLIP_FRAMES / FLIP) : LEDGER_OPEN;
 	}
 
-	/** The paper on the tablet, 1 to 7: the next one every now and then while it is read, back to the first after. */
-	public static int tabletPaper(boolean reading, long since) {
-		return reading ? (int) ((FIRST_PAPER + Math.max(0L, since) / TABLET_FLIPS) % PAPERS) + 1 : FIRST_PAPER;
+	/** A movement that starts and stops softly: 0 to 1 for 0 to 1. */
+	public static double smooth(double share) {
+		double t = Math.clamp(share, 0.0, 1.0);
+		return t * t * (3.0 - 2.0 * t);
 	}
 
-	/** The paper going over: 0 for none, 1 to 3. One goes each time the paper changes, and one when the reading ends. */
+	/** The paper on the tablet, 1 to 7: the first when it is taken up, the next one every now and then while it is read. */
+	public static int tabletPaper(boolean reading, long since) {
+		return reading ? (int) ((FIRST_PAPER - 1 + Math.max(0L, since) / TABLET_FLIPS) % PAPERS) + 1 : FIRST_PAPER;
+	}
+
+	/** The paper going over: 0 for none, 1 to 3. One goes each time the paper changes; not read, since one was turned. */
 	public static int tabletFlip(boolean reading, long since) {
-		long into = reading ? Math.floorMod(since, TABLET_FLIPS) : since;
+		long into = !reading ? since : since < TABLET_FLIPS ? -1L : since % TABLET_FLIPS;
 		return into >= 0 && into < FLIP ? 1 + (int) (into * FLIP_FRAMES / FLIP) : 0;
 	}
 }

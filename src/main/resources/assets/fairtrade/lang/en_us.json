@@ -437,7 +437,7 @@
 	"fairtrade.tablet.village": "the bell at %1$s, %2$s",
 	"fairtrade.tablet.off": "The tablet shows nothing: the union is off on this server.",
 	"fairtrade.tablet.no_bell": "No village bell within %s blocks.",
-	"fairtrade.tablet.sheet.union": "The union's slate",
+	"fairtrade.tablet.sheet.union": "The union's sheet",
 	"fairtrade.tablet.sheet.top": "On top: %s",
 	"fairtrade.tablet.sheet.under": "  %s",
 	"fairtrade.tablet.sheet.for_villager": "%s: right-click a villager",

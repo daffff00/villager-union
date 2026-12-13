@@ -40,12 +40,16 @@ class HandMathTest {
 
 	@Test
 	void theTabletGoesThroughItsPapersAndBack() {
-		assertEquals(3, HandMath.tabletPaper(true, 0));
-		assertEquals(4, HandMath.tabletPaper(true, 1500));
-		assertEquals(7, HandMath.tabletPaper(true, 6000));
-		assertEquals(1, HandMath.tabletPaper(true, 7500));
-		assertEquals(2, HandMath.tabletPaper(true, 9000));
+		assertEquals(2, HandMath.tabletPaper(true, 0));
+		assertEquals(3, HandMath.tabletPaper(true, 1500));
+		assertEquals(7, HandMath.tabletPaper(true, 7500));
+		assertEquals(1, HandMath.tabletPaper(true, 9000));
+		assertEquals(2, HandMath.tabletPaper(true, 10500));
+		assertEquals(0.0, HandMath.smooth(-1.0));
+		assertEquals(0.5, HandMath.smooth(0.5));
+		assertEquals(1.0, HandMath.smooth(2.0));
 		assertEquals(2, HandMath.tabletPaper(false, 9000));
+		assertEquals(0, HandMath.tabletFlip(true, 100));
 		assertEquals(1, HandMath.tabletFlip(true, 1500));
 		assertEquals(0, HandMath.tabletFlip(true, 1800));
 		assertEquals(3, HandMath.tabletFlip(false, 250));
