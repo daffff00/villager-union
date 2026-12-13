@@ -14,6 +14,7 @@ import com.vvvlg.fairtrade.client.market.MarketBoardScreen;
 import com.vvvlg.fairtrade.client.speech.SpeechBubbles;
 import com.vvvlg.fairtrade.client.speech.VoiceChoice;
 import com.vvvlg.fairtrade.client.union.PetitionScreen;
+import com.vvvlg.fairtrade.client.union.TabletInHand;
 import com.vvvlg.fairtrade.client.union.UnionTabletScreen;
 import com.vvvlg.fairtrade.network.BlueprintPlanPayload;
 import com.vvvlg.fairtrade.network.DebugPanelPayload;
@@ -34,6 +35,7 @@ import com.vvvlg.fairtrade.network.SharedGhostPayload;
 import com.vvvlg.fairtrade.network.SpeechPayload;
 import com.vvvlg.fairtrade.network.TraderStatusPayload;
 import com.vvvlg.fairtrade.network.UnionJournalPayload;
+import com.vvvlg.fairtrade.network.UnionGlancePayload;
 import com.vvvlg.fairtrade.network.UnionTabletPayload;
 import com.vvvlg.fairtrade.network.ElderSlatePayload;
 import com.vvvlg.fairtrade.client.union.ElderSlateScreen;
@@ -78,7 +80,8 @@ public final class FairTradeClient {
 		new Handler<>(OrderQuotePayload.TYPE, SpecialOrderButton::receive),
 		new Handler<>(OrderFormPayload.TYPE, payload -> Minecraft.getInstance().gui.setScreen(new OrderFormScreen(payload))),
 		new Handler<>(RepairFormPayload.TYPE, payload -> Minecraft.getInstance().gui.setScreen(new RepairFormScreen(payload))),
-		new Handler<>(UnionTabletPayload.TYPE, payload -> HandAnimations.showTablet(() -> new UnionTabletScreen(payload))),
+		new Handler<>(UnionTabletPayload.TYPE, payload -> HandAnimations.showTablet(new UnionTabletScreen(payload))),
+		new Handler<>(UnionGlancePayload.TYPE, TabletInHand::receive),
 		new Handler<>(ElderSlatePayload.TYPE, payload -> Minecraft.getInstance().gui.setScreen(new ElderSlateScreen(payload))),
 		new Handler<>(SpeechPayload.TYPE, SpeechBubbles::receive),
 		new Handler<>(UnionJournalPayload.TYPE, payload -> {

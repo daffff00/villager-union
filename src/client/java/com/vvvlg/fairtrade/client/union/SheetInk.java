@@ -1,0 +1,210 @@
+package com.vvvlg.fairtrade.client.union;
+
+import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.blaze3d.vertex.VertexConsumer;
+import com.vvvlg.fairtrade.FairTrade;
+import com.vvvlg.fairtrade.core.PageCurl;
+
+import java.util.ArrayList;
+import java.util.List;
+
+import net.minecraft.client.gui.Font;
+import net.minecraft.client.renderer.OrderedSubmitNodeCollector;
+import net.minecraft.client.renderer.SubmitNodeCollector;
+import net.minecraft.client.renderer.rendertype.RenderTypes;
+import net.minecraft.network.chat.Component;
+import net.minecraft.resources.Identifier;
+
+import org.joml.Matrix4f;
+import org.joml.Vector3f;
+
+/**
+ * What a page draws, put on the sheet of the tablet's model ({@link TabletInHand}): its pixels as little quads, its
+ * letters as the game's text, lit by the world. The pose is the model's, in its pixels: it lies flat, the clip towards +x.
+ */
+final class SheetInk implements PaperCanvas {
+	/** The model's sheet: how high its face is, its end under the clip, how long it is, its side, how wide it is. */
+	static final float TOP = 0.85F;
+	static final float CLIP_END = 13.0F;
+	static final float LENGTH = 11.0F;
+	static final float SIDE = 1.0F;
+	static final float WIDTH = 8.0F;
+	/** One thing lies over another by this much. */
+	static final float ABOVE = 0.012F;
+
+	private static final Identifier WHITE = FairTrade.id("textures/misc/white.png");
+	/** The game's text leaves out what is fainter. */
+	private static final int FAINTEST = 0x1A;
+	/** A sheet being turned over is made of strips this wide, its shadow of five of these. */
+	private static final float STRIP = 0.2F;
+	private static final float SHADOW = 0.3F;
+
+	private final double shown;
+	private final List<int[]> fills = new ArrayList<>();
+	private final List<Letter> letters = new ArrayList<>();
+
+	private record Letter(Component text, float width, int x, int y, int argb) {
+	}
+
+	/** @param shown  all of it is only this much there, 0 to 1 */
+	SheetInk(double shown) {
+		this.shown = Math.clamp(shown, 0.0, 1.0);
+	}
+
+	private int faded(int argb) {
+		return (int) Math.round((argb >>> 24) * this.shown) << 24 | argb & 0xFFFFFF;
+	}
+
+	@Override
+	public void fill(int x0, int y0, int x1, int y1, int argb) {
+		int color = this.faded(argb);
+		if (color >>> 24 >= FAINTEST) {
+			this.fills.add(new int[] {x0, y0, x1, y1, color});
+		}
+	}
+
+	@Override
+	public void letter(Font font, Component letter, int x, int y, int argb) {
+		int color = this.faded(argb);
+		if (color >>> 24 >= FAINTEST) {
+			this.letters.add(new Letter(letter, font.width(letter), x, y, color));
+		}
+	}
+
+	/** A clean sheet of this many pixels, with its fibres. */
+	static SheetInk blank(int width, int height) {
+		SheetInk paper = new SheetInk(1.0);
+		paper.fill(0, 0, width, height, PaperBoard.PAPER);
+		for (int[] fibre : PaperBoard.fibres(width, height)) {
+			paper.fill(fibre[0], fibre[1], fibre[0] + fibre[2], fibre[1] + 1, PaperBoard.PAPER_DARK);
+		}
+
+		return paper;
+	}
+
+	/** Hands it to the renderer: this many layers over the model's sheet the pixels, the letters a layer over them. */
+	void submit(PoseStack poseStack, SubmitNodeCollector collector, Surface surface, int layer, int light) {
+		if (!this.fills.isEmpty()) {
+			collector.order(layer).submitCustomGeometry(poseStack, RenderTypes.text(WHITE), (pose, buffer) -> {
+				Quads quads = new Quads(pose, buffer, light);
+				for (int[] fill : this.fills) {
+					quads.add(surface, fill[0], fill[1], fill[2], fill[3], layer * ABOVE, fill[4], false);
+				}
+			});
+		}
+
+		OrderedSubmitNodeCollector texts = collector.order(layer + 1);
+		Matrix4f frame = new Matrix4f();
+		for (Letter letter : this.letters) {
+			float middle = letter.width() / 2.0F;
+			surface.frame(letter.x() + middle, letter.y(), frame);
+			poseStack.pushPose();
+			poseStack.mulPose(frame);
+			poseStack.translate(0.0F, 0.0F, (layer + 1) * ABOVE / up(frame));
+			texts.submitText(poseStack, -middle, 0.0F, letter.text().getVisualOrderText(), false, Font.DisplayMode.NORMAL, light, letter.argb(), 0, 0);
+			poseStack.popPose();
+		}
+	}
+
+	/** A sheet being turned over, from this layer on: its shadow on the next one, then its back and its face, strip by strip. */
+	static void turned(PoseStack poseStack, SubmitNodeCollector collector, PageCurl curl, int layer, int light) {
+		Surface flat = new OnItsSide(1.0F, 1.0F);
+		Surface bent = new Curled(1.0F, 1.0F, curl);
+		collector.order(layer).submitCustomGeometry(poseStack, RenderTypes.text(WHITE), (pose, buffer) -> {
+			Quads quads = new Quads(pose, buffer, light);
+			for (int i = 0; i < 5; i++) {
+				float from = Math.min(LENGTH, (float) curl.flat() + i * SHADOW);
+				quads.add(flat, from, 0.0F, Math.min(LENGTH, from + SHADOW), WIDTH, layer * ABOVE, 0x48 - i * 12 << 24, false);
+			}
+		});
+		collector.order(layer + 1).submitCustomGeometry(poseStack, RenderTypes.text(WHITE), (pose, buffer) -> {
+			Quads quads = new Quads(pose, buffer, light);
+			for (int i = 0; i < Math.round(LENGTH / STRIP); i++) {
+				float from = i * STRIP;
+				// Darker where it bends away from the light.
+				double shade = 1.0 - 0.3 * Math.abs(Math.sin(curl.at(from + STRIP / 2.0)[2]));
+				quads.add(bent, from, 0.0F, from + STRIP, WIDTH, (layer + 0.5F) * ABOVE, shaded(PaperBoard.PAPER_BACK, shade), true);
+				quads.add(bent, from, 0.0F, from + STRIP, WIDTH, (layer + 1.0F) * ABOVE, shaded(PaperBoard.PAPER, shade), false);
+			}
+		});
+	}
+
+	private static int shaded(int argb, double shade) {
+		int red = (int) ((argb >> 16 & 0xFF) * shade);
+		int green = (int) ((argb >> 8 & 0xFF) * shade);
+		int blue = (int) ((argb & 0xFF) * shade);
+		return argb & 0xFF000000 | red << 16 | green << 8 | blue;
+	}
+
+	// ---- Where a page's pixels are on the model --------------------------------------------------------------------------
+
+	/** A page on the model: frame is the place of x, y with a pixel to the right, one down and one up from the paper. */
+	interface Surface {
+		void frame(float x, float y, Matrix4f into);
+	}
+
+	private static float up(Matrix4f frame) {
+		return (float) Math.sqrt(frame.m20() * frame.m20() + frame.m21() * frame.m21() + frame.m22() * frame.m22());
+	}
+
+	/** The sheet as the tablet is held, the clip at the top; a page's pixel is this many of the model's. */
+	record Upright(float pixel) implements Surface {
+		@Override
+		public void frame(float x, float y, Matrix4f into) {
+			float p = this.pixel;
+			into.set(0.0F, 0.0F, p, 0.0F, -p, 0.0F, 0.0F, 0.0F, 0.0F, p, 0.0F, 0.0F, CLIP_END - y * p, TOP, SIDE + x * p, 1.0F);
+		}
+	}
+
+	/** The sheet with the tablet on its side, the clip at the left. */
+	record OnItsSide(float across, float down) implements Surface {
+		@Override
+		public void frame(float x, float y, Matrix4f into) {
+			into.set(-this.across, 0.0F, 0.0F, 0.0F, 0.0F, 0.0F, -this.down, 0.0F, 0.0F, this.across, 0.0F, 0.0F,
+				CLIP_END - x * this.across, TOP, SIDE + WIDTH - y * this.down, 1.0F);
+		}
+	}
+
+	/** The same sheet while it is turned over. */
+	record Curled(float across, float down, PageCurl curl) implements Surface {
+		@Override
+		public void frame(float x, float y, Matrix4f into) {
+			double[] at = this.curl.at(x * this.across);
+			float cos = (float) Math.cos(at[2]) * this.across;
+			float sin = (float) Math.sin(at[2]) * this.across;
+			into.set(-cos, sin, 0.0F, 0.0F, 0.0F, 0.0F, -this.down, 0.0F, sin, cos, 0.0F, 0.0F,
+				CLIP_END - (float) at[0], TOP + (float) at[1], SIDE + WIDTH - y * this.down, 1.0F);
+		}
+	}
+
+	/** Puts quads on a surface, lifted off the paper by so much of the model's pixels. */
+	private static final class Quads {
+		private final PoseStack.Pose pose;
+		private final VertexConsumer buffer;
+		private final int light;
+		private final Matrix4f frame = new Matrix4f();
+		private final Vector3f at = new Vector3f();
+
+		Quads(PoseStack.Pose pose, VertexConsumer buffer, int light) {
+			this.pose = pose;
+			this.buffer = buffer;
+			this.light = light;
+		}
+
+		/** @param back  seen from behind the paper */
+		void add(Surface surface, float x0, float y0, float x1, float y1, float above, int argb, boolean back) {
+			float left = back ? x1 : x0;
+			float right = back ? x0 : x1;
+			this.corner(surface, left, y0, above, argb, 0.0F, 0.0F);
+			this.corner(surface, left, y1, above, argb, 0.0F, 1.0F);
+			this.corner(surface, right, y1, above, argb, 1.0F, 1.0F);
+			this.corner(surface, right, y0, above, argb, 1.0F, 0.0F);
+		}
+
+		private void corner(Surface surface, float x, float y, float above, int argb, float u, float v) {
+			surface.frame(x, y, this.frame);
+			this.frame.transformPosition(this.at.set(0.0F, 0.0F, above / up(this.frame)));
+			this.buffer.addVertex(this.pose, this.at.x, this.at.y, this.at.z).setColor(argb).setUv(u, v).setLight(this.light);
+		}
+	}
+}

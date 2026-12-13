@@ -159,28 +159,16 @@ public class HandAndHolidayModelsTest implements FabricClientGameTest {
 		boolean moved = false;
 		for (int i = 0; i < 40 && !open(context, screen); i++) {
 			context.waitTicks(1);
-			// The ledger opens, the tablet comes up before the eyes.
-			boolean moving = context.computeOnClient(mc -> mc.gui.screen() == null && (screen == UnionTabletScreen.class
-				? HandAnimations.lift(mc.player.getMainArm()) != null : HandAnimations.frame(track) > 0));
+			// The ledger opens first; the tablet comes up with its screen already there.
+			boolean moving = context.computeOnClient(mc -> mc.gui.screen() == null && HandAnimations.frame(track) > 0);
 			if (moving && !moved) {
 				moved = true;
 				context.takeScreenshot("fairtrade_hand_" + name + "_opening");
-			} else if (moved && screen == UnionTabletScreen.class) {
-				context.takeScreenshot("fairtrade_hand_tablet_rising");
 			}
 		}
 
 		require(open(context, screen), "the " + name + " did not open its screen");
-		require(moved, "the " + name + " did not move in the hand before its screen");
-
-		if (screen == UnionTabletScreen.class) {
-			// The board starts where the tablet is held up, and grows out of it.
-			for (int ms : new int[] {0, 100}) {
-				context.runOnClient(mc -> ((UnionTabletScreen) mc.gui.screen()).freezeAt(ms));
-				context.waitTicks(1);
-				context.takeScreenshot("fairtrade_hand_tablet_board_" + ms);
-			}
-		}
+		require(moved || screen == UnionTabletScreen.class, "the " + name + " did not move in the hand before its screen");
 
 		// From outside, behind the screen: held open.
 		context.runOnClient(mc -> {
@@ -190,13 +178,15 @@ public class HandAndHolidayModelsTest implements FabricClientGameTest {
 		context.waitTicks(1);
 		context.takeScreenshot("fairtrade_hand_" + name + "_closing");
 		context.runOnClient(mc -> mc.options.setCameraType(CameraType.FIRST_PERSON));
-		for (int i = 0; i < 60 && context.computeOnClient(mc -> HandAnimations.frame(track) != 0 || HandAnimations.lift(mc.player.getMainArm()) != null); i++) {
+		for (int i = 0; i < 60 && context.computeOnClient(mc -> HandAnimations.frame(track) != 0 || HandAnimations.tabletRaised() > 0.0); i++) {
 			context.waitTicks(1);
 		}
 
-		require(context.computeOnClient(mc -> HandAnimations.frame(track)) == 0 && context.computeOnClient(mc -> HandAnimations.lift(mc.player.getMainArm()) == null),
+		require(context.computeOnClient(mc -> HandAnimations.frame(track)) == 0 && context.computeOnClient(mc -> HandAnimations.tabletRaised() == 0.0),
 			"the " + name + " stayed open in the hand");
 
+		// The server lets it be opened again after half a second.
+		context.waitTicks(12);
 		// Off: the screen at once, as before.
 		ConfigManager.get().client.handAnimations = false;
 		context.getInput().pressKey(options -> options.keyUse);

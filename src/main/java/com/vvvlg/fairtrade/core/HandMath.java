@@ -8,6 +8,8 @@ package com.vvvlg.fairtrade.core;
 public final class HandMath {
 	/** The ledger opens or closes in this time; the screen waits for it. */
 	public static final long OPENING = 320L;
+	/** The tablet comes up before the eyes, or goes down again, in this time. */
+	public static final long RAISING = 450L;
 	private static final int OPENING_FRAMES = 3;
 	/** The ledger lying open, after its opening frames. */
 	public static final int LEDGER_OPEN = OPENING_FRAMES + 1;
@@ -15,7 +17,6 @@ public final class HandMath {
 	/** One paper, or one page, goes over in this time, in three frames. */
 	private static final long FLIP = 270L;
 	private static final int FLIP_FRAMES = 3;
-	private static final long TABLET_FLIPS = 1500L;
 	public static final int PAPERS = 7;
 	/** The paper the tablet shows while nobody reads it: the chart. */
 	public static final int FIRST_PAPER = 2;
@@ -23,9 +24,9 @@ public final class HandMath {
 	private HandMath() {
 	}
 
-	/** How far open the ledger is, 0 to 1: it was this far when the reading began or ended, that long ago. */
-	public static double opened(double before, boolean reading, long since) {
-		double way = Math.max(0L, since) / (double) OPENING;
+	/** How far open an item is, 0 to 1, that opens in this length of time: it was this far when the reading began or ended, that long ago. */
+	public static double opened(double before, boolean reading, long since, long length) {
+		double way = Math.max(0L, since) / (double) length;
 		return Math.clamp(reading ? before + way : before - way, 0.0, 1.0);
 	}
 
@@ -49,14 +50,8 @@ public final class HandMath {
 		return t * t * (3.0 - 2.0 * t);
 	}
 
-	/** The paper on the tablet, 1 to 7: the first when it is taken up, the next one every now and then while it is read. */
-	public static int tabletPaper(boolean reading, long since) {
-		return reading ? (int) ((FIRST_PAPER - 1 + Math.max(0L, since) / TABLET_FLIPS) % PAPERS) + 1 : FIRST_PAPER;
-	}
-
-	/** The paper going over: 0 for none, 1 to 3. One goes each time the paper changes; not read, since one was turned. */
-	public static int tabletFlip(boolean reading, long since) {
-		long into = !reading ? since : since < TABLET_FLIPS ? -1L : since % TABLET_FLIPS;
-		return into >= 0 && into < FLIP ? 1 + (int) (into * FLIP_FRAMES / FLIP) : 0;
+	/** The paper going over: 0 for none, 1 to 3, this long after one was turned. */
+	public static int tabletFlip(long since) {
+		return since >= 0 && since < FLIP ? 1 + (int) (since * FLIP_FRAMES / FLIP) : 0;
 	}
 }

@@ -40,6 +40,7 @@ public final class FairTradeNetwork {
 		new ToClient<>(OrderFormPayload.TYPE, OrderFormPayload.CODEC),
 		new ToClient<>(RepairFormPayload.TYPE, RepairFormPayload.CODEC),
 		new ToClient<>(UnionTabletPayload.TYPE, UnionTabletPayload.CODEC),
+		new ToClient<>(UnionGlancePayload.TYPE, UnionGlancePayload.CODEC),
 		new ToClient<>(ElderSlatePayload.TYPE, ElderSlatePayload.CODEC),
 		new ToClient<>(UnionJournalPayload.TYPE, UnionJournalPayload.CODEC),
 		new ToClient<>(SpeechPayload.TYPE, SpeechPayload.CODEC),

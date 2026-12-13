@@ -36,9 +36,13 @@ For Minecraft **26.2**, **26.3** and **1.21.1**, on Fabric and NeoForge. Worlds 
   `fairtrade:tablet_sheets`), up to 7 of them (`rallies.tablet_sheets`). A right-click with an empty cursor takes the
   top one off. The top one shows on the tablet and works as if it were in your hand: a contract hires, a schedule opens,
   a petition or a ticket is read. Sneak and right-click to turn it over; the union's sheet is always among the sheets.
-- **The union tablet's screen is paper now.** It was a green chalk board, while the tablet in the hand holds papers. Now
-  the board in your hand comes up before your eyes (26.2 and 26.3) and you read its top sheet: the same pages, drawn in
-  pencil and ink under the clip. Turning a page folds it up over the clip. The elder's slate stays chalk.
+- **The union tablet is alive in your hand** (26.2 and 26.3). Take it up and its sheet is drawn on the item itself: the
+  week, how you stand with the village, its mood, the day of a rally. It keeps up while you hold it
+  (`rallies.tablet_live_seconds`). Right-click: it comes up before your eyes, turns on its side, and you read it and
+  click on it right there, in the light of the world; it leans a little after the mouse, and a page turned goes over
+  the clip. Being hurt puts it down.
+- **The union tablet's pages are paper now**, drawn in pencil and ink under the clip instead of a green chalk board. On
+  1.21.1, and with `client.hand_animations` off, they open as a screen. The elder's slate stays chalk.
 - **Holidays are datapack files** (`data/<namespace>/fairtrade/holidays/<name>.json`): name, days, discount, greeting
   lines, fireworks and their colors, gifts, the fair, the garland. A new holiday needs no code.
 - Settings under `holidays`: on or off, a holiday every day (to try it out), the noon bell and fireworks, the news on

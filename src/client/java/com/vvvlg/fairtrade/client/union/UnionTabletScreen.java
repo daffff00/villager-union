@@ -34,7 +34,9 @@ import org.jspecify.annotations.Nullable;
 
 /**
  * The union tablet: the board in the hand from near, a sheet of paper under its clip ({@link PaperBoard}), drawn in pencil
- * and ink. Raised from the hand it grows out of the item ({@link #raised}), else it slides up from below; then the page is drawn
+ * and ink. In the first person it is read on the item itself, held up before the eyes ({@link #inHand}): this screen then
+ * draws nothing of its own, the hand's renderer asks it for the page, and the mouse is told where on the sheet it is.
+ * Else the board slides up from below. Then the page is drawn
  * stroke by stroke and word by word, with a quiet scratch; a click or a key shows it all at once. "My affairs": a week
  * of what the village held against the player as a line, the levels it grumbles and rallies from as red dashes, the
  * causes as little pictures with hatched bars, and the short lines (mood, the rally, the petition, ignored rallies, a
@@ -90,10 +92,14 @@ public class UnionTabletScreen extends Screen {
 	private static final double PENCIL_MS = 420.0;
 	private static final long SEED = 0x7AB1E7C4A1L;
 	private static final int FRAME = PaperBoard.FRAME;
-	/** The item in the hand is this much darker than a screen: the board comes into the light as it grows. */
-	private static final double HAND_SHADE = 0.6;
-	/** The item's board is this wide for its height (the model's 10 by 14). */
-	private static final double ITEM_SHAPE = 10.0 / 14.0;
+	/**
+	 * On the item its sheet, 11 by 8 of the model's pixels, is this many of the page's across and down, short or for the
+	 * detail page, and the board's place on it: {x, y, width, height}. The clip lies over the left edge.
+	 */
+	private static final int[] SHEET = {316, 230};
+	private static final int[] SHEET_BOARD = {20, 10, BOARD_W, BOARD_H};
+	private static final int[] DETAIL_SHEET = {456, 332};
+	private static final int[] DETAIL_SHEET_BOARD = {34, 2, 426, 328};
 
 	private final UnionTabletPayload data;
 	private final long opened = System.nanoTime();
@@ -111,8 +117,8 @@ public class UnionTabletScreen extends Screen {
 	private Side side = Side.AFFAIRS;
 	/** The detail page is shown, on the grown board. */
 	private boolean detail;
-	/** The board grows out of the item raised in the hand, not from the other page's size. */
-	private boolean rising;
+	/** Read on the item in the hand: finds where on its sheet the mouse is. Null: the board is on the screen. */
+	private @Nullable Finger finger;
 	/** The page before, while it is turned over, and since when. */
 	private List<ChalkSketch.Mark> turned = List.of();
 	private double foldStart = -FOLD_MS;
@@ -134,11 +140,24 @@ public class UnionTabletScreen extends Screen {
 	private List<ChalkSketch.Mark> marks = List.of();
 	private ChalkSchedule schedule = new ChalkSchedule(List.of());
 	private List<ChalkSketch.Hint> hints = List.of();
-	/** The pencil button ("More" or "Back"): {x, y, width, height}. */
-	private int[] pencilButton = new int[4];
+	/** The buttons drawn in pencil. */
+	private List<PencilButton> pencilButtons = List.of();
 	private @Nullable Button toggle;
 	private @Nullable Button done;
 	private final PaperBoard paperBoard = new PaperBoard();
+
+	/** Where on the sheet in the hand the mouse on the screen is: how far across and down, 0 to 1 on the sheet. */
+	@FunctionalInterface
+	public interface Finger {
+		double[] at(double mouseX, double mouseY);
+	}
+
+	/** "More", "Back" and, on the item, the others too: pencil in a pencil box. */
+	private record PencilButton(int x, int y, int width, Runnable press) {
+		boolean over(double mouseX, double mouseY) {
+			return mouseX >= this.x && mouseX < this.x + this.width && mouseY >= this.y && mouseY < this.y + BUTTON_H;
+		}
+	}
 
 	/** The short pages, in the order the button turns them. */
 	private enum Side {
@@ -190,18 +209,32 @@ public class UnionTabletScreen extends Screen {
 		return this.now() - this.foldStart < FOLD_MS;
 	}
 
-	/** Opened from the hand, the item held up before the eyes: the board grows out of it instead of sliding in. */
-	public UnionTabletScreen raised() {
-		this.rising = true;
+	/** Reads it on the item in the hand, which comes up before the eyes first. */
+	public UnionTabletScreen inHand(Finger finger) {
+		this.finger = finger;
 		this.placed = true;
-		this.growStart = 0.0;
-		this.pageStart = GROW_MS;
+		this.pageStart = HandMath.RAISING;
 		return this;
 	}
 
-	/** How much of the screen's height the item held up fills, for it to be where the board comes. */
-	public static double raisedShare(int screenHeight) {
-		return Math.min(0.95, (BOARD_H + 2 * FRAME) / (double) Math.max(1, screenHeight));
+	public boolean inHand() {
+		return this.finger != null;
+	}
+
+	/** On the item: how many of the page's pixels its sheet is across and down. */
+	int[] sheet() {
+		return this.detail ? DETAIL_SHEET : SHEET;
+	}
+
+	/** On the item: how near it is held, 0 for the short pages to 1 for the detail page. */
+	double near() {
+		double t = HandMath.smooth((this.now() - this.growStart) / GROW_MS);
+		return this.detail ? t : 1.0 - t;
+	}
+
+	/** On the item: how far over the clip the page before has gone, 0 to 1; negative when none is being turned. */
+	double turning() {
+		return this.folding() ? (this.now() - this.foldStart) / FOLD_MS : -1.0;
 	}
 
 	/** Shows the page all at once, the board in place. */
@@ -235,6 +268,12 @@ public class UnionTabletScreen extends Screen {
 		return this.data;
 	}
 
+	/** For tests: the middle of a button drawn in pencil, left to right, on the item's sheet: 0 to 1 across and down. */
+	public double[] button(int index) {
+		PencilButton button = this.pencilButtons.get(index);
+		return new double[] {(button.x() + button.width() / 2.0) / this.sheet()[0], (button.y() + BUTTON_H / 2.0) / this.sheet()[1]};
+	}
+
 	/** For tests: whether the journal has come, and how many entries it has. */
 	public int journalSize() {
 		return this.journal != null ? this.journal.entries().size() : -1;
@@ -256,6 +295,10 @@ public class UnionTabletScreen extends Screen {
 
 	/** The board's place on the screen, short or for the detail page: {x, y, width, height}. */
 	private int[] rect(boolean detail) {
+		if (this.finger != null) {
+			return detail ? DETAIL_SHEET_BOARD : SHEET_BOARD;
+		}
+
 		if (!detail) {
 			return new int[] {(this.width - BOARD_W) / 2, Math.max(FRAME + 2, (this.height - BOARD_H) / 2), BOARD_W, BOARD_H};
 		}
@@ -273,7 +316,7 @@ public class UnionTabletScreen extends Screen {
 			return to;
 		}
 
-		int[] from = this.rising ? this.itemRect() : this.rect(!this.detail);
+		int[] from = this.rect(!this.detail);
 		double eased = ChalkSchedule.easeOutCubic(t);
 		int[] now = new int[4];
 		for (int i = 0; i < 4; i++) {
@@ -281,13 +324,6 @@ public class UnionTabletScreen extends Screen {
 		}
 
 		return now;
-	}
-
-	/** Where the item held up in the hand is: as high as the board, as wide as it is. */
-	private int[] itemRect() {
-		int[] board = this.rect(false);
-		int width = (int) Math.round((board[3] + 2 * FRAME) * ITEM_SHAPE) - 2 * FRAME;
-		return new int[] {(this.width - width) / 2, board[1], width, board[3]};
 	}
 
 	private int left() {
@@ -303,7 +339,14 @@ public class UnionTabletScreen extends Screen {
 		int[] board = this.rect(this.detail);
 		// The page before lies where the window had it.
 		this.foldStart = -FOLD_MS;
-		int y = board[1] + board[3] - PAD - BUTTON_H + 2;
+		int y = buttonY(board);
+		if (this.finger != null) {
+			// On the item the buttons are in pencil, all of them.
+			this.scroll = Math.min(this.scroll, this.maxScroll());
+			this.layOut();
+			return;
+		}
+
 		if (!this.detail) {
 			this.toggle = this.addRenderableWidget(Button.builder(this.toggleLabel(), button -> this.flip())
 				.bounds(board[0] + PAD, y, BUTTON_W, BUTTON_H).build());
@@ -316,6 +359,10 @@ public class UnionTabletScreen extends Screen {
 		this.scroll = Math.min(this.scroll, this.maxScroll());
 		this.layOut();
 		this.showButtons();
+	}
+
+	private static int buttonY(int[] board) {
+		return board[1] + board[3] - PAD - BUTTON_H + 2;
 	}
 
 	/** The button names the page it turns to. */
@@ -391,7 +438,6 @@ public class UnionTabletScreen extends Screen {
 	private void switchTo(boolean detail) {
 		this.detail = detail;
 		this.growStart = this.now();
-		this.rising = false;
 		this.foldStart = -FOLD_MS;
 		this.highlighted = -1;
 		this.journalScroll = 0;
@@ -433,27 +479,56 @@ public class UnionTabletScreen extends Screen {
 			}
 		}
 
-		this.pencilButton(sketch, board);
+		this.pencilButtons(sketch, board);
 		this.marks = sketch.marks();
 		this.hints = sketch.hints();
 		this.schedule = new ChalkSchedule(sketch.weights());
 		this.bubbleEntry = this.pinned >= 0 ? -2 : -1;
 	}
 
-	/** "More" in the middle under a short page, "Back" at the left under the detail page: pencil in a pencil box. */
-	private void pencilButton(ChalkSketch sketch, int[] board) {
-		String label = Component.translatable(this.detail ? "fairtrade.tablet.back" : "fairtrade.tablet.more").getString();
-		int width = this.width(label) + 12;
-		int x = this.detail ? board[0] + PAD : board[0] + (board[2] - width) / 2;
-		int y = board[1] + board[3] - PAD - BUTTON_H + 2;
-		this.pencilButton = new int[] {x, y, width, BUTTON_H};
-		sketch.box(x, y, width, BUTTON_H, PaperBoard.PENCIL);
-		sketch.text(label, x + 6, y + 4, PaperBoard.PENCIL);
+	/**
+	 * "More" in the middle under a short page, "Back" at the left under the detail page; on the item, the next page's
+	 * button at the left and "Done" at the right too.
+	 */
+	private void pencilButtons(ChalkSketch sketch, int[] board) {
+		List<PencilButton> buttons = new ArrayList<>();
+		int left = board[0] + PAD;
+		if (this.detail) {
+			buttons.add(this.pencilButton(sketch, board, Component.translatable("fairtrade.tablet.back"), left, 0.0, this::back));
+		} else {
+			if (this.finger != null) {
+				buttons.add(this.pencilButton(sketch, board, this.toggleLabel(), left, 0.0, this::flip));
+			}
+
+			buttons.add(this.pencilButton(sketch, board, Component.translatable("fairtrade.tablet.more"), board[0] + board[2] / 2, 0.5, this::showDetail));
+		}
+
+		if (this.finger != null) {
+			buttons.add(this.pencilButton(sketch, board, CommonComponents.GUI_DONE, board[0] + board[2] - PAD, 1.0, this::onClose));
+		}
+
+		this.pencilButtons = List.copyOf(buttons);
 	}
 
-	private boolean overPencilButton(double mouseX, double mouseY) {
-		int[] b = this.pencilButton;
-		return mouseX >= b[0] && mouseX < b[0] + b[2] && mouseY >= b[1] && mouseY < b[1] + b[3];
+	/** @param share  how much of the button is left of x: 0 none, 0.5 half, 1 all */
+	private PencilButton pencilButton(ChalkSketch sketch, int[] board, Component text, int x, double share, Runnable press) {
+		String label = text.getString();
+		int width = this.width(label) + 12;
+		int left = x - (int) Math.round(width * share);
+		int y = buttonY(board);
+		sketch.box(left, y, width, BUTTON_H, PaperBoard.PENCIL);
+		sketch.text(label, left + 6, y + 4, PaperBoard.PENCIL);
+		return new PencilButton(left, y, width, press);
+	}
+
+	/** The mouse on the page: where it is on the screen, or on the item's sheet. */
+	private double[] onPage(double mouseX, double mouseY) {
+		if (this.finger == null) {
+			return new double[] {mouseX, mouseY};
+		}
+
+		double[] at = this.finger.at(mouseX, mouseY);
+		return new double[] {at[0] * this.sheet()[0], at[1] * this.sheet()[1]};
 	}
 
 	private int width(String text) {
@@ -821,20 +896,20 @@ public class UnionTabletScreen extends Screen {
 			return true;
 		}
 
-		if (event.button() == InputConstants.MOUSE_BUTTON_LEFT && this.overPencilButton(event.x(), event.y())) {
-			if (this.detail) {
-				this.back();
-			} else {
-				this.showDetail();
+		double[] at = this.onPage(event.x(), event.y());
+		if (event.button() == InputConstants.MOUSE_BUTTON_LEFT) {
+			for (PencilButton button : this.pencilButtons) {
+				if (button.over(at[0], at[1])) {
+					button.press().run();
+					return true;
+				}
 			}
-
-			return true;
 		}
 
 		if (this.page != null && event.button() == InputConstants.MOUSE_BUTTON_LEFT) {
-			int entry = this.page.lineAt(event.x(), event.y());
+			int entry = this.page.lineAt(at[0], at[1]);
 			if (entry < 0) {
-				entry = this.page.pointAt(event.x(), event.y());
+				entry = this.page.pointAt(at[0], at[1]);
 			}
 
 			if (entry >= 0) {
@@ -894,6 +969,11 @@ public class UnionTabletScreen extends Screen {
 
 	@Override
 	public void extractBackground(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float a) {
+		if (this.finger != null) {
+			// The world stays as it is round the item.
+			return;
+		}
+
 		super.extractBackground(graphics, mouseX, mouseY, a);
 		int[] board = this.board();
 		int x = board[0];
@@ -901,18 +981,42 @@ public class UnionTabletScreen extends Screen {
 		int w = board[2];
 		int h = board[3];
 		this.paperBoard.draw(graphics, x, y, w, h);
-		if (this.rising && this.growing()) {
-			double shade = HAND_SHADE * (1.0 - HandMath.smooth((this.now() - this.growStart) / GROW_MS));
-			graphics.fill(x - FRAME, y - FRAME, x + w + FRAME, y + h + FRAME, ChalkMath.argb(0x000000, (int) Math.round(shade * 0xFF)));
-		}
 	}
 
 	@Override
 	public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float a) {
 		this.showButtons();
 		super.extractRenderState(graphics, mouseX, mouseY, a);
+		if (this.finger == null) {
+			PaperCanvas canvas = PaperCanvas.of(graphics);
+			this.drawPage(canvas);
+			if (this.folding()) {
+				int[] board = this.board();
+				double t = HandMath.smooth((this.now() - this.foldStart) / FOLD_MS);
+				this.paperBoard.fold(graphics, board[0], board[1], board[2], board[3], t, () -> this.drawTurned(canvas));
+			}
+
+			this.drawOver(canvas, mouseX, mouseY);
+		}
+
+		this.scratch(this.drawTime());
+		if (this.animating() || this.growing()) {
+			return;
+		}
+
+		double[] at = this.onPage(mouseX, mouseY);
+		for (ChalkSketch.Hint hint : this.hints) {
+			if (hint.over(at[0], at[1])) {
+				graphics.setComponentTooltipForNextFrame(this.font, hint.lines(), mouseX, mouseY);
+				break;
+			}
+		}
+	}
+
+	/** The page, as far as its drawing has got. */
+	void drawPage(PaperCanvas canvas) {
 		double drawMs = this.drawTime();
-		Chalk chalk = Chalk.pencil(graphics, this.font);
+		Chalk chalk = Chalk.pencil(canvas, this.font);
 		if (!this.growing()) {
 			for (int i = 0; i < this.marks.size(); i++) {
 				double progress = this.schedule.progress(i, drawMs);
@@ -925,36 +1029,34 @@ public class UnionTabletScreen extends Screen {
 			}
 		}
 
-		if (this.folding()) {
-			int[] board = this.board();
-			double t = HandMath.smooth((this.now() - this.foldStart) / FOLD_MS);
-			this.paperBoard.fold(graphics, board[0], board[1], board[2], board[3], t, () -> this.turned.forEach(mark -> mark.draw().draw(chalk, 1.0)));
-		}
+	}
 
-		this.scratch(drawMs);
+	/** The page before, whole, while it is turned over. */
+	void drawTurned(PaperCanvas canvas) {
+		Chalk chalk = Chalk.pencil(canvas, this.font);
+		this.turned.forEach(mark -> mark.draw().draw(chalk, 1.0));
+	}
+
+	/** What the mouse brings up, once the page is drawn: a line under a button, a bubble; x and y on the page. */
+	void drawOver(PaperCanvas canvas, double mouseX, double mouseY) {
 		if (this.animating() || this.growing()) {
 			return;
 		}
 
-		if (this.overPencilButton(mouseX, mouseY)) {
-			int[] b = this.pencilButton;
-			graphics.fill(b[0] + 3, b[1] + b[3] - 3, b[0] + b[2] - 3, b[1] + b[3] - 2, ChalkMath.argb(PaperBoard.PENCIL, 0x90));
+		for (PencilButton button : this.pencilButtons) {
+			if (button.over(mouseX, mouseY)) {
+				canvas.fill(button.x() + 3, button.y() + BUTTON_H - 3, button.x() + button.width() - 3, button.y() + BUTTON_H - 2,
+					ChalkMath.argb(PaperBoard.PENCIL, 0x90));
+			}
 		}
 
 		if (this.page != null) {
-			this.extractDetail(graphics, chalk, mouseX, mouseY);
-		}
-
-		for (ChalkSketch.Hint hint : this.hints) {
-			if (hint.over(mouseX, mouseY)) {
-				graphics.setComponentTooltipForNextFrame(this.font, hint.lines(), mouseX, mouseY);
-				break;
-			}
+			this.drawDetail(canvas, Chalk.pencil(canvas, this.font), mouseX, mouseY);
 		}
 	}
 
 	/** Over the detail page: the entry clicked ringed, and a bubble by the point under the mouse (or the one clicked). */
-	private void extractDetail(GuiGraphicsExtractor graphics, Chalk chalk, int mouseX, int mouseY) {
+	private void drawDetail(PaperCanvas canvas, Chalk chalk, double mouseX, double mouseY) {
 		TabletDetail page = this.page;
 		if (page == null) {
 			return;
@@ -990,7 +1092,7 @@ public class UnionTabletScreen extends Screen {
 
 		// Clean paper under the bubble, then the bubble drawn quickly.
 		int[] box = bubble.box();
-		graphics.fill(box[0], box[1], box[0] + box[2], box[1] + box[3], PaperBoard.PAPER);
+		canvas.fill(box[0], box[1], box[0] + box[2], box[1] + box[3], PaperBoard.PAPER);
 		double drawn = (this.now() - this.bubbleStart) / BUBBLE_MS * ChalkSchedule.DRAW_MS;
 		List<ChalkSketch.Mark> marks = bubble.sketch().marks();
 		for (int i = 0; i < marks.size(); i++) {

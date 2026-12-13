@@ -3,8 +3,11 @@ package com.vvvlg.fairtrade.gametest;
 import static com.vvvlg.fairtrade.gametest.Arena.player;
 import static com.vvvlg.fairtrade.gametest.Arena.require;
 
+import com.mojang.blaze3d.platform.InputConstants;
 import com.vvvlg.fairtrade.GameEvents;
 import com.vvvlg.fairtrade.advancement.FairTradeAdvancements;
+import com.vvvlg.fairtrade.client.HandAnimations;
+import com.vvvlg.fairtrade.client.union.TabletInHand;
 import com.vvvlg.fairtrade.client.union.UnionTabletScreen;
 import com.vvvlg.fairtrade.config.ConfigManager;
 import com.vvvlg.fairtrade.content.FairTradeContent;
@@ -104,11 +107,168 @@ public class TabletTest implements FabricClientGameTest {
 				require(VillageTrust.deed(level, OTHER_BELL, player(s), OTHER_DEEDS) != null, "no standing at the second bell");
 			});
 
-			server.runCommand("gamemode survival @a");
-			this.board(context, server, "", false);
-			server.runCommand("gamemode creative @a");
-			this.board(context, server, "_creative", true);
+			try {
+				ConfigManager.get().client.handAnimations = false;
+				server.runCommand("gamemode survival @a");
+				this.board(context, server, "", false);
+				server.runCommand("gamemode creative @a");
+				this.board(context, server, "_creative", true);
+				ConfigManager.get().client.handAnimations = true;
+				server.runCommand("gamemode survival @a");
+				context.getInput().resizeWindow(1600, 900);
+				context.waitTicks(10);
+				this.inHand(context, server);
+			} finally {
+				ConfigManager.get().client.handAnimations = true;
+				context.getInput().resizeWindow(854, 480);
+			}
 		}
+	}
+
+	/**
+	 * The tablet alive in the hand: the week drawn on the model by itself, then a right-click brings it up on its side,
+	 * and the mouse presses the buttons drawn on it.
+	 */
+	private void inHand(ClientGameTestContext context, TestServerContext server) {
+		context.runOnClient(mc -> mc.gui.setScreen(null));
+		server.runCommand("clear @a");
+		// Over the village, looking at it, with nothing to click.
+		server.runCommand("setblock 0 205 2590 minecraft:barrier");
+		server.runCommand("tp @a 0.5 206 2590.5 0 25");
+		context.waitTicks(20);
+		server.runCommand("give @a fairtrade:union_tablet");
+		for (int waited = 0; context.computeOnClient(mc -> TabletInHand.glance()) == null; waited++) {
+			require(waited < 60, "the tablet in the hand was told nothing");
+			context.waitTicks(1);
+		}
+
+		List<Integer> week = new ArrayList<>(WEEK);
+		week.add(TODAY);
+		require(context.computeOnClient(mc -> TabletInHand.glance()).history().equals(week), "the week on the tablet in the hand: " + TabletInHand.glance());
+		context.waitTicks(10);
+		context.takeScreenshot("fairtrade_live_writing");
+		context.waitTicks(40);
+		context.takeScreenshot("fairtrade_live_held");
+
+		context.getInput().pressKey(options -> options.keyUse);
+		for (int waited = 0; !context.computeOnClient(mc -> mc.gui.screen() instanceof UnionTabletScreen); waited++) {
+			require(waited < 40, "the tablet in the hand didn't open");
+			context.waitTicks(1);
+		}
+
+		require(context.computeOnClient(mc -> ((UnionTabletScreen) mc.gui.screen()).inHand()), "the tablet isn't read in the hand");
+		for (int i = 0; i < 3; i++) {
+			context.takeScreenshot("fairtrade_live_rising");
+			context.waitTicks(2);
+		}
+
+		context.waitTicks(12);
+		context.takeScreenshot("fairtrade_live_drawing");
+		this.raised(context);
+		context.takeScreenshot("fairtrade_live_affairs");
+
+		// The first button turns the page: it bends over the clip.
+		this.press(context, 0);
+		require(context.computeOnClient(mc -> ((UnionTabletScreen) mc.gui.screen()).showsVillagers()), "the button on the sheet didn't turn the page");
+		for (int ms : new int[] {70, 130, 190, 270}) {
+			context.runOnClient(mc -> {
+				UnionTabletScreen screen = (UnionTabletScreen) mc.gui.screen();
+				screen.skipAnimation();
+				screen.freezeAt(FOLDING);
+				screen.flip();
+				screen.freezeAt(FOLDING + ms);
+			});
+			context.waitTicks(1);
+			context.takeScreenshot("fairtrade_live_turning_" + ms);
+		}
+
+		context.runOnClient(mc -> {
+			UnionTabletScreen screen = (UnionTabletScreen) mc.gui.screen();
+			while (!screen.showsVillagers()) {
+				screen.flip();
+			}
+		});
+		this.raised(context);
+		context.takeScreenshot("fairtrade_live_villagers");
+
+		// "More" in the middle: nearer, with the journal; a corner leans after the mouse.
+		this.press(context, 1);
+		require(context.computeOnClient(mc -> ((UnionTabletScreen) mc.gui.screen()).showsDetail()), "More on the sheet did nothing");
+		for (int waited = 0; context.computeOnClient(mc -> ((UnionTabletScreen) mc.gui.screen()).journalSize()) < 0; waited += 2) {
+			require(waited < 100, "the journal didn't come");
+			context.waitTicks(2);
+		}
+
+		context.runOnClient(mc -> ((UnionTabletScreen) mc.gui.screen()).freezeAt(FOLDING + 5000.0));
+		this.raised(context);
+		context.takeScreenshot("fairtrade_live_detail");
+
+		// The mouse on the last point of the line: a bubble by it.
+		int entries = context.computeOnClient(mc -> ((UnionTabletScreen) mc.gui.screen()).journalSize());
+		context.runOnClient(mc -> ((UnionTabletScreen) mc.gui.screen()).hover(entries - 1));
+		this.raised(context);
+		context.takeScreenshot("fairtrade_live_bubble");
+		context.runOnClient(mc -> ((UnionTabletScreen) mc.gui.screen()).hover(-1));
+
+		// In the dark it can still be read.
+		server.runCommand("time set 258000");
+		context.waitTicks(20);
+		this.press(context, 0);
+		context.runOnClient(mc -> ((UnionTabletScreen) mc.gui.screen()).freezeAt(FOLDING + 9000.0));
+		this.raised(context);
+		require(!context.computeOnClient(mc -> ((UnionTabletScreen) mc.gui.screen()).showsDetail()), "Back on the sheet did nothing");
+		context.takeScreenshot("fairtrade_live_night");
+
+		// "Done" puts it down, and the week is on it again.
+		this.press(context, 2);
+		require(context.computeOnClient(mc -> mc.gui.screen() == null), "Done on the sheet did nothing");
+		context.takeScreenshot("fairtrade_live_lowering");
+		context.waitTicks(14);
+		require(context.computeOnClient(mc -> HandAnimations.tabletRaised()) == 0.0, "the tablet stayed up");
+		context.takeScreenshot("fairtrade_live_held_night");
+
+		// In the other hand, by day.
+		server.runCommand("time set 243000");
+		server.runCommand("clear @a");
+		server.runCommand("item replace entity @a weapon.offhand with fairtrade:union_tablet");
+		context.waitTicks(60);
+		context.takeScreenshot("fairtrade_live_left_held");
+		context.getInput().pressKey(options -> options.keyUse);
+		context.waitTicks(8);
+		context.takeScreenshot("fairtrade_live_left_rising");
+		context.waitTicks(20);
+		require(context.computeOnClient(mc -> mc.gui.screen() instanceof UnionTabletScreen tablet && tablet.inHand()), "the tablet in the other hand isn't read there");
+		this.raised(context);
+		context.takeScreenshot("fairtrade_live_left_affairs");
+
+		// Taken away, its pages close.
+		server.runCommand("clear @a");
+		context.waitTicks(10);
+		require(context.computeOnClient(mc -> mc.gui.screen() == null), "the pages stayed without the tablet");
+	}
+
+	/** Draws the page in full and lets the tablet come to rest. */
+	private void raised(ClientGameTestContext context) {
+		context.runOnClient(mc -> ((UnionTabletScreen) mc.gui.screen()).skipAnimation());
+		context.waitTicks(12);
+	}
+
+	/** The mouse on a button drawn on the sheet in the hand, wherever on the screen that is, and a click. */
+	private void press(ClientGameTestContext context, int button) {
+		for (int i = 0; i < 3; i++) {
+			// The tablet leans after the mouse: find it again.
+			double[] at = context.computeOnClient(mc -> {
+				double[] on = ((UnionTabletScreen) mc.gui.screen()).button(button);
+				double[] seen = TabletInHand.onScreen(on[0], on[1]);
+				double scale = mc.getWindow().getGuiScale();
+				return new double[] {seen[0] * scale, seen[1] * scale};
+			});
+			context.getInput().setCursorPos(at[0], at[1]);
+			context.waitTicks(8);
+		}
+
+		context.getInput().pressMouse(InputConstants.MOUSE_BUTTON_LEFT);
+		context.waitTicks(1);
 	}
 
 	private void build(ClientGameTestContext context, TestServerContext server) {

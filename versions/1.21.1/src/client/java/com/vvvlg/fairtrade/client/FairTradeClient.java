@@ -38,6 +38,7 @@ import com.vvvlg.fairtrade.network.SharedGhostPayload;
 import com.vvvlg.fairtrade.network.SpeechPayload;
 import com.vvvlg.fairtrade.network.TraderStatusPayload;
 import com.vvvlg.fairtrade.network.UnionJournalPayload;
+import com.vvvlg.fairtrade.network.UnionGlancePayload;
 import com.vvvlg.fairtrade.network.UnionTabletPayload;
 
 import java.util.List;
@@ -83,6 +84,9 @@ public final class FairTradeClient {
 		new Handler<>(OrderQuotePayload.TYPE, SpecialOrderButton::receive),
 		new Handler<>(OrderFormPayload.TYPE, payload -> Minecraft.getInstance().setScreen(new OrderFormScreen(payload))),
 		new Handler<>(RepairFormPayload.TYPE, payload -> Minecraft.getInstance().setScreen(new RepairFormScreen(payload))),
+		// The sheet alive in the hand is 26.x's: here the tablet stays a picture.
+		new Handler<>(UnionGlancePayload.TYPE, payload -> {
+		}),
 		new Handler<>(UnionTabletPayload.TYPE, payload -> Minecraft.getInstance().setScreen(new UnionTabletScreen(payload))),
 		new Handler<>(ElderSlatePayload.TYPE, payload -> Minecraft.getInstance().setScreen(new ElderSlateScreen(payload))),
 		new Handler<>(UnionJournalPayload.TYPE, payload -> {

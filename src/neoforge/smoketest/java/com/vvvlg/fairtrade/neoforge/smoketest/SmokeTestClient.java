@@ -220,7 +220,24 @@ public final class SmokeTestClient {
 					this.screenshot(minecraft, "smoke_tablet");
 					minecraft.gui.setScreen(null);
 				}
-				case 340 -> this.finish(minecraft);
+				case 340 -> server.execute(() -> server.getCommands().performPrefixedCommand(server.createCommandSourceStack(),
+					"item replace entity @a weapon.mainhand with fairtrade:union_tablet"));
+				case 400 -> {
+					// Alive in the hand, then before the eyes (1.21.1: a picture, then its screen).
+					this.screenshot(minecraft, "smoke_tablet_held");
+					minecraft.gameMode.useItem(minecraft.player, InteractionHand.MAIN_HAND);
+				}
+				case 440 -> {
+					this.check(minecraft.gui.screen() instanceof UnionTabletScreen tablet && tablet.inHand(), "the union tablet is read in the hand");
+					if (minecraft.gui.screen() instanceof UnionTabletScreen tablet) {
+						tablet.skipAnimation();
+					}
+				}
+				case 445 -> {
+					this.screenshot(minecraft, "smoke_tablet_read");
+					minecraft.gui.setScreen(null);
+				}
+				case 450 -> this.finish(minecraft);
 				default -> {
 				}
 			}

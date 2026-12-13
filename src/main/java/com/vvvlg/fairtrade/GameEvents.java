@@ -209,6 +209,7 @@ public final class GameEvents {
 		BlueprintBuilder.tick(server);
 		SharedGhosts.tick(server);
 		Perks.tick(server);
+		UnionTablet.serverTick(server);
 		Holidays.serverTick(server);
 		HolidayGarlands.serverTick(server);
 		if (server.getTickCount() % 6000 == 0) {

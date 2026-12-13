@@ -22,9 +22,9 @@ final class PaperBoard {
 	static final int GREEN = 0x147407;
 
 	static final int PAPER = 0xFFEEEEEE;
-	private static final int PAPER_DARK = 0xFFE6E6E6;
+	static final int PAPER_DARK = 0xFFE6E6E6;
 	private static final int PAPER_EDGE = 0xFFC9C9C9;
-	private static final int PAPER_BACK = 0xFFDCDCDA;
+	static final int PAPER_BACK = 0xFFDCDCDA;
 	private static final int WOOD = 0xFF4B351C;
 	private static final int WOOD_LIGHT = 0xFF795831;
 	private static final int WOOD_DARK = 0xFF3B2A15;
@@ -152,13 +152,18 @@ final class PaperBoard {
 		}
 
 		this.grain = List.copyOf(streaks);
+		this.fibres = fibres(width, height);
+	}
+
+	/** The fibres in a sheet of this size: {x, y, length} each, the same every time. */
+	static List<int[]> fibres(int width, int height) {
 		List<int[]> threads = new ArrayList<>();
 		for (int i = 0; i < width * height / 500; i++) {
 			int length = 1 + (int) (share(1000L + i * 3L) * 4.0);
 			threads.add(new int[] {(int) (share(1001L + i * 3L) * (width - length - 2)), (int) (share(1002L + i * 3L) * (height - 2)), length});
 		}
 
-		this.fibres = List.copyOf(threads);
+		return List.copyOf(threads);
 	}
 
 	private static double share(long index) {

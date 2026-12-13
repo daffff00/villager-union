@@ -33,24 +33,24 @@ final class Chalk {
 	/** Pencil: at least this much. */
 	private static final int PENCIL_ALPHA = 0xA8;
 
-	private final GuiGraphicsExtractor graphics;
+	private final PaperCanvas canvas;
 	private final Font font;
 	/** Pencil leaves no gaps and presses more evenly than chalk. */
 	private final boolean pencil;
 
 	Chalk(GuiGraphicsExtractor graphics, Font font) {
-		this(graphics, font, false);
+		this(PaperCanvas.of(graphics), font, false);
 	}
 
-	private Chalk(GuiGraphicsExtractor graphics, Font font, boolean pencil) {
-		this.graphics = graphics;
+	private Chalk(PaperCanvas canvas, Font font, boolean pencil) {
+		this.canvas = canvas;
 		this.font = font;
 		this.pencil = pencil;
 	}
 
 	/** For paper: pencil and ink instead of chalk. */
-	static Chalk pencil(GuiGraphicsExtractor graphics, Font font) {
-		return new Chalk(graphics, font, true);
+	static Chalk pencil(PaperCanvas canvas, Font font) {
+		return new Chalk(canvas, font, true);
 	}
 
 	private int alpha(long seed, int index) {
@@ -90,7 +90,7 @@ final class Chalk {
 			int alpha = this.alpha(seed, i);
 			if (alpha > 0) {
 				int[] p = pixels.get(i);
-				this.graphics.fill(p[0], p[1], p[0] + 1, p[1] + 1, ChalkMath.argb(rgb, alpha));
+				this.canvas.fill(p[0], p[1], p[0] + 1, p[1] + 1, ChalkMath.argb(rgb, alpha));
 			}
 		}
 	}
@@ -114,7 +114,7 @@ final class Chalk {
 			Component letter = Component.literal(Character.toString(codePoint));
 			int dy = (int) Math.round(ChalkMath.wobble(seed, index, TEXT_DRIFT) * 0.7);
 			int alpha = TEXT_ALPHA + (int) Math.round(ChalkMath.noise(seed ^ 0x2545F491L, index) * TEXT_UNEVEN);
-			this.graphics.text(this.font, letter, at, y + dy, ChalkMath.argb(rgb, alpha), false);
+			this.canvas.letter(this.font, letter, at, y + dy, ChalkMath.argb(rgb, alpha));
 			at += this.font.width(letter);
 		}
 	}
@@ -137,7 +137,7 @@ final class Chalk {
 			for (int column = 0; column < rows[row].length() && index < shown; column++) {
 				if (rows[row].charAt(column) == '#') {
 					int alpha = Math.max(PICTURE_ALPHA, this.alpha(seed, index));
-					this.graphics.fill(x + column, y + row, x + column + 1, y + row + 1, ChalkMath.argb(rgb, alpha));
+					this.canvas.fill(x + column, y + row, x + column + 1, y + row + 1, ChalkMath.argb(rgb, alpha));
 					index++;
 				}
 			}

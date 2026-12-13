@@ -1,0 +1,51 @@
+package com.vvvlg.fairtrade.network;
+
+import com.vvvlg.fairtrade.FairTrade;
+
+import java.util.List;
+
+import net.minecraft.network.RegistryFriendlyByteBuf;
+import net.minecraft.network.codec.ByteBufCodecs;
+import net.minecraft.network.codec.StreamCodec;
+import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
+
+/**
+ * Server to client, while the player holds the union tablet: what its sheet says at a glance, drawn on the item in the
+ * hand. Sent when it changes (see {@link com.vvvlg.fairtrade.union.UnionTablet#serverTick}).
+ *
+ * @param history  the week's points, today's last; empty with no bell near: the sheet is blank
+ * @param murmur   the points from which the villagers grumble
+ * @param rally    the points from which they plan a rally
+ * @param step     the player's step with the village ({@link com.vvvlg.fairtrade.core.TrustMath.Step#key}); "" without trust
+ * @param mood     {@link com.vvvlg.fairtrade.union.TabletWords.Mood#key}
+ * @param when     {@link com.vvvlg.fairtrade.union.TabletWords.When#key}
+ */
+public record UnionGlancePayload(List<Integer> history, int murmur, int rally, String step, String mood, String when) implements CustomPacketPayload {
+	public static final CustomPacketPayload.Type<UnionGlancePayload> TYPE = new CustomPacketPayload.Type<>(FairTrade.id("union_glance"));
+	public static final UnionGlancePayload BLANK = new UnionGlancePayload(List.of(), 1, 1, "", "", "");
+	private static final int MAX_NUMBERS = 16;
+	private static final int MAX_KEY = 64;
+
+	public static final StreamCodec<RegistryFriendlyByteBuf, UnionGlancePayload> CODEC = StreamCodec.composite(
+		ByteBufCodecs.VAR_INT.apply(ByteBufCodecs.list(MAX_NUMBERS)), UnionGlancePayload::history,
+		ByteBufCodecs.VAR_INT, UnionGlancePayload::murmur,
+		ByteBufCodecs.VAR_INT, UnionGlancePayload::rally,
+		ByteBufCodecs.stringUtf8(MAX_KEY), UnionGlancePayload::step,
+		ByteBufCodecs.stringUtf8(MAX_KEY), UnionGlancePayload::mood,
+		ByteBufCodecs.stringUtf8(MAX_KEY), UnionGlancePayload::when,
+		UnionGlancePayload::new
+	);
+
+	public UnionGlancePayload {
+		history = List.copyOf(history.size() > MAX_NUMBERS ? history.subList(history.size() - MAX_NUMBERS, history.size()) : history);
+	}
+
+	public boolean blank() {
+		return this.history.isEmpty();
+	}
+
+	@Override
+	public CustomPacketPayload.Type<UnionGlancePayload> type() {
+		return TYPE;
+	}
+}

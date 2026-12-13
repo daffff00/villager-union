@@ -4,10 +4,12 @@ import com.vvvlg.fairtrade.advancement.FairTradeAdvancements;
 import com.vvvlg.fairtrade.config.ConfigManager;
 import com.vvvlg.fairtrade.config.FairTradeConfig;
 import com.vvvlg.fairtrade.content.FairTradeContent;
+import com.vvvlg.fairtrade.content.TabletSheets;
 import com.vvvlg.fairtrade.core.TrustMath;
 import com.vvvlg.fairtrade.laws.FatigueState;
 import com.vvvlg.fairtrade.laws.Laws;
 import com.vvvlg.fairtrade.network.PlayerCooldown;
+import com.vvvlg.fairtrade.network.UnionGlancePayload;
 import com.vvvlg.fairtrade.network.UnionJournalPayload;
 import com.vvvlg.fairtrade.network.UnionJournalRequestPayload;
 import com.vvvlg.fairtrade.network.UnionTabletPayload;
@@ -22,11 +24,13 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.WeakHashMap;
 
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
+import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
@@ -59,8 +63,17 @@ public final class UnionTablet {
 	private static final PlayerCooldown OPENED = new PlayerCooldown(10L);
 	private static final long JOURNAL_COOLDOWN = 20L;
 
+	/** Who holds a tablet, and what its sheet was last told to say. */
+	private static final Map<ServerPlayer, Glance> GLANCES = new WeakHashMap<>();
+	/** Whether a player has taken a tablet up is looked at every so many ticks. */
+	private static final int GLANCE_CHECK = 4;
+
+	private record Glance(UnionGlancePayload sent, long next) {
+	}
+
 	/** Forgets who asked when: the server stopped. */
 	static void clear() {
+		GLANCES.clear();
 		JOURNAL_ASKED.clear();
 	}
 
@@ -161,6 +174,77 @@ public final class UnionTablet {
 		affairs(state, player, exact, true).forEach(player::sendSystemMessage);
 		villagers(level, bell, exact).forEach(player::sendSystemMessage);
 		villageLines(villages(level, bell, player, exact)).forEach(player::sendSystemMessage);
+	}
+
+	// ---- At a glance, in the hand ------------------------------------------------------------------------------------
+
+	/** Tells those who hold a tablet what its sheet says, when they take it up and whenever that has changed. */
+	public static void serverTick(MinecraftServer server) {
+		int seconds = ConfigManager.get().rallies.tabletLiveSeconds;
+		if (server.getTickCount() % GLANCE_CHECK != 0 || seconds <= 0 || !enabled()) {
+			return;
+		}
+
+		for (ServerPlayer player : server.getPlayerList().getPlayers()) {
+			if (!reads(player) || !Platform.INSTANCE.canSend(player, UnionGlancePayload.TYPE)) {
+				GLANCES.remove(player);
+				continue;
+			}
+
+			Glance last = GLANCES.get(player);
+			long now = server.getTickCount();
+			if (last != null && now < last.next()) {
+				continue;
+			}
+
+			UnionGlancePayload glance = glance(player.level(), player);
+			if (last == null || !glance.equals(last.sent())) {
+				Platform.INSTANCE.send(player, glance);
+			}
+
+			GLANCES.put(player, new Glance(glance, now + seconds * 20L));
+		}
+	}
+
+	/** Whether the player holds a tablet with the union's own sheet on top. */
+	private static boolean reads(ServerPlayer player) {
+		if (player.isSpectator()) {
+			return false;
+		}
+
+		for (InteractionHand hand : InteractionHand.values()) {
+			ItemStack stack = player.getItemInHand(hand);
+			if (FairTradeContent.isUnionTablet(stack) && TabletSheets.top(stack).isEmpty()) {
+				return true;
+			}
+		}
+
+		return false;
+	}
+
+	/** The week, the player's step, the mood and the rally of the nearest bell's village; blank with no bell near. */
+	static UnionGlancePayload glance(ServerLevel level, ServerPlayer player) {
+		BlockPos bell = level.getPoiManager().findClosest(type -> type.is(PoiTypes.MEETING), player.blockPosition(), BELL_RADIUS,
+			PoiManager.Occupancy.ANY).orElse(null);
+		UnionState state = bell != null ? Union.at(level, bell) : null;
+		if (state == null) {
+			return UnionGlancePayload.BLANK;
+		}
+
+		int threshold = ConfigManager.get().rallies.threshold;
+		UnionState.Grievance g = state.grievance(player.getUUID());
+		Optional<UnionState.Rally> rally = state.rally().filter(r -> r.culprit().equals(player.getUUID()));
+		boolean active = rally.filter(UnionState.Rally::active).isPresent();
+		long today = state.day();
+		VillageTrust.View trust = VillageTrust.view(level, bell, player);
+		return new UnionGlancePayload(state.historyOf(player.getUUID()).week(today, g.points()), TabletWords.murmurAt(threshold), threshold,
+			trust != null ? trust.step().key() : "", TabletWords.mood(g.points(), threshold, rally.isPresent(), active, g.boycotted(today)).key(),
+			TabletWords.when(rally.isPresent(), active, today, rallyDay(rally, today)).key());
+	}
+
+	/** The day the rally comes: its own, or a signed petition's deadline. */
+	private static long rallyDay(Optional<UnionState.Rally> rally, long today) {
+		return rally.map(r -> r.signed() ? r.petition().orElseThrow().deadline() : r.day()).orElse(today);
 	}
 
 	/**
@@ -396,7 +480,7 @@ public final class UnionTablet {
 				: ServerText.tr("fairtrade.tablet.left", word(TabletWords.left(g.points(), config.threshold, config.prisonerPoints).key())));
 		}
 
-		long day = rally.map(r -> r.signed() ? r.petition().orElseThrow().deadline() : r.day()).orElse(today);
+		long day = rallyDay(rally, today);
 		TabletWords.When when = TabletWords.when(rally.isPresent(), active, today, day);
 		if (when != TabletWords.When.NOT_PLANNED || !boycott) {
 			lines.add(exact && rally.isPresent() && !active ? ServerText.tr("fairtrade.tablet.rally_exact", Math.max(0L, day - today))
