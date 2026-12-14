@@ -13,14 +13,12 @@ import net.minecraft.world.level.block.entity.BellBlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.level.storage.ValueInput;
-import net.minecraft.world.level.storage.ValueOutput;
 
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Unique;
 
 /**
- * A bell remembers being cracked (see {@link CrackedBell}): saved with it, and sent to the clients when the chunk
+ * A bell remembers being cracked (see {@link CrackedBell}): saved with it ({@link BlockEntityMixin}), and sent to the clients when the chunk
  * loads and when it changes. Vanilla's bell sends nothing, so only a cracked one has anything to send.
  */
 @Mixin(BellBlockEntity.class)
@@ -35,6 +33,11 @@ public abstract class BellCrackMixin extends BlockEntity implements CrackedBell,
 		return this.fairtrade$keepers;
 	}
 
+	@Override
+	public void fairtrade$setKeepers(String keepers) {
+		this.fairtrade$keepers = keepers;
+	}
+
 	private BellCrackMixin(BlockEntityType<?> type, BlockPos pos, BlockState state) {
 		super(type, pos, state);
 	}
@@ -47,21 +50,6 @@ public abstract class BellCrackMixin extends BlockEntity implements CrackedBell,
 	@Override
 	public void fairtrade$setCracked(boolean cracked) {
 		this.fairtrade$cracked = cracked;
-	}
-
-	@Override
-	protected void loadAdditional(ValueInput input) {
-		super.loadAdditional(input);
-		this.fairtrade$cracked = input.getBooleanOr(CrackedBell.KEY, false);
-		this.fairtrade$keepers = input.getStringOr(BellLocks.KEY, "");
-	}
-
-	@Override
-	protected void saveAdditional(ValueOutput output) {
-		super.saveAdditional(output);
-		if (this.fairtrade$cracked) {
-			output.putBoolean(CrackedBell.KEY, true);
-		}
 	}
 
 	@Override

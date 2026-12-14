@@ -59,6 +59,9 @@
 			"com.vvvlg.fairtrade.gametest.RichVillageTest"
 		]
 	},
+	"mixins": [
+		"fairtrade-gametest.mixins.json"
+	],
 	"depends": {
 		"fairtrade": "*"
 	}

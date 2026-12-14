@@ -524,6 +524,7 @@ public class LawsTest implements FabricClientGameTest {
 				+ bell.get(DataComponents.ITEM_MODEL));
 			require(!ItemStack.isSameItemSameComponents(bell, new ItemStack(Items.BELL)), "the cracked bell would stack with a plain one");
 			require(CrackedBell.is(level.getBlockEntity(moved)), "the bell put down again isn't cracked");
+			require(level.getBlockEntity(moved).saveWithFullMetadata(level.registryAccess()).getBooleanOr(CrackedBell.KEY, false), "the crack isn't saved with the bell");
 		});
 		// By day, for the screenshot.
 		server.runCommand("time set 6000");

@@ -60,6 +60,12 @@ For Minecraft **26.2**, **26.3** and **1.21.1**, on Fabric and NeoForge. Worlds 
   a gift again, and `lineup`: a row of villagers of every profession and village type and two children, standing
   still, to look over the hats).
 
+### Fixed
+- A world wouldn't open ("Invalid player data") with Soulbound's possession addon and the radio mod beside Bellringer:
+  Bellringer asked a villager for its brain before it had one, and the addon crashed on the empty answer. Found by
+  Autismtic.
+- With Amendments a cracked bell forgot its crack when the world was saved, and the client didn't hear of it.
+
 ## 0.5.1: villagers greet you, masters repair, and you choose how they speak
 
 For Minecraft **26.2**, **26.3** and **1.21.1**, on Fabric and NeoForge. Worlds from 0.5.0 and older load as they are.

@@ -899,6 +899,9 @@ Mod Menu / Cloth Config — пока не сделано, опционально
 - Новые GameTest'ы: `PersistenceTest` (перезаход), `DedicatedServerTest` (настоящий сервер + сеть),
   `StressTest` (200 жителей; `-Pfairtrade.soakTicks=12000` — ещё 10 минут для проверки лога). Все GameTest'ы идут
   с `-Dmixin.debug.verify=true`.
+- Житель без мозга (0.6.0): первый расчёт расписания идёт внутри конструктора, мозга ещё нет. `Laws.override` смотрит в
+  поле через `BrainAccessor`, а не зовёт `getBrain()`: чужие моды (Possession к Soulbound) падают на null в его ответе.
+  В игровых тестах за этим следит `gametest/mixin/StrictBrainMixin`: любой ранний `getBrain()` роняет тест.
 
 ### Раунд 2, этап B — полировка и подготовка к релизу
 
@@ -933,7 +936,9 @@ Mod Menu / Cloth Config — пока не сделано, опционально
   `assets/minecraft/models/item/bell.json`), с обычными колоколами не стакается.
 - **Треснутый колокол** (0.4.2, `laws/CrackedBell`, `mixin/BellCrackMixin`, своя копия для 1.21.1): флаг на
   `BellBlockEntity`, сохраняется (`fairtrade_cracked`) и уходит клиенту в `getUpdateTag`/`getUpdatePacket` (ванильный
-  колокол клиенту ничего не шлёт). Ставится в `BellMemory.placed`. Клиент: `BellRendererMixin` рисует тело колокола
+  колокол клиенту ничего не шлёт). Сохранение и загрузка с 0.6.0 в `BlockEntityMixin` (инъекции в `BlockEntity`): из двух
+  модов, добавляющих колоколу свои `loadAdditional`/`saveAdditional`, Mixin оставляет только первый (так делает
+  Amendments). Ставится в `BellMemory.placed`. Клиент: `BellRendererMixin` рисует тело колокола
   второй раз текстурой трещин `textures/entity/bell_cracks.png` (той же развёртки 32×32, прозрачной кроме трещин) в
   `entityCutoutZOffset`; на 26.x через `BellRenderStateMixin` и `PoseBridge.submitModel`, на 1.21.1 прямо из
   `render`. Трещины нарисованы свои, текстур Mojang в моде нет.

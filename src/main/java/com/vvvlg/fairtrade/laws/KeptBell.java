@@ -6,4 +6,6 @@ package com.vvvlg.fairtrade.laws;
  */
 public interface KeptBell {
 	String fairtrade$keepers();
+
+	void fairtrade$setKeepers(String keepers);
 }

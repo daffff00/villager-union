@@ -1,0 +1,11 @@
+{
+	"required": true,
+	"package": "com.vvvlg.fairtrade.gametest.mixin",
+	"compatibilityLevel": "JAVA_25",
+	"mixins": [
+		"StrictBrainMixin"
+	],
+	"injectors": {
+		"defaultRequire": 1
+	}
+}

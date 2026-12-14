@@ -18,7 +18,7 @@ import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Unique;
 
 /**
- * A bell remembers being cracked (see {@link CrackedBell}): saved with it, and sent to the clients when the chunk
+ * A bell remembers being cracked (see {@link CrackedBell}): saved with it ({@link BlockEntityMixin}), and sent to the clients when the chunk
  * loads and when it changes. 1.21.1's block entities save to a tag rather than to a value output.
  */
 @Mixin(BellBlockEntity.class)
@@ -33,6 +33,11 @@ public abstract class BellCrackMixin extends BlockEntity implements CrackedBell,
 		return this.fairtrade$keepers;
 	}
 
+	@Override
+	public void fairtrade$setKeepers(String keepers) {
+		this.fairtrade$keepers = keepers;
+	}
+
 	private BellCrackMixin(BlockEntityType<?> type, BlockPos pos, BlockState state) {
 		super(type, pos, state);
 	}
@@ -45,21 +50,6 @@ public abstract class BellCrackMixin extends BlockEntity implements CrackedBell,
 	@Override
 	public void fairtrade$setCracked(boolean cracked) {
 		this.fairtrade$cracked = cracked;
-	}
-
-	@Override
-	protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-		super.loadAdditional(tag, registries);
-		this.fairtrade$cracked = tag.getBoolean(CrackedBell.KEY);
-		this.fairtrade$keepers = tag.getString(BellLocks.KEY);
-	}
-
-	@Override
-	protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-		super.saveAdditional(tag, registries);
-		if (this.fairtrade$cracked) {
-			tag.putBoolean(CrackedBell.KEY, true);
-		}
 	}
 
 	@Override

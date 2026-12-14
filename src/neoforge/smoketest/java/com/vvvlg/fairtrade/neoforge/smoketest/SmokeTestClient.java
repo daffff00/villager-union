@@ -20,6 +20,7 @@ import com.vvvlg.fairtrade.content.ShowcaseBlock;
 import com.vvvlg.fairtrade.content.ShowcaseBlockEntity;
 import com.vvvlg.fairtrade.content.Showcases;
 import com.vvvlg.fairtrade.holiday.HolidayGarlands;
+import com.vvvlg.fairtrade.laws.CrackedBell;
 import com.vvvlg.fairtrade.ledger.LedgerCatalog;
 import com.vvvlg.fairtrade.market.MarketBoard;
 import com.vvvlg.fairtrade.network.GarlandsPayload;
@@ -38,6 +39,7 @@ import net.minecraft.client.server.IntegratedServer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
@@ -47,6 +49,7 @@ import net.minecraft.world.entity.npc.villager.Villager;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.entity.BellBlockEntity;
 import net.minecraft.world.level.block.HorizontalDirectionalBlock;
 import net.minecraft.world.level.block.Rotation;
 import net.minecraft.world.level.block.state.BlockState;
@@ -287,6 +290,10 @@ public final class SmokeTestClient {
 		// The trading of before is still open on the server, and its menu tells the client nothing of the other hand.
 		player.closeContainer();
 		player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(BuiltInRegistries.ITEM.getValue(FairTradeContent.LEDGER_ITEM.identifier())));
+		BellBlockEntity bell = new BellBlockEntity(wall, Blocks.BELL.defaultBlockState());
+		((CrackedBell) bell).fairtrade$setCracked(true);
+		CompoundTag saved = bell.saveWithFullMetadata(level.registryAccess());
+		this.check(saved.getBooleanOr(CrackedBell.KEY, false), "a bell's crack is saved with it");
 		// A contract on top of the tablet: its check mark shows, in 1.21.1 too.
 		ItemStack tablet = new ItemStack(FairTradeContent.unionTablet());
 		for (TabletModule module : TabletModule.values()) {

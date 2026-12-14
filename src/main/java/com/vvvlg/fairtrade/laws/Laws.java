@@ -11,6 +11,7 @@ import com.vvvlg.fairtrade.core.WorkSchedule;
 import com.vvvlg.fairtrade.debug.ModProfiler;
 import com.vvvlg.fairtrade.jobsite.JobSites;
 import com.vvvlg.fairtrade.leisure.Leisure;
+import com.vvvlg.fairtrade.mixin.BrainAccessor;
 import com.vvvlg.fairtrade.order.Orders;
 import com.vvvlg.fairtrade.platform.Attachment;
 import com.vvvlg.fairtrade.platform.Platform;
@@ -172,8 +173,8 @@ public final class Laws {
 	}
 
 	private static @Nullable Activity override(Villager villager) {
-		// The first schedule update runs inside the constructor, before the brain is assigned.
-		if (!(villager.level() instanceof ServerLevel level) || villager.getBrain() == null) {
+		// The first schedule update runs inside the constructor, before the brain is assigned. Not getBrain(): see BrainAccessor.
+		if (!(villager.level() instanceof ServerLevel level) || ((BrainAccessor) villager).fairtrade$brain() == null) {
 			return null;
 		}
 
