@@ -92,7 +92,8 @@ public class TabletSheetsTest implements FabricClientGameTest {
 	/** Papers onto the tablet and off it again, with the clicks a player makes. */
 	private void inventory(ClientGameTestContext context, TestServerContext server) {
 		server.runCommand("clear @a");
-		server.runCommand("item replace entity @a hotbar.0 with fairtrade:union_tablet");
+		// Three papers need the big clip.
+		server.runOnServer(s -> player(s).getInventory().setItem(0, clipped()));
 		server.runCommand("item replace entity @a hotbar.1 with fairtrade:labor_contract 3");
 		server.runCommand("item replace entity @a hotbar.2 with fairtrade:work_schedule");
 		server.runCommand("item replace entity @a hotbar.3 with minecraft:paper 5");
@@ -146,16 +147,15 @@ public class TabletSheetsTest implements FabricClientGameTest {
 	private void turning(ClientGameTestContext context, TestServerContext server) {
 		server.runCommand("clear @a");
 		server.runOnServer(s -> {
-			ItemStack tablet = new ItemStack(FairTradeContent.unionTablet());
-			for (ItemStack paper : List.of(new ItemStack(Items.PAPER), new ItemStack(Items.MAP), ticket(7), paper("labor_contract"),
-				paper("work_schedule"))) {
+			ItemStack tablet = clipped();
+			for (ItemStack paper : List.of(new ItemStack(Items.MAP), ticket(7), paper("labor_contract"), paper("work_schedule"))) {
 				require(TabletSheets.putOn(tablet, paper) && paper.isEmpty(), "no paper for the tablet: " + paper);
 			}
 
 			player(s).setItemInHand(InteractionHand.MAIN_HAND, tablet);
 		});
 		context.waitTicks(20);
-		String[] names = {"schedule", "contract", "ticket", "map", "paper", "union"};
+		String[] names = {"schedule", "contract", "ticket", "map", "union"};
 		boolean flipped = false;
 		context.getInput().holdKey(options -> options.keyShift);
 		for (int i = 0; i < names.length; i++) {
@@ -175,11 +175,11 @@ public class TabletSheetsTest implements FabricClientGameTest {
 		context.getInput().releaseKey(options -> options.keyShift);
 		require(flipped, "no sheet went over in the hand");
 		server.runOnServer(s -> require(FairTradeContent.isWorkSchedule(TabletSheets.top(player(s).getMainHandItem()))
-			&& TabletSheets.papers(player(s).getMainHandItem()).size() == 5, "a whole round doesn't end where it began"));
+			&& TabletSheets.papers(player(s).getMainHandItem()).size() == 4, "a whole round doesn't end where it began"));
 
 		// The union's sheet, by itself, from the tablet with papers.
 		server.runOnServer(s -> {
-			for (int i = 0; i < 5; i++) {
+			for (int i = 0; i < 4; i++) {
 				TabletSheets.turn(player(s).getMainHandItem());
 			}
 		});
@@ -340,7 +340,7 @@ public class TabletSheetsTest implements FabricClientGameTest {
 		server.runOnServer(s -> {
 			Villager villager = Arena.spawnVillager(s.overworld(), 0.5, 200, 13600.5, VillagerProfession.LIBRARIAN, LECTERN, PoiTypes.LIBRARIAN, false);
 			this.villager = villager.getUUID();
-			ItemStack tablet = new ItemStack(FairTradeContent.unionTablet());
+			ItemStack tablet = clipped();
 			TabletSheets.putOn(tablet, new ItemStack(Items.PAPER));
 			TabletSheets.putOn(tablet, paper("labor_contract"));
 			player(s).setItemInHand(InteractionHand.MAIN_HAND, tablet);
@@ -374,6 +374,13 @@ public class TabletSheetsTest implements FabricClientGameTest {
 
 		context.runOnClient(mc -> mc.gui.setScreen(null));
 		context.waitTicks(5);
+	}
+
+	/** A tablet with the big clip: it holds more than the one paper. */
+	private static ItemStack clipped() {
+		ItemStack tablet = new ItemStack(FairTradeContent.unionTablet());
+		TabletModules.putOn(tablet, FairTradeContent.tabletModule(TabletModule.CLIP));
+		return tablet;
 	}
 
 	private static ItemStack paper(String item) {

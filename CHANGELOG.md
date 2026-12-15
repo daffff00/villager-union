@@ -38,7 +38,8 @@ For Minecraft **26.2**, **26.3** and **1.21.1**, on Fabric and NeoForge. Worlds 
   after; the tablet's papers flip. Setting `client.hand_animations`; off, the screen opens right away.
 - **The union tablet holds papers.** Right-click a paper onto it in the inventory, as with a bundle: labor contracts, work
   schedules, petitions, order and repair tickets, the note, maps and plain paper (the item tag
-  `fairtrade:tablet_sheets`), up to 7 of them (`rallies.tablet_sheets`). A right-click with an empty cursor takes the
+  `fairtrade:tablet_sheets`). It holds one paper on two pins (`rallies.tablet_sheets`), four with the big clip. A
+  right-click with an empty cursor takes the
   top one off. The top one shows on the tablet and works as if it were in your hand: a contract hires, a schedule opens,
   a petition or a ticket is read. Sneak and right-click to turn it over; the union's sheet is always among the sheets.
 - **The union tablet is alive in your hand** (26.2 and 26.3). Take it up and its sheet is drawn on the item itself: the
@@ -53,7 +54,9 @@ For Minecraft **26.2**, **26.3** and **1.21.1**, on Fabric and NeoForge. Worlds 
     a dust, up to 8); it burns only in a hand and in the dark. There is room for one lamp.
   - *Bell*: rings when the village near you gets angrier. *Compass*: its needle points to the bell, and far from one to
     the nearest village that knows you. *Map*: a page with the village's shops, the bell and you.
-  - *Big clip*: 9 papers more. *Stamp*: a petition comes onto the tablet by itself, and you can sign or refuse it from
+  - *Big clip*: 3 papers more, held by its plate instead of the pins. Papers already on a tablet stay when it holds
+    fewer (the clip taken off, the setting lowered): only no new ones go on until there is room. A settings file of a
+    0.6.0 test build with the old numbers, 7 and 9, gets the new ones; numbers set by hand stay. *Stamp*: a petition comes onto the tablet by itself, and you can sign or refuse it from
     anywhere, even when the village isn't loaded.
 - **The union tablet needs light.** It is as dark as the place you stand in: in a cave you can't read it without a lamp on
   it. Setting `rallies.tablet_needs_light`; the rest of the modules' numbers are beside it.

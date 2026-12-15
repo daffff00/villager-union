@@ -28,8 +28,8 @@ import java.util.List;
  * Missing fields keep the defaults below, so older files keep working after updates.
  */
 public final class FairTradeConfig {
-	/** Version of this file's layout, for migrating it after future changes. */
-	public int configVersion = 1;
+	/** Version of this file's layout, for migrating it after future changes (see {@link #migrate}). */
+	public int configVersion = 2;
 	public boolean enabled = true;
 	public boolean debugLogging = false;
 	/** Language of server-side texts shown to players who don't have the mod installed. */
@@ -549,7 +549,7 @@ public final class FairTradeConfig {
 		/** Emeralds the cartographer asks for the tablet. */
 		public int tabletPrice = 8;
 		/** How many papers the tablet holds (contracts, schedules, petitions, tickets, maps); 0 for none. */
-		public int tabletSheets = 7;
+		public int tabletSheets = 1;
 		/** The sheet of a tablet held in the hand is looked over again after this many seconds; 0: it stays a picture. */
 		public int tabletLiveSeconds = 1;
 		/** The tablet is lit by the world and by its own lamp only: in the dark without one it can't be read. */
@@ -561,7 +561,7 @@ public final class FairTradeConfig {
 		public int tabletLampMinutes = 10;
 		public int tabletLampDust = 8;
 		/** A tablet with the big clip holds this many papers more. */
-		public int tabletClipSheets = 9;
+		public int tabletClipSheets = 3;
 	}
 
 	/** Buildings to copy, shown in the ledger book: the mod's, data packs', and the server's own in config/fairtrade/blueprints. */
@@ -913,8 +913,27 @@ public final class FairTradeConfig {
 		);
 	}
 
-	/** Replaces nulls and out-of-range values with safe ones. */
+	/**
+	 * Brings a file written by an older version up to date. Version 2 (0.6.0): the tablet holds 1 paper and 3 more with
+	 * the big clip; a file still with the old defaults, 7 and 9, gets the new ones, numbers set by hand stay.
+	 */
+	private void migrate() {
+		if (this.configVersion < 2 && this.rallies != null) {
+			if (this.rallies.tabletSheets == 7) {
+				this.rallies.tabletSheets = 1;
+			}
+
+			if (this.rallies.tabletClipSheets == 9) {
+				this.rallies.tabletClipSheets = 3;
+			}
+		}
+
+		this.configVersion = Math.max(this.configVersion, 2);
+	}
+
+	/** Replaces nulls and out-of-range values with safe ones, after bringing an older file up to date. */
 	void sanitize() {
+		this.migrate();
 		if (this.serverLanguage == null || this.serverLanguage.isBlank()) {
 			this.serverLanguage = "en_us";
 		}

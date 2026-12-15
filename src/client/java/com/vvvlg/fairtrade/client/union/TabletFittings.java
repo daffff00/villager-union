@@ -34,7 +34,13 @@ final class TabletFittings {
 	private static final int STEEL = 0xFF5A5653;
 	private static final int SILVER = 0xFFB8B4AB;
 
+	/** The pins: a little in from the paper's top edge, a quarter in from each side of it, over the paper's layers. */
+	private static final int PIN_X = 35;
+	private static final int[] PIN_Y = {46, 118};
+	private static final int PIN_LAYER = 5;
+
 	private static final SheetInk FRAME = frame().flattened(WIDTH, HEIGHT);
+	private static final SheetInk PINS = pins().flattened(WIDTH, HEIGHT);
 	private static final SheetInk CLIP = clip().flattened(WIDTH, HEIGHT);
 	private static final SheetInk DIAL = dial().flattened(WIDTH, HEIGHT);
 	private static final SheetInk SOCKET = socket().flattened(WIDTH, HEIGHT);
@@ -53,6 +59,9 @@ final class TabletFittings {
 		FRAME.submit(pose, collector, RIM, 1, ambient);
 		if (modules.contains(TabletModule.CLIP)) {
 			CLIP.submit(pose, collector, RIM, 2, ambient);
+		} else {
+			// Over the paper and what is written on it.
+			PINS.submit(pose, collector, RIM, PIN_LAYER, ambient);
 		}
 		if (modules.contains(TabletModule.COMPASS)) {
 			DIAL.submit(pose, collector, RIM, 2, ambient);
@@ -101,12 +110,28 @@ final class TabletFittings {
 				ink.fill(x + 5, y + 5, x + 7, y + 6, EDGE);
 			}
 		}
-		// Small spring that holds the basic stack of papers.
-		ink.fill(15, 63, 27, 105, SHADE);
-		ink.fill(16, 64, 27, 103, STEEL);
-		ink.fill(18, 65, 24, 102, SILVER);
-		ink.fill(19, 65, 20, 102, 0xFFECE5D7);
 		return ink;
+	}
+
+	/** Two shiny pins through the top of the paper: without the big clip they hold the one paper. */
+	private static SheetInk pins() {
+		SheetInk ink = new SheetInk(1);
+		for (int y : PIN_Y) {
+			round(ink, PIN_X + 1, y + 1, 6, 0x80281914);
+			round(ink, PIN_X, y, 6, STEEL);
+			round(ink, PIN_X, y, 5, SILVER);
+			round(ink, PIN_X - 1, y - 1, 3, 0xFFDEDAD2);
+			round(ink, PIN_X - 2, y - 2, 1, 0xFFFFFFFF);
+		}
+		return ink;
+	}
+
+	/** A round dot of this radius about the middle of pixel x, y. */
+	private static void round(SheetInk ink, int x, int y, int radius, int color) {
+		for (int row = -radius; row < radius; row++) {
+			int half = (int) Math.round(Math.sqrt(radius * radius - (row + 0.5) * (row + 0.5)));
+			ink.fill(x - half, y + row, x + half, y + row + 1, color);
+		}
 	}
 
 	private static SheetInk clip() {

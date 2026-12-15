@@ -125,4 +125,30 @@ class ConfigValuesTest {
 		config.sanitize();
 		assertEquals(2, config.orders.price);
 	}
+
+	/** 0.6.0: a file with the old tablet defaults, 7 and 9 papers, gets 1 and 3; numbers set by hand stay. */
+	@Test
+	void oldTabletDefaultsMove() {
+		FairTradeConfig old = new FairTradeConfig();
+		old.configVersion = 1;
+		old.rallies.tabletSheets = 7;
+		old.rallies.tabletClipSheets = 9;
+		old.sanitize();
+		assertEquals(1, old.rallies.tabletSheets);
+		assertEquals(3, old.rallies.tabletClipSheets);
+		assertEquals(2, old.configVersion);
+
+		FairTradeConfig own = new FairTradeConfig();
+		own.configVersion = 1;
+		own.rallies.tabletSheets = 5;
+		own.rallies.tabletClipSheets = 9;
+		own.sanitize();
+		assertEquals(5, own.rallies.tabletSheets);
+		assertEquals(3, own.rallies.tabletClipSheets);
+
+		// Once moved, a 7 chosen later stays.
+		own.rallies.tabletSheets = 7;
+		own.sanitize();
+		assertEquals(7, own.rallies.tabletSheets);
+	}
 }
