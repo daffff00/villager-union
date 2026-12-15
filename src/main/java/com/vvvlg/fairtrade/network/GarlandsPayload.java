@@ -8,6 +8,7 @@ import io.netty.buffer.ByteBuf;
 import java.util.List;
 
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
@@ -26,6 +27,9 @@ public record GarlandsPayload(String item, Identifier dimension, List<Garland> g
 		BlockPos.STREAM_CODEC, Garland::over,
 		ByteBufCodecs.BOOL, Garland::alongX,
 		ByteBufCodecs.VAR_INT, Garland::roof,
+		Direction.STREAM_CODEC, Garland::face,
+		ByteBufCodecs.VAR_INT, Garland::left,
+		ByteBufCodecs.VAR_INT, Garland::right,
 		Garland::new
 	);
 	public static final StreamCodec<ByteBuf, GarlandsPayload> CODEC = StreamCodec.composite(

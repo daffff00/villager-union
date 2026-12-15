@@ -28,9 +28,11 @@ For Minecraft **26.2**, **26.3** and **1.21.1**, on Fabric and NeoForge. Worlds 
   rare offer for emeralds. New Year: a totem of undying and a mending book (one each a fair), a heart of the sea, a
   music disc, sea lanterns and a stack of rockets. Offers and prices are in the holiday's file (`fair`). Ordinary
   wandering traders are left as they are. Settings: on or off, how many traders, the hours.
-- **Garlands.** On a holiday a garland with blinking lights hangs at every shop: under the roof over the workstation, or
-  round the workstation where there is none. Only drawn, nothing is placed, so nothing is left after the holiday.
-  Settings `holidays.garlands` and, for your own game, `client.holiday_garlands`.
+- **Garlands.** On a holiday a garland with blinking lights hangs at every shop. A shop with a sign on a wall gets it
+  along the front, from the sign each way (3 blocks, `holidays.garland_reach`), stopping at a corner, a window or a
+  door, so it is seen from the street. Without one it hangs under the roof over the workstation, or round the
+  workstation where there is none, never into a wall. Only drawn, nothing is placed, so nothing is left after the
+  holiday. Settings `holidays.garlands` and, for your own game, `client.holiday_garlands`.
 - **New models by martyr_1.** The ledger is a real book in the hand and the union tablet a clipboard with papers. The
   calendar hangs on a wall with one of four pictures, or stands on a floor or a counter. The market board can hang on a
   wall too.

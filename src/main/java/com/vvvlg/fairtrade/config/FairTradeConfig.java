@@ -814,6 +814,8 @@ public final class FairTradeConfig {
 		public boolean fair = true;
 		/** Garlands hang over the shops on a holiday; drawn by the clients, nothing is placed. */
 		public boolean garlands = true;
+		/** A shop with a sign: its garland runs from the sign along the wall this many blocks each way; 0 hangs it inside. */
+		public int garlandReach = 3;
 		/** How many traders come to a fair. */
 		public int fairTraders = 2;
 		/** The hour the fair comes, by the game's clock (8 is 8:00). */
@@ -1091,6 +1093,7 @@ public final class FairTradeConfig {
 		}
 
 		this.holidays.fairTraders = Math.clamp(this.holidays.fairTraders, 1, 8);
+		this.holidays.garlandReach = Math.clamp(this.holidays.garlandReach, 0, 8);
 		// The game's day starts at 6:00: the fair keeps to it, up to midnight.
 		this.holidays.fairFrom = Math.clamp(this.holidays.fairFrom, 6, 23);
 		this.holidays.fairUntil = Math.clamp(this.holidays.fairUntil, this.holidays.fairFrom + 1, 24);

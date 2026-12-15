@@ -51,6 +51,8 @@ public class HandAndHolidayModelsTest implements FabricClientGameTest {
 	private static final BlockPos WALL = CENTER.offset(0, 0, 5);
 	private static final BlockPos OPEN_SHOP = CENTER.offset(-3, 0, -5);
 	private static final BlockPos ROOFED_SHOP = CENTER.offset(3, 0, -5);
+	/** A shop in front of a house's wall, with its sign on the wall. */
+	private static final BlockPos FRONT_SHOP = CENTER.offset(-7, 0, 1);
 
 	@Override
 	public void runTest(ClientGameTestContext context) {
@@ -219,11 +221,23 @@ public class HandAndHolidayModelsTest implements FabricClientGameTest {
 					level.setBlockAndUpdate(ROOFED_SHOP.offset(x, 3, z), Blocks.SPRUCE_PLANKS.defaultBlockState());
 				}
 			}
+
+			// A house's front looking east, its corner two blocks south of the sign; the sign hangs under the eaves.
+			level.setBlockAndUpdate(FRONT_SHOP, Blocks.COMPOSTER.defaultBlockState());
+			for (int z = -3; z <= 2; z++) {
+				for (int y = 0; y <= 3; y++) {
+					level.setBlockAndUpdate(FRONT_SHOP.offset(-1, y, z), Blocks.STONE_BRICKS.defaultBlockState());
+				}
+
+				level.setBlockAndUpdate(FRONT_SHOP.offset(0, 3, z), Blocks.SPRUCE_PLANKS.defaultBlockState());
+			}
+
+			level.setBlockAndUpdate(FRONT_SHOP.above(2), FairTradeContent.shopSign().defaultBlockState().setValue(HorizontalDirectionalBlock.FACING, Direction.EAST));
 		});
 		context.waitTicks(5);
 		server.runOnServer(s -> {
 			ServerLevel level = s.overworld();
-			for (BlockPos shop : new BlockPos[] {OPEN_SHOP, ROOFED_SHOP}) {
+			for (BlockPos shop : new BlockPos[] {OPEN_SHOP, ROOFED_SHOP, FRONT_SHOP}) {
 				Arena.spawnVillager(level, shop.getX() + 0.5, shop.getY(), shop.getZ() - 0.8, VillagerProfession.FARMER, shop, PoiTypes.FARMER, false);
 			}
 
@@ -231,15 +245,28 @@ public class HandAndHolidayModelsTest implements FabricClientGameTest {
 		});
 		server.runCommand("tp @a 0.5 200.5 12800.5 180 5");
 		int pieces = 0;
-		for (int i = 0; i < 200 && pieces < 5; i += 5) {
+		for (int i = 0; i < 200 && pieces < 11; i += 5) {
 			context.waitTicks(5);
 			pieces = pieces(context);
 		}
 
-		// One under the roof, four round the other workstation.
-		require(pieces == 5, "pieces of garland at two shops: " + pieces);
+		// One under the roof, four round the other workstation, six along the front: the sign's, three north, two
+		// south to the corner.
+		require(pieces == 11, "pieces of garland at three shops: " + pieces);
+		String inside = context.computeOnClient(mc -> Garlands.pieces(mc.level, mc.player.position()).stream()
+			.filter(piece -> {
+				BlockPos block = BlockPos.containing(piece.at());
+				return mc.level.getBlockState(block).getCollisionShape(mc.level, block).move(block).toAabbs().stream().anyMatch(box -> box.contains(piece.at()));
+			})
+			.map(piece -> piece.at().toString()).reduce("", (a, b) -> a + " " + b));
+		require(inside.isEmpty(), "pieces of garland inside blocks:" + inside);
 		context.waitTicks(5);
 		context.takeScreenshot("fairtrade_garlands_day");
+		server.runCommand("tp @a -2.5 200 12800.5 90 -5");
+		context.waitTicks(10);
+		context.takeScreenshot("fairtrade_garlands_front");
+		server.runCommand("tp @a 0.5 200.5 12800.5 180 5");
+		context.waitTicks(5);
 		server.runCommand("time set 18000");
 		context.waitTicks(20);
 		context.takeScreenshot("fairtrade_garlands_night");
