@@ -165,6 +165,8 @@ import net\.minecraft\.client\.gui\.components\.ObjectSelectionList; => import c
 import net\.minecraft\.client\.gui\.components\.ContainerObjectSelectionList; => import com.vvvlg.fairtrade.client.version.PortContainerList;
 \bContainerObjectSelectionList\b => PortContainerList
 {**/ConfigScreen.java} this\.minecraft\.gui\.setScreen\( => this.minecraft.setScreen(
+{**/TabletModulesScreen.java} \.gui\.screen\(\) => .screen
+{**/TabletModulesScreen.java} \.gui\.setScreen\( => .setScreen(
 {**/ConfigScreen.java} widget\.extractRenderState\(graphics, => widget.render(graphics.graphics(),
 {**/ConfigScreen.java} CycleButton\.builder\((.+), value\)\r?\n(\s*)\.withValues\( => CycleButton.builder($1).withInitialValue(value)\n$2.withValues(
 # --- The blueprint ghost (client/blueprint; its drawing, GhostDrawing, is a file of this version)

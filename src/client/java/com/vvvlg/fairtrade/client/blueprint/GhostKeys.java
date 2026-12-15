@@ -2,6 +2,7 @@ package com.vvvlg.fairtrade.client.blueprint;
 
 import com.mojang.blaze3d.platform.InputConstants;
 import com.vvvlg.fairtrade.FairTrade;
+import com.vvvlg.fairtrade.content.FairTradeContent;
 
 import java.util.ArrayList;
 import java.util.EnumMap;
@@ -40,7 +41,9 @@ public final class GhostKeys {
 		/** The panel of materials still needed. */
 		MATERIALS(InputConstants.KEY_M),
 		/** Who sees the ghost besides the player. */
-		SHARE(InputConstants.KEY_J);
+		SHARE(InputConstants.KEY_J),
+		/** Not the ghost's: the union tablet's modules screen, with the tablet in the hand. */
+		TABLET_MODULES(InputConstants.KEY_U);
 
 		final int defaultKey;
 
@@ -49,7 +52,7 @@ public final class GhostKeys {
 		}
 
 		String translationKey() {
-			return "key.fairtrade.ghost_" + this.name().toLowerCase(Locale.ROOT);
+			return this == TABLET_MODULES ? FairTradeContent.MODULES_KEY : "key.fairtrade.ghost_" + this.name().toLowerCase(Locale.ROOT);
 		}
 	}
 
@@ -75,10 +78,25 @@ public final class GhostKeys {
 		return MAPPINGS.get(key);
 	}
 
-	/** How many times each key was pressed since the last tick. */
+	/** Whether the tablet's modules key was pressed since the last tick. */
+	public static boolean modulesPressed() {
+		KeyMapping mapping = MAPPINGS.get(Key.TABLET_MODULES);
+		boolean pressed = false;
+		while (mapping != null && mapping.consumeClick()) {
+			pressed = true;
+		}
+
+		return pressed;
+	}
+
+	/** How many times each of the ghost's keys was pressed since the last tick. */
 	static Map<Key, Integer> presses() {
 		Map<Key, Integer> presses = new EnumMap<>(Key.class);
 		MAPPINGS.forEach((key, mapping) -> {
+			if (key == Key.TABLET_MODULES) {
+				return;
+			}
+
 			int count = 0;
 			while (mapping.consumeClick()) {
 				count++;

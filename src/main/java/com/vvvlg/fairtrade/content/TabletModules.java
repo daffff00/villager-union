@@ -132,11 +132,16 @@ public final class TabletModules {
 	/** Takes the module put on last off the tablet; EMPTY if there is none. */
 	public static ItemStack takeOff(ItemStack tablet) {
 		List<TabletModule> modules = on(tablet);
-		if (modules.isEmpty()) {
+		return modules.isEmpty() ? ItemStack.EMPTY : takeOff(tablet, modules.getLast());
+	}
+
+	/** Takes this module off the tablet (the modules screen); EMPTY if it isn't on. */
+	public static ItemStack takeOff(ItemStack tablet, TabletModule module) {
+		List<TabletModule> modules = on(tablet);
+		if (!modules.remove(module)) {
 			return ItemStack.EMPTY;
 		}
 
-		TabletModule module = modules.removeLast();
 		int charge = charge(tablet);
 		ItemStack taken = FairTradeContent.tabletModule(module);
 		if (module == TabletModule.LAMP) {

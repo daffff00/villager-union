@@ -5,6 +5,7 @@ import com.mojang.serialization.MapCodec;
 import com.vvvlg.fairtrade.FairTrade;
 import com.vvvlg.fairtrade.client.ledger.LedgerBookScreen;
 import com.vvvlg.fairtrade.client.union.TabletInHand;
+import com.vvvlg.fairtrade.client.union.TabletModulesScreen;
 import com.vvvlg.fairtrade.client.union.UnionTabletScreen;
 import com.vvvlg.fairtrade.config.ConfigManager;
 import com.vvvlg.fairtrade.content.FairTradeContent;
@@ -147,9 +148,10 @@ public final class HandAnimations {
 			}
 		}
 
-		if (readsTablet() && (minecraft.player == null || !holds(minecraft, FairTradeContent.UNION_TABLET_ITEM) || !seesHand(minecraft)
-			|| minecraft.player.hurtTime > 0)) {
-			// The tablet is gone from the hand, or the player is hurt and has to see by what.
+		if (readsTablet() && !(minecraft.gui.screen() instanceof TabletModulesScreen) && (minecraft.player == null
+			|| !holds(minecraft, FairTradeContent.UNION_TABLET_ITEM) || !seesHand(minecraft) || minecraft.player.hurtTime > 0)) {
+			// The tablet is gone from the hand, or the player is hurt and has to see by what. The modules screen closes
+			// itself without the tablet, and draws a picture of it where the hand isn't seen.
 			minecraft.gui.setScreen(null);
 		}
 
@@ -182,7 +184,8 @@ public final class HandAnimations {
 
 	/** Whether the tablet is being read in the hand: the HUD would lie over it. */
 	public static boolean readsTablet() {
-		return Minecraft.getInstance().gui.screen() instanceof UnionTabletScreen tablet && tablet.inHand();
+		Screen open = Minecraft.getInstance().gui.screen();
+		return open instanceof UnionTabletScreen tablet && tablet.inHand() || open instanceof TabletModulesScreen && seesHand(Minecraft.getInstance());
 	}
 
 	public static void clear() {

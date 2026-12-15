@@ -109,6 +109,7 @@ public final class FairTradeClient {
 
 	/** Runs at the start of every client tick, before the game handles the mouse and keys. */
 	public static void tick(Minecraft minecraft) {
+		com.vvvlg.fairtrade.client.union.TabletModulesScreen.keys(minecraft);
 		BlueprintGhost.tick(minecraft);
 		VoiceChoice.tick(minecraft);
 	}

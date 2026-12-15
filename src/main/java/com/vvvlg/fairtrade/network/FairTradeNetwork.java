@@ -10,6 +10,7 @@ import com.vvvlg.fairtrade.order.Orders;
 import com.vvvlg.fairtrade.repair.Repairs;
 import com.vvvlg.fairtrade.speech.Speech;
 import com.vvvlg.fairtrade.union.Petitions;
+import com.vvvlg.fairtrade.content.TabletFitting;
 import com.vvvlg.fairtrade.union.UnionTablet;
 
 import java.util.List;
@@ -64,7 +65,8 @@ public final class FairTradeNetwork {
 		new ToServer<>(OrderAnswerPayload.TYPE, OrderAnswerPayload.CODEC, Orders::answer),
 		new ToServer<>(OrderReceivePayload.TYPE, OrderReceivePayload.CODEC, Orders::receive),
 		new ToServer<>(RepairAnswerPayload.TYPE, RepairAnswerPayload.CODEC, Repairs::answer),
-		new ToServer<>(UnionJournalRequestPayload.TYPE, UnionJournalRequestPayload.CODEC, UnionTablet::sendJournal)
+		new ToServer<>(UnionJournalRequestPayload.TYPE, UnionJournalRequestPayload.CODEC, UnionTablet::sendJournal),
+		new ToServer<>(TabletFitPayload.TYPE, TabletFitPayload.CODEC, TabletFitting::fit)
 	);
 
 	private FairTradeNetwork() {

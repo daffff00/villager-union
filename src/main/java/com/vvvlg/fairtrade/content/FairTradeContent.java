@@ -142,7 +142,7 @@ public final class FairTradeContent {
 		placard = new Item(new Item.Properties().setId(PLACARD_ITEM).stacksTo(1));
 		Item holidayHat = new Item(new Item.Properties().setId(HOLIDAY_HAT_ITEM).stacksTo(1).equippable(EquipmentSlot.HEAD));
 		unionTablet = new TabletItem(hint(new Item.Properties().setId(UNION_TABLET_ITEM).stacksTo(1), "item.fairtrade.union_tablet.hint",
-			"item.fairtrade.union_tablet.hint_sheets", "item.fairtrade.union_tablet.hint_turn"));
+			"item.fairtrade.union_tablet.hint_sheets", "item.fairtrade.union_tablet.hint_turn", MODULES_HINT));
 		for (TabletModule module : TabletModule.values()) {
 			ResourceKey<Item> id = module.item();
 			Item item = new Item(hint(new Item.Properties().setId(id).stacksTo(1), "item.fairtrade.tablet_" + module.key() + ".hint",
@@ -166,8 +166,14 @@ public final class FairTradeContent {
 
 	/** Grey lines under the item's name that say what it is for. */
 	private static Item.Properties hint(Item.Properties properties, String... keys) {
-		return properties.component(DataComponents.LORE, new ItemLore(Stream.of(keys).<Component>map(key -> Component.translatable(key).withStyle(HINT)).toList()));
+		return properties.component(DataComponents.LORE, new ItemLore(Stream.of(keys).<Component>map(key -> (key.equals(MODULES_HINT)
+			// The key the player has for the modules screen, whichever it is.
+			? Component.translatable(key, Component.keybind(MODULES_KEY)) : Component.translatable(key)).withStyle(HINT)).toList()));
 	}
+
+	/** The tablet's line that says which key opens its modules, and that key's name (client/blueprint/GhostKeys). */
+	private static final String MODULES_HINT = "item.fairtrade.union_tablet.hint_modules";
+	public static final String MODULES_KEY = "key.fairtrade.tablet_modules";
 
 	private static final Style HINT = Style.EMPTY.withColor(ChatFormatting.GRAY).withItalic(false);
 

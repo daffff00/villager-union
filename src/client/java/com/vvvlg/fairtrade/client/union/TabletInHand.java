@@ -111,6 +111,8 @@ public final class TabletInHand {
 	private static @Nullable UnionTabletScreen pages;
 	/** How the item was held when it was last drawn raised: from its model (in blocks, from its middle) to the view. */
 	private static final Matrix4f RAISED = new Matrix4f();
+	/** On the modules screen the board is held this much farther than for its short pages. */
+	private static final float MODULES_AWAY = 1.45F;
 	/** Half the height the hand's view sees a block away. */
 	private static float halfView = (float) Math.tan(Math.toRadians(35.0));
 	private static double leanX;
@@ -197,7 +199,7 @@ public final class TabletInHand {
 
 	/** Whether the tablet being read is the one in this arm's hand: the main hand's, if there is one in each. */
 	private static boolean reads(Minecraft minecraft, HumanoidArm arm) {
-		if (minecraft.player == null || pages == null || HandAnimations.tabletRaised() <= 0.0) {
+		if (minecraft.player == null || pages == null && !(minecraft.gui.screen() instanceof TabletModulesScreen) || HandAnimations.tabletRaised() <= 0.0) {
 			return false;
 		}
 
@@ -218,7 +220,7 @@ public final class TabletInHand {
 		// Keep the bottom rim and the supporting hand inside the view when walking.
 		poseStack.mulPose(new Matrix4f(display).translate(BOARD).translate(0.06F, -0.02F, arm == HumanoidArm.RIGHT ? -0.08F : 0.08F)
 			.scale(HELD_SCALE).translate(-BOARD.x, -BOARD.y, -BOARD.z).mul(new Matrix4f(display).invert()));
-		if (read == null || !reads(minecraft, arm)) {
+		if (!reads(minecraft, arm)) {
 			return lit;
 		}
 
@@ -233,7 +235,8 @@ public final class TabletInHand {
 		float aspect = minecraft.getWindow().getWidth() / (float) Math.max(1, minecraft.getWindow().getHeight());
 		float board = Math.max(BOARD_WIDTH, BOARD_LENGTH / aspect) / FILLS;
 		float sheet = Math.max(SheetInk.WIDTH / 16.0F + SHEET_MARGIN, (SheetInk.LENGTH / 16.0F + SHEET_MARGIN) / aspect);
-		float away = (board + (sheet - board) * (float) read.near()) / (2.0F * halfView);
+		// For the modules screen it is held a little farther, leaving room for the sockets each side.
+		float away = read == null ? board * MODULES_AWAY / (2.0F * halfView) : (board + (sheet - board) * (float) read.near()) / (2.0F * halfView);
 		lean(minecraft);
 		Quaternionf facing = new Quaternionf().rotationYXZ((float) leanX * LEAN_X, (float) leanY * LEAN_Y, 0.0F).mul(ON_ITS_SIDE);
 		RAISED.translation(at.lerp(new Vector3f(0.0F, 0.0F, -away), share)).rotate(turned.slerp(facing, share))
@@ -283,6 +286,27 @@ public final class TabletInHand {
 		Minecraft minecraft = Minecraft.getInstance();
 		Vector3f at = RAISED.transformPosition(new Vector3f((float) (SheetInk.CLIP_END - across * SheetInk.LENGTH) / 16.0F - 0.5F, SheetInk.TOP / 16.0F - 0.5F,
 			(float) (SheetInk.SIDE + SheetInk.WIDTH - down * SheetInk.WIDTH) / 16.0F - 0.5F));
+		double half = minecraft.getWindow().getGuiScaledHeight() / 2.0;
+		return new double[] {minecraft.getWindow().getGuiScaledWidth() / 2.0 + at.x / -at.z / halfView * half, half - at.y / -at.z / halfView * half};
+	}
+
+	/**
+	 * Where a place on the frame (its pixels as it is read, 228 by 168) is on the screen, for the modules screen's lines;
+	 * null unless the tablet is held all the way up before the eyes in the first person.
+	 */
+	public static double @Nullable [] rimOnScreen(double rimX, double rimY) {
+		Minecraft minecraft = Minecraft.getInstance();
+		if (HandAnimations.tabletRaised() < 0.98 || !minecraft.options.getCameraType().isFirstPerson()) {
+			return null;
+		}
+
+		// As in TabletFittings' RIM: model x falls and z falls as the rim's x and y grow, on the board's face.
+		Vector3f at = RAISED.transformPosition(new Vector3f((14.75F - (float) rimX / 16.0F) / 16.0F - 0.5F, SheetInk.TOP / 16.0F - 0.5F,
+			(10.125F - (float) rimY / 16.0F) / 16.0F - 0.5F));
+		if (at.z >= -0.01F) {
+			return null;
+		}
+
 		double half = minecraft.getWindow().getGuiScaledHeight() / 2.0;
 		return new double[] {minecraft.getWindow().getGuiScaledWidth() / 2.0 + at.x / -at.z / halfView * half, half - at.y / -at.z / halfView * half};
 	}

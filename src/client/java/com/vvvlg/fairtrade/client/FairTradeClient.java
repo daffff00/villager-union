@@ -15,6 +15,7 @@ import com.vvvlg.fairtrade.client.speech.SpeechBubbles;
 import com.vvvlg.fairtrade.client.speech.VoiceChoice;
 import com.vvvlg.fairtrade.client.union.PetitionScreen;
 import com.vvvlg.fairtrade.client.union.TabletInHand;
+import com.vvvlg.fairtrade.client.union.TabletModulesScreen;
 import com.vvvlg.fairtrade.client.union.UnionTabletScreen;
 import com.vvvlg.fairtrade.network.BlueprintPlanPayload;
 import com.vvvlg.fairtrade.network.DebugPanelPayload;
@@ -98,11 +99,17 @@ public final class FairTradeClient {
 		})
 	);
 
+	static {
+		// The modules screen draws its lines to the tablet held up before the eyes.
+		TabletModulesScreen.spots = TabletInHand::rimOnScreen;
+	}
+
 	private FairTradeClient() {
 	}
 
 	/** Runs at the start of every client tick, before the game handles the mouse and keys. */
 	public static void tick(Minecraft minecraft) {
+		TabletModulesScreen.keys(minecraft);
 		BlueprintGhost.tick(minecraft);
 		VoiceChoice.tick(minecraft);
 		HandAnimations.tick(minecraft);

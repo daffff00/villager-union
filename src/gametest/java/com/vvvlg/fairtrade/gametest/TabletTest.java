@@ -9,7 +9,9 @@ import com.vvvlg.fairtrade.GameEvents;
 import com.vvvlg.fairtrade.advancement.FairTradeAdvancements;
 import com.vvvlg.fairtrade.client.HandAnimations;
 import com.vvvlg.fairtrade.client.union.TabletBell;
+import com.vvvlg.fairtrade.client.blueprint.GhostKeys;
 import com.vvvlg.fairtrade.client.union.TabletInHand;
+import com.vvvlg.fairtrade.client.union.TabletModulesScreen;
 import com.vvvlg.fairtrade.client.union.UnionTabletScreen;
 import com.vvvlg.fairtrade.config.ConfigManager;
 import com.vvvlg.fairtrade.content.FairTradeContent;
@@ -58,6 +60,8 @@ import net.minecraft.world.entity.ai.village.poi.PoiTypes;
 import net.minecraft.world.entity.npc.villager.Villager;
 import net.minecraft.world.entity.npc.villager.VillagerProfession;
 import net.minecraft.world.entity.vehicle.boat.Boat;
+import net.minecraft.client.CameraType;
+import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -125,6 +129,7 @@ public class TabletTest implements FabricClientGameTest {
 				context.waitTicks(10);
 				this.inHand(context, server);
 				this.modules(context, server);
+				this.modulesScreen(context, server);
 			} finally {
 				ConfigManager.get().client.handAnimations = true;
 				context.getInput().resizeWindow(854, 480);
@@ -227,7 +232,7 @@ public class TabletTest implements FabricClientGameTest {
 		context.takeScreenshot("fairtrade_live_night");
 
 		// "Done" puts it down, and the week is on it again.
-		this.press(context, 2);
+		this.press(context, 3);
 		require(context.computeOnClient(mc -> mc.gui.screen() == null), "Done on the sheet did nothing");
 		context.takeScreenshot("fairtrade_live_lowering");
 		context.waitTicks(14);
@@ -265,6 +270,75 @@ public class TabletTest implements FabricClientGameTest {
 			TabletModules.feed(tablet, new ItemStack(Items.REDSTONE, 64));
 			player(s).setItemInHand(InteractionHand.MAIN_HAND, tablet);
 		});
+	}
+
+	/**
+	 * The modules screen (key U): the tablet comes up with the sockets round it; a module from the inventory goes on, a
+	 * second lamp takes the first one's place, redstone feeds the lamp, a module comes off into the inventory. Then the
+	 * picture of the tablet drawn in the third person.
+	 */
+	private void modulesScreen(ClientGameTestContext context, TestServerContext server) {
+		// Where the compass part left the player, on its barrier, out of harm's way.
+		server.runCommand("gamemode creative @a");
+		server.runCommand("tp @a 0.5 206 2760.5 180 25");
+		hold(server, TabletModule.GLOW_LAMP, TabletModule.BELL, TabletModule.COMPASS);
+		server.runOnServer(s -> {
+			Inventory inventory = player(s).getInventory();
+			for (int slot = 1; slot < inventory.getContainerSize(); slot++) {
+				inventory.setItem(slot, ItemStack.EMPTY);
+			}
+
+			inventory.setItem(3, FairTradeContent.tabletModule(TabletModule.CLIP));
+			inventory.setItem(4, FairTradeContent.tabletModule(TabletModule.STAMP));
+			inventory.setItem(5, FairTradeContent.tabletModule(TabletModule.LAMP));
+			inventory.setItem(6, new ItemStack(Items.REDSTONE, 5));
+			inventory.setItem(12, FairTradeContent.tabletModule(TabletModule.MAP));
+		});
+		context.waitTicks(10);
+		context.getInput().pressKey(options -> GhostKeys.mapping(GhostKeys.Key.TABLET_MODULES));
+		context.waitTicks(40);
+		require(context.computeOnClient(mc -> mc.gui.screen() instanceof TabletModulesScreen), "the modules screen did not open: "
+			+ context.computeOnClient(mc -> mc.gui.screen() + ", key " + GhostKeys.mapping(GhostKeys.Key.TABLET_MODULES) + ", hurt " + mc.player.hurtTime));
+		require(context.computeOnClient(mc -> HandAnimations.tabletRaised()) >= 0.98, "the tablet did not come up for its modules");
+		context.takeScreenshot("fairtrade_modules_screen");
+
+		fit(context, true, 3);
+		require(server.computeOnServer(s -> TabletModules.has(player(s).getMainHandItem(), TabletModule.CLIP)), "the clip did not go on");
+		fit(context, true, 5);
+		require(server.computeOnServer(s -> TabletModules.has(player(s).getMainHandItem(), TabletModule.LAMP)
+			&& !TabletModules.has(player(s).getMainHandItem(), TabletModule.GLOW_LAMP)
+			&& player(s).getInventory().countItem(FairTradeContent.tabletModule(TabletModule.GLOW_LAMP).getItem()) == 1), "the lamp did not take the glowstone lamp's place");
+		int before = server.computeOnServer(s -> TabletModules.charge(player(s).getMainHandItem()));
+		fit(context, true, 6);
+		require(server.computeOnServer(s -> TabletModules.charge(player(s).getMainHandItem())) > before, "the redstone did not feed the lamp");
+		fit(context, false, TabletModule.BELL.ordinal());
+		require(server.computeOnServer(s -> !TabletModules.has(player(s).getMainHandItem(), TabletModule.BELL)
+			&& player(s).getInventory().countItem(FairTradeContent.tabletModule(TabletModule.BELL).getItem()) == 1), "the bell did not come off into the inventory");
+		context.waitTicks(10);
+		context.takeScreenshot("fairtrade_modules_screen_after");
+		double[] cursor = context.computeOnClient(mc -> {
+			int[] at = ((TabletModulesScreen) mc.gui.screen()).socketCenter(TabletModule.LAMP);
+			double scale = (double) mc.getWindow().getScreenWidth() / mc.getWindow().getGuiScaledWidth();
+			return new double[] {at[0] * scale, at[1] * scale};
+		});
+		context.getInput().setCursorPos(cursor[0], cursor[1]);
+		context.waitTicks(5);
+		context.takeScreenshot("fairtrade_modules_screen_hover");
+
+		context.runOnClient(mc -> mc.options.setCameraType(CameraType.THIRD_PERSON_BACK));
+		context.waitTicks(20);
+		context.takeScreenshot("fairtrade_modules_screen_flat");
+		context.runOnClient(mc -> {
+			mc.options.setCameraType(CameraType.FIRST_PERSON);
+			mc.gui.setScreen(null);
+		});
+		server.runCommand("gamemode survival @a");
+		context.waitTicks(10);
+	}
+
+	private static void fit(ClientGameTestContext context, boolean put, int which) {
+		context.runOnClient(mc -> ((TabletModulesScreen) mc.gui.screen()).fit(put, which));
+		context.waitTicks(5);
 	}
 
 	/** The modules: the lamps in a room without light, the map's page, the compass far from the village, the bell. */

@@ -512,11 +512,19 @@ public class UnionTabletScreen extends Screen {
 		if (this.detail) {
 			buttons.add(this.pencilButton(sketch, board, Component.translatable("fairtrade.tablet.back"), left, 0.0, this::back));
 		} else {
+			int toggleEnd = left + BUTTON_W;
 			if (this.finger != null) {
-				buttons.add(this.pencilButton(sketch, board, this.toggleLabel(), left, 0.0, this::flip));
+				PencilButton toggle = this.pencilButton(sketch, board, this.toggleLabel(), left, 0.0, this::flip);
+				buttons.add(toggle);
+				toggleEnd = toggle.x() + toggle.width();
 			}
 
-			buttons.add(this.pencilButton(sketch, board, Component.translatable("fairtrade.tablet.more"), board[0] + board[2] / 2, 0.5, this::showDetail));
+			// The modules screen, just left of where Done is (drawn here, or a button of the window); "More" between.
+			int done = this.finger != null ? this.width(CommonComponents.GUI_DONE.getString()) + 12 : BUTTON_W;
+			PencilButton modules = this.pencilButton(sketch, board, Component.translatable("fairtrade.tablet.modules.button"),
+				board[0] + board[2] - PAD - done - 6, 1.0, () -> TabletModulesScreen.open(this.minecraft));
+			buttons.add(this.pencilButton(sketch, board, Component.translatable("fairtrade.tablet.more"), (toggleEnd + modules.x()) / 2, 0.5, this::showDetail));
+			buttons.add(modules);
 		}
 
 		if (this.finger != null) {

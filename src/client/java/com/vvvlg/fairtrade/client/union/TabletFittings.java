@@ -106,11 +106,11 @@ final class TabletFittings {
 	private static SheetInk pins() {
 		SheetInk ink = new SheetInk(1);
 		for (int y : PIN_Y) {
-			round(ink, PIN_X + 1, y + 1, 6, 0x80281914);
-			round(ink, PIN_X, y, 6, STEEL);
-			round(ink, PIN_X, y, 5, SILVER);
-			round(ink, PIN_X - 1, y - 1, 3, 0xFFDEDAD2);
-			round(ink, PIN_X - 2, y - 2, 1, 0xFFFFFFFF);
+			// Small and dark, so they read as tacks in the wood, not as something to press.
+			round(ink, PIN_X + 1, y + 1, 4, 0x60281914);
+			round(ink, PIN_X, y, 4, 0xFF2E2A27);
+			round(ink, PIN_X, y, 3, STEEL);
+			round(ink, PIN_X - 1, y - 1, 1, 0xFF8A847C);
 		}
 		return ink;
 	}

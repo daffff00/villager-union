@@ -50,7 +50,11 @@ For Minecraft **26.2**, **26.3** and **1.21.1**, on Fabric and NeoForge. Worlds 
   click on it right there, in the light of the world; it leans a little after the mouse, and a page turned goes over
   the clip. Being hurt puts it down. A paper on top shows its own words there, and a map its picture.
 - **Modules for the union tablet.** Crafted, and put on and taken off in the inventory with a right-click, as papers are;
-  one of each on a tablet. On 26.2 and 26.3 your hand supports the tablet. Its wooden frame holds the lamp, compass,
+  one of each on a tablet. Or in the modules screen: press U with the tablet in your hand (or "Modules" on its sheet).
+  The tablet comes up before your eyes with a socket for each kind of module round it and a dotted line to where that
+  module sits on the frame; click or drag a module from the strip below to put it on, click a socket to take it off.
+  A second lamp takes the first one's place, redstone dropped on the tablet feeds the lamp, and the socket under the
+  mouse says what it does. The key can be changed in Controls. On 26.2 and 26.3 your hand supports the tablet. Its wooden frame holds the lamp, compass,
   clip and stamp. The bell is a little 3D bell on a short chain at the frame's edge: it always hangs towards the
   ground, along the frame when you read the tablet and under it when you tilt it, swings a little as you walk, turn
   and move, and settles. The map has its own page.
