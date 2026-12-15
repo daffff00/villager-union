@@ -25,6 +25,7 @@ import com.vvvlg.fairtrade.market.Markets;
 import com.vvvlg.fairtrade.platform.Platform;
 import com.vvvlg.fairtrade.text.ServerText;
 import com.vvvlg.fairtrade.tips.Tips;
+import com.vvvlg.fairtrade.trader.Cures;
 import com.vvvlg.fairtrade.trader.TradeController;
 import com.vvvlg.fairtrade.trust.Elders;
 import com.vvvlg.fairtrade.trust.VillageTrust;
@@ -71,6 +72,7 @@ public final class FairTrade {
 		Orders.init();
 		Repairs.init();
 		TradeController.init();
+		Cures.init();
 		Markets.init();
 		Demand.init();
 		Union.init();

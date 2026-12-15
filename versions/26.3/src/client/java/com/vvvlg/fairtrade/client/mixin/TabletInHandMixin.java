@@ -15,11 +15,15 @@ import net.minecraft.world.entity.HumanoidArm;
 import net.minecraft.world.item.ItemStack;
 
 import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.injection.At;
 
 /** The union tablet is read in the hand: it comes up before the eyes, and its sheet is drawn on the item (see TabletInHand). */
 @Mixin(FirstPersonHandsAndItemsRenderer.class)
-public class TabletInHandMixin {
+public abstract class TabletInHandMixin {
+	@Shadow
+	protected abstract void renderPlayerHand(PoseStack pose, SubmitNodeCollector nodes, int light, HumanoidArm arm, PlayerRenderState player);
+
 	@WrapOperation(method = "submitArmWithItem", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/renderer/item/ItemStackRenderState;submit(Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/SubmitNodeCollector;III)V"))
 	private void fairtrade$tablet(ItemStackRenderState item, PoseStack pose, SubmitNodeCollector nodes, int itemLight, int overlay, int outline,
 		Operation<Void> original, PlayerRenderState player, FirstPersonHandsAndItemsRenderState state, float partialTicks, float xRot, InteractionHand hand,
@@ -28,5 +32,9 @@ public class TabletInHandMixin {
 		int lit = TabletInHand.place(pose, arm, stack, itemLight);
 		original.call(item, pose, nodes, lit, overlay, outline);
 		TabletInHand.draw(pose, nodes, arm, stack, lit);
+		if (TabletInHand.grip(pose, arm, stack)) {
+			renderPlayerHand(pose, nodes, lit, arm, player);
+			pose.popPose();
+		}
 	}
 }

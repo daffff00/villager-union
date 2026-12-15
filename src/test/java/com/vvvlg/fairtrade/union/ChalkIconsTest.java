@@ -68,7 +68,8 @@ class ChalkIconsTest {
 		assertSame(ChalkIcons.BED, ChalkIcons.CAUSES.get(UnionState.Cause.HOMES.ordinal()));
 		assertSame(ChalkIcons.BED, ChalkIcons.of(UnionJournal.Kind.HOMES));
 		assertSame(ChalkIcons.LOCK, ChalkIcons.of(UnionJournal.Kind.CELLS));
-		assertEquals(8, new HashSet<>(ChalkIcons.CAUSES).size());
+		assertSame(ChalkIcons.of(UnionJournal.Kind.CURE), ChalkIcons.CAUSES.get(UnionState.Cause.CURE.ordinal()));
+		assertEquals(ChalkIcons.CAUSES.size(), new HashSet<>(ChalkIcons.CAUSES).size());
 	}
 
 	@Test

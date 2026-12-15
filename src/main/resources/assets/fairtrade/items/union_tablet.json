@@ -3,21 +3,30 @@
 		"type": "minecraft:composite",
 		"models": [
 			{
-				"type": "minecraft:range_dispatch",
-				"property": "minecraft:custom_model_data",
-				"entries": [
-					{ "threshold": 1, "model": { "type": "minecraft:model", "model": "fairtrade:item/tablet/paper_1" } },
-					{ "threshold": 2, "model": { "type": "minecraft:model", "model": "fairtrade:item/tablet/paper_2" } },
-					{ "threshold": 3, "model": { "type": "minecraft:model", "model": "fairtrade:item/tablet/paper_3" } },
-					{ "threshold": 4, "model": { "type": "minecraft:model", "model": "fairtrade:item/tablet/paper_4" } },
-					{ "threshold": 5, "model": { "type": "minecraft:model", "model": "fairtrade:item/tablet/paper_5" } },
-					{ "threshold": 6, "model": { "type": "minecraft:model", "model": "fairtrade:item/tablet/paper_6" } },
-					{ "threshold": 7, "model": { "type": "minecraft:model", "model": "fairtrade:item/tablet/paper_7" } }
+				"type": "minecraft:select",
+				"property": "minecraft:display_context",
+				"cases": [
+					{
+						"when": ["firstperson_lefthand", "firstperson_righthand"],
+						"model": {
+							"type": "minecraft:range_dispatch",
+							"property": "minecraft:custom_model_data",
+							"entries": [
+								{ "threshold": 1, "model": { "type": "minecraft:model", "model": "fairtrade:item/tablet/hand_1" } },
+								{ "threshold": 2, "model": { "type": "minecraft:model", "model": "fairtrade:item/tablet/hand_2" } },
+								{ "threshold": 3, "model": { "type": "minecraft:model", "model": "fairtrade:item/tablet/hand_3" } },
+								{ "threshold": 4, "model": { "type": "minecraft:model", "model": "fairtrade:item/tablet/hand_4" } },
+								{ "threshold": 5, "model": { "type": "minecraft:model", "model": "fairtrade:item/tablet/hand_5" } },
+								{ "threshold": 6, "model": { "type": "minecraft:model", "model": "fairtrade:item/tablet/hand_6" } },
+								{ "threshold": 7, "model": { "type": "minecraft:model", "model": "fairtrade:item/tablet/hand_7" } }
+							],
+							"fallback": { "type": "minecraft:model", "model": "fairtrade:item/tablet/hand_2" }
+						}
+					}
 				],
 				"fallback": {
 					"type": "minecraft:range_dispatch",
-					"property": "fairtrade:hand_animation",
-					"track": "tablet_paper",
+					"property": "minecraft:custom_model_data",
 					"entries": [
 						{ "threshold": 1, "model": { "type": "minecraft:model", "model": "fairtrade:item/tablet/paper_1" } },
 						{ "threshold": 2, "model": { "type": "minecraft:model", "model": "fairtrade:item/tablet/paper_2" } },
@@ -27,7 +36,21 @@
 						{ "threshold": 6, "model": { "type": "minecraft:model", "model": "fairtrade:item/tablet/paper_6" } },
 						{ "threshold": 7, "model": { "type": "minecraft:model", "model": "fairtrade:item/tablet/paper_7" } }
 					],
-					"fallback": { "type": "minecraft:model", "model": "fairtrade:item/tablet/paper_2" }
+					"fallback": {
+						"type": "minecraft:range_dispatch",
+						"property": "fairtrade:hand_animation",
+						"track": "tablet_paper",
+						"entries": [
+							{ "threshold": 1, "model": { "type": "minecraft:model", "model": "fairtrade:item/tablet/paper_1" } },
+							{ "threshold": 2, "model": { "type": "minecraft:model", "model": "fairtrade:item/tablet/paper_2" } },
+							{ "threshold": 3, "model": { "type": "minecraft:model", "model": "fairtrade:item/tablet/paper_3" } },
+							{ "threshold": 4, "model": { "type": "minecraft:model", "model": "fairtrade:item/tablet/paper_4" } },
+							{ "threshold": 5, "model": { "type": "minecraft:model", "model": "fairtrade:item/tablet/paper_5" } },
+							{ "threshold": 6, "model": { "type": "minecraft:model", "model": "fairtrade:item/tablet/paper_6" } },
+							{ "threshold": 7, "model": { "type": "minecraft:model", "model": "fairtrade:item/tablet/paper_7" } }
+						],
+						"fallback": { "type": "minecraft:model", "model": "fairtrade:item/tablet/paper_2" }
+					}
 				}
 			},
 			{
@@ -49,59 +72,74 @@
 				}
 			},
 			{
-				"type": "minecraft:condition",
-				"property": "minecraft:custom_model_data",
-				"index": 0,
-				"on_true": { "type": "minecraft:model", "model": "fairtrade:item/tablet/module_glow_lamp" },
-				"on_false": { "type": "minecraft:empty" }
-			},
-			{
-				"type": "minecraft:condition",
-				"property": "minecraft:custom_model_data",
-				"index": 1,
-				"on_true": {
-					"type": "minecraft:condition",
-					"property": "minecraft:custom_model_data",
-					"index": 7,
-					"on_true": { "type": "minecraft:model", "model": "fairtrade:item/tablet/module_lamp" },
-					"on_false": { "type": "minecraft:model", "model": "fairtrade:item/tablet/module_lamp_out" }
-				},
-				"on_false": { "type": "minecraft:empty" }
-			},
-			{
-				"type": "minecraft:condition",
-				"property": "minecraft:custom_model_data",
-				"index": 2,
-				"on_true": { "type": "minecraft:model", "model": "fairtrade:item/tablet/module_bell" },
-				"on_false": { "type": "minecraft:empty" }
-			},
-			{
-				"type": "minecraft:condition",
-				"property": "minecraft:custom_model_data",
-				"index": 3,
-				"on_true": { "type": "minecraft:model", "model": "fairtrade:item/tablet/module_compass" },
-				"on_false": { "type": "minecraft:empty" }
-			},
-			{
-				"type": "minecraft:condition",
-				"property": "minecraft:custom_model_data",
-				"index": 4,
-				"on_true": { "type": "minecraft:model", "model": "fairtrade:item/tablet/module_map" },
-				"on_false": { "type": "minecraft:empty" }
-			},
-			{
-				"type": "minecraft:condition",
-				"property": "minecraft:custom_model_data",
-				"index": 5,
-				"on_true": { "type": "minecraft:model", "model": "fairtrade:item/tablet/module_clip" },
-				"on_false": { "type": "minecraft:empty" }
-			},
-			{
-				"type": "minecraft:condition",
-				"property": "minecraft:custom_model_data",
-				"index": 6,
-				"on_true": { "type": "minecraft:model", "model": "fairtrade:item/tablet/module_stamp" },
-				"on_false": { "type": "minecraft:empty" }
+				"type": "minecraft:select",
+				"property": "minecraft:display_context",
+				"cases": [
+					{
+						"when": ["firstperson_lefthand", "firstperson_righthand"],
+						"model": { "type": "minecraft:empty" }
+					}
+				],
+				"fallback": {
+					"type": "minecraft:composite",
+					"models": [
+						{
+							"type": "minecraft:condition",
+							"property": "minecraft:custom_model_data",
+							"index": 0,
+							"on_true": { "type": "minecraft:model", "model": "fairtrade:item/tablet/module_glow_lamp" },
+							"on_false": { "type": "minecraft:empty" }
+						},
+						{
+							"type": "minecraft:condition",
+							"property": "minecraft:custom_model_data",
+							"index": 1,
+							"on_true": {
+								"type": "minecraft:condition",
+								"property": "minecraft:custom_model_data",
+								"index": 7,
+								"on_true": { "type": "minecraft:model", "model": "fairtrade:item/tablet/module_lamp" },
+								"on_false": { "type": "minecraft:model", "model": "fairtrade:item/tablet/module_lamp_out" }
+							},
+							"on_false": { "type": "minecraft:empty" }
+						},
+						{
+							"type": "minecraft:condition",
+							"property": "minecraft:custom_model_data",
+							"index": 2,
+							"on_true": { "type": "minecraft:model", "model": "fairtrade:item/tablet/module_bell" },
+							"on_false": { "type": "minecraft:empty" }
+						},
+						{
+							"type": "minecraft:condition",
+							"property": "minecraft:custom_model_data",
+							"index": 3,
+							"on_true": { "type": "minecraft:model", "model": "fairtrade:item/tablet/module_compass" },
+							"on_false": { "type": "minecraft:empty" }
+						},
+						{
+							"type": "minecraft:condition",
+							"property": "minecraft:custom_model_data",
+							"index": 4,
+							"on_true": { "type": "minecraft:model", "model": "fairtrade:item/tablet/module_map" },
+							"on_false": { "type": "minecraft:empty" }
+						},
+						{
+							"type": "minecraft:condition",
+							"property": "minecraft:custom_model_data",
+							"index": 5,
+							"on_true": { "type": "minecraft:model", "model": "fairtrade:item/tablet/module_clip" },
+							"on_false": { "type": "minecraft:empty" }
+						},
+						{
+							"type": "minecraft:condition",
+							"property": "minecraft:custom_model_data",
+							"index": 6,
+							"on_true": { "type": "minecraft:model", "model": "fairtrade:item/tablet/module_stamp" },
+							"on_false": { "type": "minecraft:empty" }
+						}
+					]
+				}
 			}
 		]
 	}

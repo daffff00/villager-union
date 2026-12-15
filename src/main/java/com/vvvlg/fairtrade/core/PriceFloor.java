@@ -89,6 +89,12 @@ public final class PriceFloor {
 	 * @param floor            share of the base price the price can't drop below; 0 for none
 	 */
 	public static Breakdown breakdown(int base, int vanillaDiff, int curedReputation, float priceMultiplier, int heroAmplifier, int markup, double floor) {
+		return breakdown(base, vanillaDiff, curedReputation, priceMultiplier, heroAmplifier, markup, floor, 0);
+	}
+
+	/** A positive cure line is a repeat cure surcharge, using the same seven numbers on the wire. */
+	public static Breakdown breakdown(int base, int vanillaDiff, int curedReputation, float priceMultiplier, int heroAmplifier, int markup,
+		double floor, int surcharge) {
 		int hero = -heroDiscount(base, heroAmplifier);
 		int reputation = vanillaDiff - hero;
 		int cured = 0;
@@ -98,9 +104,9 @@ public final class PriceFloor {
 		}
 
 		int lowest = floorPrice(base, floor);
-		int price = base + vanillaDiff + markup;
+		int price = base + vanillaDiff + markup + surcharge;
 		int raised = lowest > 0 ? Math.max(0, lowest - price) : 0;
-		return new Breakdown(base, cured, reputation, hero, markup, lowest, raised);
+		return new Breakdown(base, cured + surcharge, reputation, hero, markup, lowest, raised);
 	}
 
 	/** The breakdowns as numbers, to send to the client: {@link Breakdown#SIZE} per offer. */

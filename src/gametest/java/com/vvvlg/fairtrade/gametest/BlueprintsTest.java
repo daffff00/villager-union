@@ -108,9 +108,10 @@ public class BlueprintsTest implements FabricClientGameTest {
 			// The demo's library workshop, floor to roof, saved by the player.
 			BlockPos from = ORIGIN.offset(DemoBuilder.LIBRARY).offset(Workshops.MIN);
 			BlockPos to = ORIGIN.offset(DemoBuilder.LIBRARY).offset(Workshops.MAX);
-			server.runCommand("execute as @p run fairtrade blueprint save test_library " + xyz(from) + " " + xyz(to));
-			context.waitTicks(5);
+			// Compare in the save tick. A villager can open or shut the library door in the next one.
 			server.runOnServer(s -> {
+				s.getCommands().performPrefixedCommand(s.createCommandSourceStack(),
+					"execute as @p run fairtrade blueprint save test_library " + xyz(from) + " " + xyz(to));
 				Blueprint saved = BlueprintManager.INSTANCE.find(SAVED).orElseThrow(() -> new AssertionError("the saved blueprint is not loaded"));
 				require(saved.profession().equals(Optional.of(LIBRARIAN)), "the saved library is for " + saved.profession());
 				require(saved.workstation().equals(Optional.of(BlockPos.ZERO.subtract(Workshops.MIN))), "the lectern is at " + saved.workstation());
@@ -193,9 +194,8 @@ public class BlueprintsTest implements FabricClientGameTest {
 			.isPresent()), "the client draws no green frame round the picked area");
 		context.takeScreenshot("fairtrade_blueprint_stick_selection");
 
-		server.runCommand("execute as @p run fairtrade blueprint save test_stick");
-		context.waitTicks(5);
 		server.runOnServer(s -> {
+			s.getCommands().performPrefixedCommand(s.createCommandSourceStack(), "execute as @p run fairtrade blueprint save test_stick");
 			Blueprint saved = BlueprintManager.INSTANCE.find(STICK_SAVED).orElseThrow(() -> new AssertionError("the stick's blueprint is not loaded"));
 			require(saved.profession().equals(Optional.of(LIBRARIAN)), "the stick's library is for " + saved.profession());
 			sameAsWorld(s.overworld(), saved.shape(), BlockPos.min(from, to));

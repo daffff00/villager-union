@@ -21,7 +21,7 @@ public final class PriceLines {
 		List<Component> lines = new ArrayList<>();
 		lines.add(Component.translatable("fairtrade.price.title").withStyle(ChatFormatting.GOLD));
 		lines.add(Component.translatable("fairtrade.price.base", price.base()).withStyle(ChatFormatting.GRAY));
-		part(lines, "fairtrade.price.cured", price.cured());
+		part(lines, price.cured() > 0 ? "fairtrade.price.repeat_cure" : "fairtrade.price.cured", price.cured());
 		part(lines, "fairtrade.price.reputation", price.reputation());
 		part(lines, "fairtrade.price.hero", price.hero());
 		part(lines, "fairtrade.price.markup", price.markup());

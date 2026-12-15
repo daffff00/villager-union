@@ -130,8 +130,12 @@ public final class ChalkIcons {
 	/** A heart: forgiven. */
 	public static final List<Stroke> HEART = paths(new int[] {6, 4, 4, 2, 2, 2, 1, 4, 2, 7, 6, 11, 10, 7, 11, 4, 10, 2, 8, 2, 6, 4});
 
+	/** A golden apple for repeated cures. */
+	private static final List<Stroke> APPLE = paths(new int[] {6, 4, 3, 3, 1, 5, 3, 11, 6, 10, 9, 11, 11, 5, 9, 3, 6, 4},
+		new int[] {6, 4, 6, 2, 8, 1});
+
 	/** The causes' signs, in {@link UnionState.Cause} order, then "from before". */
-	public static final List<List<Stroke>> CAUSES = List.of(LOCK, BOAT, CLOCK, CROSS, CHILD, FIST, BED, HOURGLASS);
+	public static final List<List<Stroke>> CAUSES = List.of(LOCK, BOAT, CLOCK, CROSS, CHILD, FIST, BED, APPLE, HOURGLASS);
 
 	private ChalkIcons() {
 	}
@@ -161,6 +165,7 @@ public final class ChalkIcons {
 			case CHILDREN -> CHILD;
 			case HIT -> FIST;
 			case HOMES -> BED;
+			case CURE -> APPLE;
 			case DECAY -> MOON;
 			case RALLY_STARTED, RALLY_MET, RALLY_FREED, RALLY_PAID, RALLY_IGNORED -> FLAG;
 			case PROMISE_KEPT, PROMISE_BROKEN, PETITION_HANDED, PETITION_SIGNED, PETITION_REFUSED -> PAPER;

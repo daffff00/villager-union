@@ -50,7 +50,7 @@ public final class JournalWords {
 	public static Form form(UnionJournal.Kind kind) {
 		return switch (kind) {
 			case CELLS, BOATS -> Form.WITH;
-			case OVERWORK, KILLING, HIT, HOMES -> Form.WHOM;
+			case OVERWORK, KILLING, HIT, HOMES, CURE -> Form.WHOM;
 			default -> Form.NONE;
 		};
 	}

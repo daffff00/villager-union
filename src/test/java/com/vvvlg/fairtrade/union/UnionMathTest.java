@@ -303,7 +303,7 @@ class UnionMathTest {
 		state = state.withRally(state.rally().map(r -> r.started(5L, Optional.of(PRISONER))));
 
 		var json = UnionState.CODEC.encodeStart(JsonOps.INSTANCE, state).getOrThrow();
-		assertEquals(2, json.getAsJsonObject().get("format").getAsInt());
+		assertEquals(3, json.getAsJsonObject().get("format").getAsInt());
 		UnionState loaded = UnionState.CODEC.parse(JsonOps.INSTANCE, json).getOrThrow();
 		assertEquals(state, loaded);
 		assertEquals(Optional.of(PRISONER), loaded.activeRally().orElseThrow().prisoner());
@@ -1020,6 +1020,28 @@ class UnionMathTest {
 		state = offend(state, ALEX, UnionState.Reason.PRISONERS, 2, 1L);
 		assertEquals(Optional.of(ALEX), UnionMath.culprit(state, 1L, CONFIG));
 		assertEquals(Set.of(UnionState.Reason.PRISONERS), UnionMath.plan(state, ALEX, 1L).rally().orElseThrow().demands(), "hits are no demand");
+	}
+
+	@Test
+	void timedCuresSurviveSavingAndExpireSeparatelyFromOrdinaryOffences() {
+		UnionState old = offend(new UnionState(4L, Map.of(), Optional.empty(), 0L), ALEX, UnionState.Reason.HITS, 3, 4L);
+		var saved = UnionState.CODEC.encodeStart(JsonOps.INSTANCE, old).getOrThrow().getAsJsonObject();
+		saved.addProperty("format", 2);
+		UnionState state = UnionState.CODEC.parse(JsonOps.INSTANCE, saved).getOrThrow();
+		assertEquals(old, state);
+		state = UnionMath.repeatCure(state, ALEX, "Alex", PRISONER, 7L, 2, 0, LIBRARIAN);
+		state = UnionMath.repeatCure(state, ALEX, "Alex", STEVE, 8L, 1, 0, LIBRARIAN);
+		state = UnionMath.repeatCure(state, ALEX, "Alex", PRISONER, 9L, 2, 0, LIBRARIAN);
+		assertEquals(6, state.grievance(ALEX).points());
+		var json = UnionState.CODEC.encodeStart(JsonOps.INSTANCE, state).getOrThrow();
+		state = UnionState.CODEC.parse(JsonOps.INSTANCE, json).getOrThrow();
+		var settings = new FairTradeConfig.Rallies();
+		settings.forgivePerDay = 3;
+		state = UnionMath.newDay(state, 7L, settings);
+		assertEquals(Map.of(UnionState.Cause.CURE, 3), UnionMath.causePoints(state.grievance(ALEX)));
+		assertFalse(UnionMath.refusedForHits(state, ALEX));
+		assertEquals(2, UnionMath.newDay(state, 8L, settings).grievance(ALEX).points());
+		assertTrue(UnionMath.newDay(state, 9L, settings).grievance(ALEX).isEmpty());
 	}
 
 	/** 4: a save of format 1 counted hits as a killing; read now, they are hits. */

@@ -3,6 +3,8 @@
 
 # --- Packages the 26.x line moved or split
 net\.minecraft\.world\.entity\.npc\.villager\. => net.minecraft.world.entity.npc.
+net\.minecraft\.world\.entity\.monster\.zombie\.ZombieVillager => net.minecraft.world.entity.monster.ZombieVillager
+{**/MobConversionMixin.java} Lnet/minecraft/world/entity/ConversionParams;Lnet/minecraft/world/entity/EntitySpawnReason;Lnet/minecraft/world/entity/ConversionParams\$AfterConversion; => Z
 net\.minecraft\.world\.entity\.npc\.wanderingtrader\. => net.minecraft.world.entity.npc.
 net\.minecraft\.world\.entity\.vehicle\.boat\. => net.minecraft.world.entity.vehicle.
 net\.minecraft\.world\.entity\.animal\.golem\. => net.minecraft.world.entity.animal.

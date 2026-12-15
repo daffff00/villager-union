@@ -78,7 +78,8 @@ public record UnionJournal(List<Entry> entries) {
 		/** The boycott ran out (half the grudge forgiven) or ended early, things put right. */
 		BOYCOTT_ENDED("boycott_ended"),
 		/** Everything forgiven: put right without a rally, or by an operator. */
-		FORGIVEN("forgiven");
+		FORGIVEN("forgiven"),
+		CURE("cure");
 
 		public static final Codec<Kind> CODEC = StringRepresentable.fromEnum(Kind::values);
 
@@ -99,7 +100,7 @@ public record UnionJournal(List<Entry> entries) {
 
 		/** An offence: what the player did to the village. */
 		public boolean offence() {
-			return this.ordinal() <= HOMES.ordinal();
+			return this.ordinal() <= HOMES.ordinal() || this == CURE;
 		}
 
 		/** The offence of a grievance's cause. */
@@ -112,6 +113,7 @@ public record UnionJournal(List<Entry> entries) {
 				case CHILDREN -> CHILDREN;
 				case HIT -> HIT;
 				case HOMES -> HOMES;
+				case CURE -> CURE;
 			};
 		}
 	}

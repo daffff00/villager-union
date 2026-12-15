@@ -2,7 +2,6 @@ package com.vvvlg.fairtrade.union;
 
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
-import com.vvvlg.fairtrade.core.DataFormat;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -39,8 +38,10 @@ public record UnionState(long day, Map<UUID, Grievance> grievances, Optional<Ral
 	Map<UUID, Standing> standing) {
 	public static final UnionState EMPTY = new UnionState(0L, Map.of(), Optional.empty(), 0L);
 
+	/** Format 3 adds timed cure grievances. Versions 1 and 2 have only ordinary points. */
+	private static final int FORMAT = 3;
 	public static final Codec<UnionState> CODEC = RecordCodecBuilder.create(i -> i.group(
-		DataFormat.field(),
+		Codec.INT.optionalFieldOf("format", 1).forGetter(state -> FORMAT),
 		Codec.LONG.fieldOf("day").forGetter(UnionState::day),
 		Codec.unboundedMap(UUIDUtil.STRING_CODEC, Grievance.CODEC).optionalFieldOf("grievances", Map.of()).forGetter(UnionState::grievances),
 		Rally.CODEC.optionalFieldOf("rally").forGetter(UnionState::rally),
@@ -52,7 +53,7 @@ public record UnionState(long day, Map<UUID, Grievance> grievances, Optional<Ral
 		Codec.unboundedMap(UUIDUtil.STRING_CODEC, UnionJournal.CODEC).optionalFieldOf("journal", Map.of()).forGetter(UnionState::journal),
 		Codec.unboundedMap(UUIDUtil.STRING_CODEC, Standing.CODEC).optionalFieldOf("standing", Map.of()).forGetter(UnionState::standing)
 	).apply(i, (format, day, grievances, rally, nextRallyDay, patrons, thanks, nextThanksDay, history, journal, standing) -> new UnionState(day,
-		format.orElse(1) < 2 ? hitsApart(grievances) : grievances, rally, nextRallyDay, patrons, thanks, nextThanksDay, history, journal, standing)));
+		format < 2 ? hitsApart(grievances) : grievances, rally, nextRallyDay, patrons, thanks, nextThanksDay, history, journal, standing)));
 
 	/**
 	 * Format 1 (before 0.4.2) counted hits as a killing: a grievance whose killing points all came from hits is about
@@ -249,7 +250,8 @@ public record UnionState(long day, Map<UUID, Grievance> grievances, Optional<Ral
 
 	/**
 	 * @param name           the player's name when they last gave offence, for display while they are offline
-	 * @param points         how much the village holds against them; a rally once it reaches the threshold
+	 * @param ordinaryPoints points subject to daily forgiveness
+	 * @param cures          timed points by stable villager identity, renewed on each repeat
 	 * @param reasons        what for; the rally demands these be put right
 	 * @param lastDay        the day they last gave offence; the points go down on days without
 	 * @param ignored        rallies against them that ended with nothing done; enough of them start a boycott
@@ -262,15 +264,15 @@ public record UnionState(long day, Map<UUID, Grievance> grievances, Optional<Ral
 	 * @param wrecked        the villagers whose bed or workstation they broke (the latest {@link #MAX_PRISONERS}): the ones
 	 *                       to have one again
 	 */
-	public record Grievance(String name, int points, Set<Reason> reasons, long lastDay, int ignored, long boycottUntil, long golemDay,
-		Map<Cause, Integer> causes, List<UUID> prisoners, List<Wrecked> wrecked) {
+	public record Grievance(String name, int ordinaryPoints, Set<Reason> reasons, long lastDay, int ignored, long boycottUntil, long golemDay,
+		Map<Cause, Integer> causes, List<UUID> prisoners, List<Wrecked> wrecked, Map<UUID, Cure> cures) {
 		public static final Grievance NONE = new Grievance("", 0, Set.of(), 0L, 0, 0L);
 		/** The prisoners (and the homes wrecked) remembered for a player, the latest. */
 		public static final int MAX_PRISONERS = 16;
 
 		public static final Codec<Grievance> CODEC = RecordCodecBuilder.create(i -> i.group(
 			Codec.STRING.optionalFieldOf("name", "").forGetter(Grievance::name),
-			Codec.INT.optionalFieldOf("points", 0).forGetter(Grievance::points),
+			Codec.INT.optionalFieldOf("points", 0).forGetter(Grievance::ordinaryPoints),
 			Reason.CODEC.listOf().xmap(Set::copyOf, List::copyOf).optionalFieldOf("reasons", Set.of()).forGetter(Grievance::reasons),
 			Codec.LONG.optionalFieldOf("last_day", 0L).forGetter(Grievance::lastDay),
 			Codec.INT.optionalFieldOf("ignored", 0).forGetter(Grievance::ignored),
@@ -278,15 +280,36 @@ public record UnionState(long day, Map<UUID, Grievance> grievances, Optional<Ral
 			Codec.LONG.optionalFieldOf("golem_day", -1L).forGetter(Grievance::golemDay),
 			Codec.unboundedMap(Cause.CODEC, Codec.INT).optionalFieldOf("causes", Map.of()).forGetter(Grievance::causes),
 			UUIDUtil.CODEC.listOf().optionalFieldOf("prisoners", List.of()).forGetter(Grievance::prisoners),
-			Wrecked.CODEC.listOf().optionalFieldOf("wrecked", List.of()).forGetter(Grievance::wrecked)
+			Wrecked.CODEC.listOf().optionalFieldOf("wrecked", List.of()).forGetter(Grievance::wrecked),
+			Codec.unboundedMap(UUIDUtil.STRING_CODEC, Cure.CODEC).optionalFieldOf("cures", Map.of()).forGetter(Grievance::cures)
 		).apply(i, Grievance::new));
 
 		public Grievance {
+			cures = Map.copyOf(cures);
 			reasons = reasons.isEmpty() ? Set.of() : Collections.unmodifiableSet(EnumSet.copyOf(reasons));
 			causes = causes.isEmpty() ? Map.of() : Collections.unmodifiableMap(new EnumMap<>(causes));
 			prisoners = prisoners.size() <= MAX_PRISONERS ? List.copyOf(prisoners) : List.copyOf(prisoners.subList(prisoners.size() - MAX_PRISONERS,
 				prisoners.size()));
 			wrecked = wrecked.size() <= MAX_PRISONERS ? List.copyOf(wrecked) : List.copyOf(wrecked.subList(wrecked.size() - MAX_PRISONERS, wrecked.size()));
+		}
+
+		public Grievance(String name, int points, Set<Reason> reasons, long lastDay, int ignored, long boycottUntil, long golemDay,
+			Map<Cause, Integer> causes, List<UUID> prisoners, List<Wrecked> wrecked) {
+			this(name, points, reasons, lastDay, ignored, boycottUntil, golemDay, causes, prisoners, wrecked, Map.of());
+		}
+
+		public int points() {
+			return totalAt(ordinaryPoints, Long.MIN_VALUE);
+		}
+
+		int totalAt(int ordinary, long day) {
+			int total = ordinary;
+			for (Cure cure : cures.values()) {
+				if (day < cure.until()) {
+					total += cure.points();
+				}
+			}
+			return Math.min(UnionMath.MAX_POINTS, total);
 		}
 
 		/** No homes wrecked remembered (saved before they were, or none). */
@@ -313,12 +336,19 @@ public record UnionState(long day, Map<UUID, Grievance> grievances, Optional<Ral
 
 		/** Nothing to remember: no points, no rallies ignored, no boycott. */
 		public boolean isEmpty() {
-			return this.points <= 0 && this.ignored <= 0 && this.boycottUntil <= 0L;
+			return this.points() <= 0 && this.ignored <= 0 && this.boycottUntil <= 0L;
 		}
 
 		public boolean boycotted(long day) {
 			return day < this.boycottUntil;
 		}
+	}
+
+	public record Cure(long until, int points) {
+		static final Codec<Cure> CODEC = RecordCodecBuilder.create(i -> i.group(
+			Codec.LONG.fieldOf("until").forGetter(Cure::until),
+			Codec.intRange(1, UnionMath.MAX_POINTS).fieldOf("points").forGetter(Cure::points)
+		).apply(i, Cure::new));
 	}
 
 	/**
@@ -339,7 +369,8 @@ public record UnionState(long day, Map<UUID, Grievance> grievances, Optional<Ral
 		/** A villager hit (reason HITS since 0.4.2; KILLING before). */
 		HIT("hit"),
 		/** A villager's bed or workstation broken. */
-		HOMES("homes");
+		HOMES("homes"),
+		CURE("cure");
 
 		public static final Codec<Cause> CODEC = StringRepresentable.fromEnum(Cause::values);
 

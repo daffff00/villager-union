@@ -6,6 +6,7 @@ import com.vvvlg.fairtrade.FairTrade;
 import com.vvvlg.fairtrade.core.PageCurl;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 
 import net.minecraft.client.gui.Font;
@@ -39,6 +40,8 @@ final class SheetInk implements PaperCanvas {
 	private static final float STRIP = 0.2F;
 	private static final float SHADOW = 0.3F;
 	private static final int SQUARES = 8;
+	private static final int PARCHMENT = 0xFFFFF1D4;
+	private static final int FIBRE = 0xFFF4E4C5;
 
 	private final double shown;
 	private final List<int[]> fills = new ArrayList<>();
@@ -84,15 +87,46 @@ final class SheetInk implements PaperCanvas {
 		// In squares: a lamp lights the near ones better.
 		for (int i = 0; i < SQUARES; i++) {
 			for (int j = 0; j < SQUARES; j++) {
-				paper.fill(width * i / SQUARES, height * j / SQUARES, width * (i + 1) / SQUARES, height * (j + 1) / SQUARES, PaperBoard.PAPER);
+				paper.fill(width * i / SQUARES, height * j / SQUARES, width * (i + 1) / SQUARES, height * (j + 1) / SQUARES, PARCHMENT);
 			}
 		}
 
 		for (int[] fibre : PaperBoard.fibres(width, height)) {
-			paper.fill(fibre[0], fibre[1], fibre[0] + fibre[2], fibre[1] + 1, PaperBoard.PAPER_DARK);
+			paper.fill(fibre[0], fibre[1], fibre[0] + fibre[2], fibre[1] + 1, FIBRE);
 		}
 
 		return paper;
+	}
+
+	/** Bake opaque pixel art once into disjoint rectangles. Coplanar overdraw flickers at oblique angles. */
+	SheetInk flattened(int width, int height) {
+		int[][] pixels = new int[height][width];
+		for (int[] fill : fills) {
+			for (int y = fill[1]; y < fill[3]; y++) {
+				Arrays.fill(pixels[y], fill[0], fill[2], fill[4]);
+			}
+		}
+		SheetInk result = new SheetInk(1);
+		for (int y = 0; y < height; y++) {
+			for (int x = 0; x < width; x++) {
+				int color = pixels[y][x];
+				if (color == 0) {
+					continue;
+				}
+				int end = x + 1;
+				while (end < width && pixels[y][end] == color) {
+					end++;
+				}
+				int bottom = y + 1;
+				while (bottom < height && Arrays.equals(pixels[y], x, end, pixels[bottom], x, end)) {
+					Arrays.fill(pixels[bottom], x, end, 0);
+					bottom++;
+				}
+				result.fill(x, y, end, bottom, color);
+				x = end - 1;
+			}
+		}
+		return result;
 	}
 
 	/** Hands it to the renderer: this many layers over the model's sheet the pixels, the letters a layer over them. */
@@ -137,7 +171,7 @@ final class SheetInk implements PaperCanvas {
 				// Darker where it bends away from the light.
 				double shade = 1.0 - 0.3 * Math.abs(Math.sin(curl.at(from + STRIP / 2.0)[2]));
 				quads.add(bent, from, 0.0F, from + STRIP, WIDTH, (layer + 0.5F) * ABOVE, shaded(PaperBoard.PAPER_BACK, shade), true);
-				quads.add(bent, from, 0.0F, from + STRIP, WIDTH, (layer + 1.0F) * ABOVE, shaded(PaperBoard.PAPER, shade), false);
+				quads.add(bent, from, 0.0F, from + STRIP, WIDTH, (layer + 1.0F) * ABOVE, shaded(PARCHMENT, shade), false);
 			}
 		});
 	}
@@ -146,8 +180,8 @@ final class SheetInk implements PaperCanvas {
 	static void needle(PoseStack poseStack, SubmitNodeCollector collector, float x, float y, float z, float wayX, float wayZ, float length, int light) {
 		collector.order(1).submitCustomGeometry(poseStack, RenderTypes.text(WHITE), (pose, buffer) -> {
 			for (int half = -1; half <= 1; half += 2) {
-				int argb = half > 0 ? 0xFFC0281C : 0xFF3A3A42;
-				float[][] corners = {{0.0F, 0.18F}, {length * half, 0.03F}, {length * half, -0.03F}, {0.0F, -0.18F}};
+				int argb = half > 0 ? 0xFFFF4331 : 0xFFE9E0C8;
+				float[][] corners = {{0.0F, 0.11F}, {length * half, 0.018F}, {length * half, -0.018F}, {0.0F, -0.11F}};
 				// Both ways round: it is seen from above however the tablet is turned.
 				for (int i = 0; i < 8; i++) {
 					float[] corner = corners[i < 4 ? i : 7 - i];

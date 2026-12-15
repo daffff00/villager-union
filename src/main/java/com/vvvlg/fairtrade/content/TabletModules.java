@@ -15,6 +15,7 @@ import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.component.CustomData;
@@ -219,7 +220,7 @@ public final class TabletModules {
 	}
 
 	/** Whether it is dark enough where the player's eyes are for the lamp to come on. */
-	private static boolean dark(ServerPlayer player) {
-		return player.level().getMaxLocalRawBrightness(player.blockPosition().above()) < DUSK;
+	public static boolean dark(Player holder) {
+		return holder.level().getMaxLocalRawBrightness(holder.blockPosition().above()) < DUSK;
 	}
 }

@@ -5,6 +5,11 @@
 For Minecraft **26.2**, **26.3** and **1.21.1**, on Fabric and NeoForge. Worlds from 0.5.1 and older load as they are.
 
 ### New
+- **Repeated cures.** The first cure earns the usual discount. Cure the same villager again within three game days
+  and that villager suspends your cure discount and adds 10% of the base price for three days. The local union records
+  one temporary grievance point. Another repeat restarts the timer. Each healer has a separate timer with each villager.
+  Settings are under Pricing and Rallies. Existing worlds start tracking cures after the update.
+  Thanks to Autismtic for the idea.
 - **New Year in every village.** From December 20 to January 7, by the server's real date, every villager trades 10%
   cheaper (the price floor still holds), greets everyone but an outcast (a stranger too, with a nod) with holiday
   words and a spark of fireworks, and at noon the village bell rings and fireworks go up over it, once a day, when a
@@ -42,7 +47,8 @@ For Minecraft **26.2**, **26.3** and **1.21.1**, on Fabric and NeoForge. Worlds 
   click on it right there, in the light of the world; it leans a little after the mouse, and a page turned goes over
   the clip. Being hurt puts it down. A paper on top shows its own words there, and a map its picture.
 - **Modules for the union tablet.** Crafted, and put on and taken off in the inventory with a right-click, as papers are;
-  one of each on a tablet. On 26.2 and 26.3 you see them on it.
+  one of each on a tablet. On 26.2 and 26.3 your hand supports the tablet. Its wooden frame holds the lamp, compass,
+  clip and stamp, with a little swinging bell below the paper. The map has its own page.
   - *Glowstone lamp*: a dim light, for ever. *Redstone lamp*: a bright one on redstone dust (right-click it on, 10 minutes
     a dust, up to 8); it burns only in a hand and in the dark. There is room for one lamp.
   - *Bell*: rings when the village near you gets angrier. *Compass*: its needle points to the bell, and far from one to

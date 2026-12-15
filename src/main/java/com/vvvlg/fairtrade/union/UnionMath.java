@@ -101,7 +101,7 @@ public final class UnionMath {
 		Map<UnionState.Cause, Integer> causes = new EnumMap<>(UnionState.Cause.class);
 		causes.putAll(old.causes());
 		causes.merge(cause, points, (a, b) -> Math.min(MAX_POINTS, a + b));
-		int after = Math.min(MAX_POINTS, old.points() + points);
+		int ordinary = Math.min(MAX_POINTS, old.ordinaryPoints() + points);
 		List<UUID> prisoners = new ArrayList<>(old.prisoners());
 		if (prisoner != null) {
 			// The latest at the end.
@@ -109,9 +109,24 @@ public final class UnionMath {
 			prisoners.add(prisoner);
 		}
 
-		UnionState offended = state.withGrievance(player, new UnionState.Grievance(name, after, reasons, today, old.ignored(), old.boycottUntil(),
-			old.golemDay(), causes, prisoners, old.wrecked()));
-		offended = note(offended, player, UnionJournal.Kind.of(cause), who, old.points(), after, today, tick);
+		UnionState.Grievance changed = new UnionState.Grievance(name, ordinary, reasons, today, old.ignored(), old.boycottUntil(),
+			old.golemDay(), causes, prisoners, old.wrecked(), old.cures());
+		return recordOffence(state, player, changed, cause, who, today, tick);
+	}
+
+	/** One timed entry per villager. Renewing it neither stacks points nor creates a demand a player cannot fulfil. */
+	public static UnionState repeatCure(UnionState state, UUID player, String name, UUID villager, long until, int points, int tick, String who) {
+		UnionState.Grievance old = state.grievance(player);
+		Map<UUID, UnionState.Cure> cures = new LinkedHashMap<>(old.cures());
+		cures.put(villager, new UnionState.Cure(until, points));
+		UnionState.Grievance changed = new UnionState.Grievance(name, old.ordinaryPoints(), old.reasons(), old.lastDay(), old.ignored(),
+			old.boycottUntil(), old.golemDay(), old.causes(), old.prisoners(), old.wrecked(), cures);
+		return recordOffence(state, player, changed, UnionState.Cause.CURE, who, state.day(), tick);
+	}
+
+	private static UnionState recordOffence(UnionState state, UUID player, UnionState.Grievance changed, UnionState.Cause cause, String who, long today, int tick) {
+		int after = changed.points();
+		UnionState offended = note(state.withGrievance(player, changed), player, UnionJournal.Kind.of(cause), who, state.grievance(player).points(), after, today, tick);
 		UnionState.Patron patron = offended.patrons().get(player);
 		if (patron != null) {
 			// The quiet days start again.
@@ -155,12 +170,15 @@ public final class UnionMath {
 			UnionState.Grievance g = entry.getValue();
 			long quiet = Math.max(state.day(), g.lastDay());
 			long quietDays = Math.max(0L, today - quiet);
-			int points = (int) Math.max(0L, g.points() - quietDays * Math.max(0, config.forgivePerDay));
-			UnionJournal days = faded(state.journalOf(entry.getKey()), g.points(), quiet, today, config);
+			int points = (int) Math.max(0L, g.ordinaryPoints() - quietDays * Math.max(0, config.forgivePerDay));
+			Map<UUID, UnionState.Cure> cures = new LinkedHashMap<>(g.cures());
+			cures.values().removeIf(cure -> cure.until() <= today);
+			UnionJournal days = faded(state.journalOf(entry.getKey()), g, state.day(), today, config);
 			int ignored = g.ignored();
 			long boycottUntil = g.boycottUntil();
 			if (boycottUntil > 0L && today >= boycottUntil) {
-				days = days.add(UnionJournal.Entry.of(today, 0, UnionJournal.Kind.BOYCOTT_ENDED, "", points / 2 - points, points / 2));
+				int left = g.totalAt(points / 2, today);
+				days = days.add(UnionJournal.Entry.of(today, 0, UnionJournal.Kind.BOYCOTT_ENDED, "", left - g.totalAt(points, today), left));
 				points /= 2;
 				ignored = 0;
 				boycottUntil = 0L;
@@ -176,7 +194,7 @@ public final class UnionMath {
 
 			Set<UnionState.Reason> reasons = points > 0 ? g.reasons() : Set.of();
 			UnionState.Grievance faded = new UnionState.Grievance(g.name(), points, reasons, g.lastDay(), ignored, boycottUntil, g.golemDay(),
-				points > 0 ? g.causes() : Map.of(), points > 0 ? g.prisoners() : List.of(), points > 0 ? g.wrecked() : List.of());
+				points > 0 ? g.causes() : Map.of(), points > 0 ? g.prisoners() : List.of(), points > 0 ? g.wrecked() : List.of(), cures);
 			if (!faded.isEmpty()) {
 				grievances.put(entry.getKey(), faded);
 			}
@@ -218,9 +236,13 @@ public final class UnionMath {
 		}
 
 		Map<UUID, UnionState.Grievance> grievances = new LinkedHashMap<>();
-		state.grievances().forEach((player, g) -> grievances.put(player, new UnionState.Grievance(g.name(), g.points(), g.reasons(), g.lastDay() + shift,
-			g.ignored(), g.boycottUntil() > 0L ? Math.max(1L, g.boycottUntil() + shift) : 0L, gone(g.golemDay(), shift), g.causes(), g.prisoners(),
-			g.wrecked())));
+		state.grievances().forEach((player, g) -> {
+			Map<UUID, UnionState.Cure> cures = new LinkedHashMap<>();
+			g.cures().forEach((id, cure) -> cures.put(id, new UnionState.Cure(cure.until() + shift, cure.points())));
+			grievances.put(player, new UnionState.Grievance(g.name(), g.ordinaryPoints(), g.reasons(), g.lastDay() + shift,
+				g.ignored(), g.boycottUntil() > 0L ? Math.max(1L, g.boycottUntil() + shift) : 0L, gone(g.golemDay(), shift), g.causes(), g.prisoners(),
+				g.wrecked(), cures));
+		});
 		Optional<UnionState.Rally> rally = state.rally().map(r -> new UnionState.Rally(r.culprit(), r.culpritName(), r.demands(), r.day() + shift, r.active(),
 			r.prisoner(), r.petition().map(p -> new UnionState.Petition(p.id(), p.status(), p.deadline() > 0L ? Math.max(1L, p.deadline() + shift) : 0L))));
 		Map<UUID, UnionState.Patron> patrons = new LinkedHashMap<>();
@@ -255,13 +277,14 @@ public final class UnionMath {
 	 * grudge fading by forgive_per_day at the start of each, while there is any; only the days of the window that ends
 	 * today.
 	 */
-	static UnionJournal faded(UnionJournal journal, int points, long quiet, long today, FairTradeConfig.Rallies config) {
-		int forgive = Math.max(0, config.forgivePerDay);
-		long first = Math.max(quiet + 1, UnionJournal.firstDay(today));
-		int left = (int) Math.max(0L, points - Math.max(0L, first - 1 - quiet) * forgive);
-		for (long day = first; day <= today && left > 0 && forgive > 0; day++) {
-			int faded = Math.max(0, left - forgive);
-			journal = journal.add(UnionJournal.Entry.of(day, 0, UnionJournal.Kind.DECAY, "", faded - left, faded));
+	private static UnionJournal faded(UnionJournal journal, UnionState.Grievance g, long since, long today, FairTradeConfig.Rallies config) {
+		long first = Math.max(since + 1, UnionJournal.firstDay(today));
+		int left = endOfDay(g, since, first - 1, config);
+		for (long day = first; day <= today && left > 0; day++) {
+			int faded = endOfDay(g, since, day, config);
+			if (faded < left) {
+				journal = journal.add(UnionJournal.Entry.of(day, 0, UnionJournal.Kind.DECAY, "", faded - left, faded));
+			}
 			left = faded;
 		}
 
@@ -298,7 +321,7 @@ public final class UnionMath {
 	/** What the village held against the player at the end of the day: the grievance as it stood, faded since. */
 	static int endOfDay(UnionState.Grievance g, long since, long day, FairTradeConfig.Rallies config) {
 		long quietDays = Math.max(0L, day - Math.max(since, g.lastDay()));
-		return (int) Math.max(0L, g.points() - quietDays * Math.max(0, config.forgivePerDay));
+		return g.totalAt((int) Math.max(0L, g.ordinaryPoints() - quietDays * Math.max(0, config.forgivePerDay)), day);
 	}
 
 	/**
@@ -390,9 +413,11 @@ public final class UnionMath {
 		b.prisoners().stream().filter(p -> !prisoners.contains(p)).forEach(prisoners::add);
 		List<UnionState.Wrecked> wrecked = new ArrayList<>(a.wrecked());
 		b.wrecked().stream().filter(w -> !wrecked.contains(w)).forEach(wrecked::add);
-		return new UnionState.Grievance(a.name().isEmpty() ? b.name() : a.name(), Math.max(a.points(), b.points()), reasons,
+		Map<UUID, UnionState.Cure> cures = new LinkedHashMap<>(a.cures());
+		b.cures().forEach((id, cure) -> cures.merge(id, cure, (x, y) -> x.until() >= y.until() ? x : y));
+		return new UnionState.Grievance(a.name().isEmpty() ? b.name() : a.name(), Math.max(a.ordinaryPoints(), b.ordinaryPoints()), reasons,
 			Math.max(a.lastDay(), b.lastDay()), Math.max(a.ignored(), b.ignored()), Math.max(a.boycottUntil(), b.boycottUntil()),
-			Math.max(a.golemDay(), b.golemDay()), causes, prisoners, wrecked);
+			Math.max(a.golemDay(), b.golemDay()), causes, prisoners, wrecked, cures);
 	}
 
 	/** What of these a rally may demand put right: all but hits (see {@link UnionState.Reason#rallies}). */
@@ -413,8 +438,8 @@ public final class UnionMath {
 				List<UUID> left = new ArrayList<>(g.prisoners());
 				left.remove(villager);
 				List<UnionState.Wrecked> homes = g.wrecked().stream().filter(w -> !w.villager().equals(villager)).toList();
-				state = state.withGrievance(entry.getKey(), new UnionState.Grievance(g.name(), g.points(), g.reasons(), g.lastDay(), g.ignored(),
-					g.boycottUntil(), g.golemDay(), g.causes(), left, homes));
+				state = state.withGrievance(entry.getKey(), new UnionState.Grievance(g.name(), g.ordinaryPoints(), g.reasons(), g.lastDay(), g.ignored(),
+					g.boycottUntil(), g.golemDay(), g.causes(), left, homes, g.cures()));
 			}
 		}
 
@@ -441,8 +466,8 @@ public final class UnionMath {
 
 		List<UnionState.Wrecked> homes = new ArrayList<>(g.wrecked());
 		homes.add(home);
-		return state.withGrievance(player, new UnionState.Grievance(g.name(), g.points(), g.reasons(), g.lastDay(), g.ignored(), g.boycottUntil(),
-			g.golemDay(), g.causes(), g.prisoners(), homes));
+		return state.withGrievance(player, new UnionState.Grievance(g.name(), g.ordinaryPoints(), g.reasons(), g.lastDay(), g.ignored(), g.boycottUntil(),
+			g.golemDay(), g.causes(), g.prisoners(), homes, g.cures()));
 	}
 
 	/** Plans a rally against the player for tomorrow, demanding they put right what the village holds against them. */
@@ -568,21 +593,21 @@ public final class UnionMath {
 		UUID culprit = rally.get().culprit();
 		UnionState.Grievance g = state.grievance(culprit);
 		UnionState.Grievance after = switch (outcome) {
-			case MET, KEPT, FREED -> new UnionState.Grievance(g.name(), 0, Set.of(), g.lastDay(), 0, 0L, g.golemDay());
-			case PAID -> new UnionState.Grievance(g.name(), g.points() / 2, g.points() / 2 > 0 ? g.reasons() : Set.of(), g.lastDay(), g.ignored(),
-				g.boycottUntil(), g.golemDay(), g.points() / 2 > 0 ? g.causes() : Map.of(), g.points() / 2 > 0 ? g.prisoners() : List.of(),
-				g.points() / 2 > 0 ? g.wrecked() : List.of());
+			case MET, KEPT, FREED -> new UnionState.Grievance(g.name(), 0, Set.of(), g.lastDay(), 0, 0L, g.golemDay(), Map.of(), List.of(), List.of(), g.cures());
+			case PAID -> new UnionState.Grievance(g.name(), g.ordinaryPoints() / 2, g.ordinaryPoints() > 1 ? g.reasons() : Set.of(), g.lastDay(), g.ignored(),
+				g.boycottUntil(), g.golemDay(), g.ordinaryPoints() > 1 ? g.causes() : Map.of(), g.ordinaryPoints() > 1 ? g.prisoners() : List.of(),
+				g.ordinaryPoints() > 1 ? g.wrecked() : List.of(), g.cures());
 			case IGNORED -> {
 				// A rally after a broken promise ignored counts twice.
 				int ignored = g.ignored() + (rally.get().promiseBroken() ? 2 : 1);
 				if (ignored >= Math.max(1, config.boycottAfter) && config.boycottDays > 0) {
 					// The rest of today and boycott_days more.
-					yield new UnionState.Grievance(g.name(), g.points(), g.reasons(), g.lastDay(), ignored, today + 1 + config.boycottDays, g.golemDay(),
-						g.causes(), g.prisoners(), g.wrecked());
+					yield new UnionState.Grievance(g.name(), g.ordinaryPoints(), g.reasons(), g.lastDay(), ignored, today + 1 + config.boycottDays, g.golemDay(),
+						g.causes(), g.prisoners(), g.wrecked(), g.cures());
 				}
 
-				yield new UnionState.Grievance(g.name(), g.points(), g.reasons(), g.lastDay(), ignored, g.boycottUntil(), g.golemDay(), g.causes(),
-					g.prisoners(), g.wrecked());
+				yield new UnionState.Grievance(g.name(), g.ordinaryPoints(), g.reasons(), g.lastDay(), ignored, g.boycottUntil(), g.golemDay(), g.causes(),
+					g.prisoners(), g.wrecked(), g.cures());
 			}
 			case CALLED_OFF -> g;
 		};
@@ -643,13 +668,13 @@ public final class UnionMath {
 
 		// A killing can't be tipped away: its share of the points stays.
 		int killing = causePoints(g).getOrDefault(UnionState.Cause.KILLING, 0);
-		int left = Math.max(Math.min(killing, g.points()), g.points() - points);
-		if (left == g.points()) {
+		int left = Math.max(Math.min(killing, g.ordinaryPoints()), g.ordinaryPoints() - points);
+		if (left == g.ordinaryPoints()) {
 			return state;
 		}
 
 		return state.withGrievance(player, new UnionState.Grievance(g.name(), left, left > 0 ? g.reasons() : Set.of(), g.lastDay(), g.ignored(),
-			g.boycottUntil(), g.golemDay(), left > 0 ? g.causes() : Map.of(), left > 0 ? g.prisoners() : List.of(), left > 0 ? g.wrecked() : List.of()));
+			g.boycottUntil(), g.golemDay(), left > 0 ? g.causes() : Map.of(), left > 0 ? g.prisoners() : List.of(), left > 0 ? g.wrecked() : List.of(), g.cures()));
 	}
 
 	// ---- Thanks ------------------------------------------------------------------------------------------------------
@@ -1059,8 +1084,8 @@ public final class UnionMath {
 			return state;
 		}
 
-		return state.withGrievance(player, new UnionState.Grievance(g.name(), g.points(), g.reasons(), g.lastDay(), g.ignored(), g.boycottUntil(), today,
-			g.causes(), g.prisoners(), g.wrecked()));
+		return state.withGrievance(player, new UnionState.Grievance(g.name(), g.ordinaryPoints(), g.reasons(), g.lastDay(), g.ignored(), g.boycottUntil(), today,
+			g.causes(), g.prisoners(), g.wrecked(), g.cures()));
 	}
 
 	/**
@@ -1084,12 +1109,15 @@ public final class UnionMath {
 			given += Math.max(0, points);
 		}
 
-		if (given <= 0 || g.points() <= 0) {
+		if (g.points() > g.ordinaryPoints()) {
+			shares.put(UnionState.Cause.CURE, g.points() - g.ordinaryPoints());
+		}
+		if (given <= 0 || g.ordinaryPoints() <= 0) {
 			return shares;
 		}
 
 		for (Map.Entry<UnionState.Cause, Integer> entry : g.causes().entrySet()) {
-			int share = (int) Math.round(Math.max(0, entry.getValue()) * (double) Math.min(g.points(), given) / given);
+			int share = (int) Math.round(Math.max(0, entry.getValue()) * (double) Math.min(g.ordinaryPoints(), given) / given);
 			if (share > 0) {
 				shares.put(entry.getKey(), share);
 			}

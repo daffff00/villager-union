@@ -39,10 +39,14 @@ public final class OrderMath {
 	 * most each time.
 	 */
 	public static Quote quote(int price, int reputation, int curedReputation, int heroAmplifier, double multiplier, double floor) {
+		return quote(price, reputation, curedReputation, heroAmplifier, multiplier, floor, 0);
+	}
+
+	public static Quote quote(int price, int reputation, int curedReputation, int heroAmplifier, double multiplier, double floor, int surcharge) {
 		int base = Math.max(1, price);
 		int vanilla = -PriceFloor.reputationDiscount(reputation, PRICE_MULTIPLIER) - PriceFloor.heroDiscount(base, heroAmplifier);
 		PriceFloor.Breakdown breakdown = PriceFloor.breakdown(base, vanilla, curedReputation, PRICE_MULTIPLIER, heroAmplifier,
-			PriceMath.delta(base, multiplier), floor);
+			PriceMath.delta(base, multiplier), floor, surcharge);
 		int total = Math.clamp(breakdown.price(), 1, 2 * MAX_PAYMENT);
 		int deposit = Math.clamp(total / 2, 1, MAX_PAYMENT);
 		return new Quote(deposit, Math.clamp(total - deposit, 0, MAX_PAYMENT), breakdown);

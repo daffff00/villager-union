@@ -54,10 +54,10 @@ import org.jspecify.annotations.Nullable;
  * <p>The numbers of the model (models/item/tablet/*.json) are copied here and in {@link SheetInk}: change one, change both.
  */
 public final class TabletInHand {
-	private static final float BOARD_LENGTH = 14.0F / 16.0F;
-	private static final float BOARD_WIDTH = 10.0F / 16.0F;
+	private static final float BOARD_LENGTH = 14.25F / 16.0F;
+	private static final float BOARD_WIDTH = 10.5F / 16.0F;
 	/** The board's middle, from the middle of the block, in blocks. */
-	private static final Vector3f BOARD = new Vector3f(7.0F / 16.0F - 0.5F, 0.75F / 16.0F - 0.5F, 5.0F / 16.0F - 0.5F);
+	private static final Vector3f BOARD = new Vector3f(7.625F / 16.0F - 0.5F, 0.75F / 16.0F - 0.5F, 4.875F / 16.0F - 0.5F);
 	/** On its side and facing the player, the clip at the left. */
 	private static final Quaternionf ON_ITS_SIDE = new Quaternionf()
 		.setFromNormalized(new Matrix3f(-1.0F, 0.0F, 0.0F, 0.0F, 0.0F, 1.0F, 0.0F, 1.0F, 0.0F));
@@ -66,22 +66,18 @@ public final class TabletInHand {
 	private static final Matrix4fc LEFT = held(-0.25F, 3.25F, -1.25F, -178.29F, 69.65F, -100.0F);
 
 	/** Of the view's height or width, the board fills this much; with the detail page, its sheet and this round it does. */
-	private static final float FILLS = 0.96F;
+	private static final float FILLS = 0.87F;
+	private static final float HELD_SCALE = 0.86F;
 	private static final float SHEET_MARGIN = 0.4F / 16.0F;
 	/** It leans after the mouse by this much at the window's edge, and gets there in about this many milliseconds. */
 	private static final float LEAN_X = (float) Math.toRadians(4.0);
 	private static final float LEAN_Y = (float) Math.toRadians(3.0);
 	private static final double LEAN_MS = 90.0;
 	/** Where the lamps are on the board, and how much of their light is lost over a pixel of the model. */
-	private static final float LAMP_X = 14.5F;
-	private static final float LAMP_Z = 9.0F;
 	private static final float LAMP_FADES = 0.35F;
 	private static final int BOARD_LESS = 3;
-	/** The compass on the board: its middle, how high the needle is and how long each half of it. */
-	private static final float COMPASS_X = 14.9F;
-	private static final float COMPASS_Y = 1.04F;
-	private static final float COMPASS_Z = 1.5F;
-	private static final float NEEDLE = 0.9F;
+	private static final float NEEDLE = 0.47F;
+	private static long rangAt;
 	/** A paper in the hand is written smaller than the union's sheet: this many pixels, and a map this much of its width. */
 	private static final int PAPER_W = 112;
 	private static final int PAPER_H = 154;
@@ -133,6 +129,24 @@ public final class TabletInHand {
 		return System.nanoTime() / 1_000_000L;
 	}
 
+	public static void ring() {
+		rangAt = now();
+	}
+
+	/** Current angle around the bell's pin, also sampled by the in-game test. */
+	public static float swing() {
+		double seconds = (now() - rangAt) / 1000.0;
+		return rangAt == 0 || seconds >= 1.2 || seconds < 0 ? 0 : (float) (0.48 * Math.sin(seconds * 22) * Math.exp(-3.2 * seconds));
+	}
+
+	private static int visibleLight(ItemStack stack) {
+		Player player = Minecraft.getInstance().player;
+		if (player != null && TabletModules.has(stack, TabletModule.LAMP) && !TabletModules.dark(player)) {
+			return 0;
+		}
+		return TabletModules.light(stack);
+	}
+
 	// ---- What is on it ---------------------------------------------------------------------------------------------------
 
 	/** The server told what the sheet says. */
@@ -158,6 +172,7 @@ public final class TabletInHand {
 	}
 
 	public static void clear() {
+		rangAt = 0;
 		glance = null;
 		pages = null;
 		paperOf = null;
@@ -197,13 +212,16 @@ public final class TabletInHand {
 		}
 
 		// The board is lit by its own lamp, a little less than the sheet by it.
-		int lit = LightCoordsUtil.withBlock(light, Math.max(LightCoordsUtil.block(light), TabletModules.light(stack) - BOARD_LESS));
+		int lit = LightCoordsUtil.withBlock(light, Math.max(LightCoordsUtil.block(light), visibleLight(stack) - BOARD_LESS));
+		Matrix4fc display = arm == HumanoidArm.RIGHT ? RIGHT : LEFT;
+		// Keep the bottom rim and the supporting hand inside the view when walking.
+		poseStack.mulPose(new Matrix4f(display).translate(BOARD).translate(0.06F, -0.02F, arm == HumanoidArm.RIGHT ? -0.08F : 0.08F)
+			.scale(HELD_SCALE).translate(-BOARD.x, -BOARD.y, -BOARD.z).mul(new Matrix4f(display).invert()));
 		if (read == null || !reads(minecraft, arm)) {
 			return lit;
 		}
 
 		float share = (float) HandMath.smooth(HandAnimations.tabletRaised());
-		Matrix4fc display = arm == HumanoidArm.RIGHT ? RIGHT : LEFT;
 		Matrix4f camera = new Matrix4f().rotation(minecraft.gameRenderer.mainCamera().rotation());
 		// Where the hand holds it: the middle of the board and how it is turned, as the eyes see it.
 		Matrix4f inHand = new Matrix4f(camera).invert().mul(poseStack.last().pose()).mul(display);
@@ -217,7 +235,8 @@ public final class TabletInHand {
 		float away = (board + (sheet - board) * (float) read.near()) / (2.0F * halfView);
 		lean(minecraft);
 		Quaternionf facing = new Quaternionf().rotationYXZ((float) leanX * LEAN_X, (float) leanY * LEAN_Y, 0.0F).mul(ON_ITS_SIDE);
-		RAISED.translation(at.lerp(new Vector3f(0.0F, 0.0F, -away), share)).rotate(turned.slerp(facing, share)).translate(-BOARD.x, -BOARD.y, -BOARD.z);
+		RAISED.translation(at.lerp(new Vector3f(0.0F, 0.0F, -away), share)).rotate(turned.slerp(facing, share))
+			.scale(HELD_SCALE + (1 - HELD_SCALE) * share).translate(-BOARD.x, -BOARD.y, -BOARD.z);
 		poseStack.mulPose(new Matrix4f(poseStack.last().pose()).invert().mul(camera).mul(RAISED).mul(new Matrix4f(display).invert()));
 		return ConfigManager.get().rallies.tabletNeedsLight ? lit
 			: LightCoordsUtil.withBlock(lit, Math.max(LightCoordsUtil.block(lit), Math.round(READING_LIGHT * share)));
@@ -269,24 +288,51 @@ public final class TabletInHand {
 
 	// ---- Drawing ---------------------------------------------------------------------------------------------------------
 
+	/** Put the end of the player's sleeve under the rim, following the board as it turns to landscape. */
+	public static boolean grip(PoseStack pose, HumanoidArm arm, ItemStack stack) {
+		Minecraft minecraft = Minecraft.getInstance();
+		if (!FairTradeContent.isUnionTablet(stack) || minecraft.player == null || minecraft.player.isInvisible()) {
+			return false;
+		}
+		float raised = reads(minecraft, arm) ? (float) HandMath.smooth(HandAnimations.tabletRaised()) : 0;
+		float side = arm == HumanoidArm.RIGHT ? 1 : -1;
+		pose.pushPose();
+		pose.mulPose(arm == HumanoidArm.RIGHT ? RIGHT : LEFT);
+		pose.translate(BOARD.x, -0.5F, BOARD.z);
+		pose.mulPose(new Matrix4f().rotationY((1 - raised) * (float) Math.PI / 2));
+		pose.translate(-side * (4.7F + raised * 1.6F) / 16, -1.85F / 16, (-3.5F + 1.5F * raised) / 16);
+		pose.mulPose(new Matrix4f().rotationY(side * 0.55F).rotateX(1.65F));
+		pose.scale(0.82F, 0.82F, 0.82F);
+		pose.translate(side * 7.0F / 16, -12.0F / 16, 0);
+		return true;
+	}
+
 	/** Right after the hand's renderer drew this item, with its pose: draws on its sheet. */
 	public static void draw(PoseStack poseStack, SubmitNodeCollector collector, HumanoidArm arm, ItemStack stack, int light) {
 		Minecraft minecraft = Minecraft.getInstance();
-		if (!FairTradeContent.isUnionTablet(stack) || !ConfigManager.get().client.handAnimations) {
+		if (!FairTradeContent.isUnionTablet(stack)) {
 			return;
 		}
 
 		UnionTabletScreen read = reads(minecraft, arm) ? pages : null;
 		double raised = read != null ? HandAnimations.tabletRaised() : 0.0;
-		float lamp = TabletModules.light(stack);
+		int lamp = visibleLight(stack);
 		int block = LightCoordsUtil.block(light);
 		SheetInk.Light lit = lamp <= 0.0F ? (x, z) -> light
-			: (x, z) -> LightCoordsUtil.withBlock(light, Math.max(block, Math.round(lamp - LAMP_FADES * (float) Math.hypot(x - LAMP_X, z - LAMP_Z))));
+			: (x, z) -> LightCoordsUtil.withBlock(light, Math.max(block, Math.round(lamp - LAMP_FADES * (float) Math.hypot(x - TabletFittings.LAMP_X, z - TabletFittings.LAMP_Z))));
 		ItemStack top = read == null ? top(stack) : ItemStack.EMPTY;
 		poseStack.pushPose();
 		poseStack.mulPose(arm == HumanoidArm.RIGHT ? RIGHT : LEFT);
 		poseStack.translate(-0.5F, -0.5F, -0.5F);
 		poseStack.scale(1.0F / 16.0F, 1.0F / 16.0F, 1.0F / 16.0F);
+		TabletFittings.draw(poseStack, collector, stack, light, lamp, swing());
+		if (TabletModules.has(stack, TabletModule.COMPASS)) {
+			drawNeedle(minecraft, poseStack, collector, HandMath.smooth(raised), light);
+		}
+		if (!ConfigManager.get().client.handAnimations) {
+			poseStack.popPose();
+			return;
+		}
 		// The short sheet goes as the tablet turns on its side, the page comes when it is nearly up.
 		if (!top.isEmpty()) {
 			drawPaper(minecraft, top, poseStack, collector, lit, light);
@@ -296,10 +342,6 @@ public final class TabletInHand {
 			}
 		} else {
 			drawPages(minecraft, read, poseStack, collector, HandMath.smooth((raised - 0.6) / 0.4), lit);
-		}
-
-		if (TabletModules.has(stack, TabletModule.COMPASS)) {
-			drawNeedle(minecraft, poseStack, collector, HandMath.smooth(raised), light);
 		}
 
 		poseStack.popPose();
@@ -345,7 +387,8 @@ public final class TabletInHand {
 		double ahead = -Math.sin(yaw) * east + Math.cos(yaw) * south;
 		double right = -Math.cos(yaw) * east - Math.sin(yaw) * south;
 		double turn = Math.PI / 2.0 * onSide + Math.atan2(right, ahead);
-		SheetInk.needle(poseStack, collector, COMPASS_X, COMPASS_Y, COMPASS_Z, (float) Math.cos(turn), (float) Math.sin(turn), NEEDLE, light);
+		SheetInk.needle(poseStack, collector, TabletFittings.COMPASS_X, SheetInk.TOP + 4 * SheetInk.ABOVE, TabletFittings.COMPASS_Z,
+			(float) Math.cos(turn), (float) Math.sin(turn), NEEDLE, light);
 	}
 
 	// ---- A paper on top ----------------------------------------------------------------------------------------------------

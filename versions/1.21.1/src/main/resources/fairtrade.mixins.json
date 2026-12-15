@@ -23,6 +23,8 @@
 		"VillagerHandsMixin",
 		"VillagerMixin",
 		"VillagerPricesMixin",
+		"MobConversionMixin",
+		"ZombieVillagerAccessor",
 		"WalkNodeEvaluatorMixin",
 		"WanderingTraderMixin",
 		"WitherBossMixin"

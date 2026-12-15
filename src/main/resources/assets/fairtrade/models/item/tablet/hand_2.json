@@ -1,0 +1,29 @@
+{
+	"parent": "fairtrade:item/tablet/paper_2",
+	"elements": [
+		{
+			"from": [0.5, 0, -0.375],
+			"to": [14.75, 0.84, 10.125],
+			"faces": {
+				"north": { "uv": [0, 0, 5, 0.5], "texture": "#0" },
+				"east": { "uv": [0, 0, 5, 0.5], "texture": "#0" },
+				"south": { "uv": [0, 0, 5, 0.5], "texture": "#0" },
+				"west": { "uv": [0, 0, 5, 0.5], "texture": "#0" },
+				"up": { "uv": [0, 0, 7, 5], "texture": "#0" },
+				"down": { "uv": [0, 0, 7, 5], "texture": "#0" }
+			}
+		},
+		{
+			"from": [2, 0.84, 1],
+			"to": [13, 0.85, 9],
+			"faces": {
+				"north": { "uv": [0, 0, 5, 0.5], "texture": "#23" },
+				"east": { "uv": [0, 0, 5, 0.5], "texture": "#23" },
+				"south": { "uv": [0, 0, 5, 0.5], "texture": "#23" },
+				"west": { "uv": [0, 0, 5, 0.5], "texture": "#23" },
+				"up": { "uv": [0, 0, 5.5, 4], "texture": "#23" },
+				"down": { "uv": [0, 0, 5.5, 4], "texture": "#23" }
+			}
+		}
+	]
+}

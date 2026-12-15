@@ -217,7 +217,9 @@ public final class Orders {
 		Component reason = tier < 3 ? ServerText.tr("fairtrade.order.needs_store")
 			: missing != null ? ServerText.tr("fairtrade.order.needs_station", Crafting.need(missing)) : null;
 		VanillaDiscounts discounts = VanillaDiscounts.of(villager, player);
-		OrderMath.Quote price = OrderMath.quote(config.price, discounts.reputation(), discounts.cured(), discounts.heroAmplifier(), multiplier * Perks.orderPrice(villager, level, player), floor);
+		int reputation = discounts.repeated() ? discounts.reputation() - discounts.cured() : discounts.reputation();
+		OrderMath.Quote price = OrderMath.quote(config.price, reputation, discounts.repeated() ? 0 : discounts.cured(), discounts.heroAmplifier(),
+			multiplier * Perks.orderPrice(villager, level, player), floor, discounts.surcharge(config.price));
 		int duration = (int) Math.round(Math.max(0.01, config.workDays) * WORK_DAY * Perks.orderTime(villager, level, player));
 		QUOTE.set(villager, new Quote(player.getUUID(), price, duration, reason, level.getGameTime() + QUOTE_TICKS));
 		if (reason == null && !Platform.INSTANCE.canSend(player, OrderQuotePayload.TYPE)) {

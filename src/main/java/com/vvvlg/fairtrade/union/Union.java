@@ -418,6 +418,15 @@ public final class Union {
 
 	// ---- Offences ----------------------------------------------------------------------------------------------------
 
+	public static void repeatCure(ServerLevel level, BlockPos bell, Villager villager, UUID identity, UUID healer, long until, int points) {
+		UnionState state = atLoaded(level, bell);
+		if (state != null) {
+			ServerPlayer online = level.getServer().getPlayerList().getPlayer(healer);
+			String name = online == null ? state.grievance(healer).name() : online.getScoreboardName();
+			save(level, bell, UnionMath.repeatCure(state, healer, name, identity, until, points, tick(level), who(villager)));
+		}
+	}
+
 	private static void offend(ServerLevel level, BlockPos bell, UUID player, String name, UnionState.Reason reason, UnionState.Cause cause,
 		int points, String who, @Nullable UUID prisoner) {
 		UnionState state = at(level, bell);
@@ -1887,8 +1896,8 @@ public final class Union {
 
 		UnionState.Grievance g = state.grievance(player.getUUID());
 		long until = boycott ? state.day() + Math.max(1, ConfigManager.get().rallies.boycottDays) : 0L;
-		save(level, bell, state.withGrievance(player.getUUID(), new UnionState.Grievance(player.getScoreboardName(), g.points(), g.reasons(), g.lastDay(),
-			Math.max(0, ignored), until, -1L, g.causes(), g.prisoners(), g.wrecked())));
+		save(level, bell, state.withGrievance(player.getUUID(), new UnionState.Grievance(player.getScoreboardName(), g.ordinaryPoints(), g.reasons(), g.lastDay(),
+			Math.max(0, ignored), until, -1L, g.causes(), g.prisoners(), g.wrecked(), g.cures())));
 		GolemWarning.clear();
 		UPDATED.remove(GlobalPos.of(level.dimension(), bell));
 		return true;

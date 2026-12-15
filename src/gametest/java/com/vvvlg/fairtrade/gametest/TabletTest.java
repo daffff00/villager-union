@@ -322,7 +322,14 @@ public class TabletTest implements FabricClientGameTest {
 					new UnionState.Grievance(g.name(), points, g.reasons(), g.lastDay(), g.ignored(), g.boycottUntil(), g.golemDay(), g.causes(),
 						g.prisoners(), g.wrecked())));
 			});
-			context.waitTicks(25);
+			if (points == 0) {
+				context.waitTicks(25);
+			} else {
+				for (int wait = 0; wait < 45 && context.computeOnClient(mc -> TabletInHand.swing()) == 0; wait++) {
+					context.waitTicks(1);
+				}
+				require(context.computeOnClient(mc -> TabletInHand.swing()) != 0, "the tablet bell did not swing on the alert");
+			}
 		}
 
 		context.takeScreenshot("fairtrade_module_bell");
@@ -332,6 +339,7 @@ public class TabletTest implements FabricClientGameTest {
 		server.runCommand("tp @a 0.5 206 2760.5 180 10");
 		context.waitTicks(60);
 		UnionGlancePayload far = context.computeOnClient(mc -> TabletInHand.glance());
+		require(context.computeOnClient(mc -> TabletInHand.swing()) == 0, "the tablet bell kept swinging");
 		require(far.blank() && far.compass().isPresent(), "the compass far off: " + far);
 		context.takeScreenshot("fairtrade_module_compass_far");
 		context.getInput().pressKey(options -> options.keyUse);

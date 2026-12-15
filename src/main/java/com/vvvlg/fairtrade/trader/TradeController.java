@@ -219,9 +219,10 @@ public final class TradeController {
 			}
 
 			int markup = PriceMath.delta(base, offerMultiplier(session, i, config.pricing));
-			PriceFloor.Breakdown price = PriceFloor.breakdown(base, offer.getSpecialPriceDiff(), discounts.cured(), offer.getPriceMultiplier(),
-				discounts.heroAmplifier(), markup, floor);
-			int change = price.markup() + price.raised();
+			int vanilla = offer.getSpecialPriceDiff() + discounts.correction(offer.getPriceMultiplier());
+			PriceFloor.Breakdown price = PriceFloor.breakdown(base, vanilla, discounts.repeated() ? 0 : discounts.cured(), offer.getPriceMultiplier(),
+				discounts.heroAmplifier(), markup, floor, discounts.surcharge(base));
+			int change = price.diff() - offer.getSpecialPriceDiff();
 			if (change != 0) {
 				offer.addToSpecialPriceDiff(change);
 			}

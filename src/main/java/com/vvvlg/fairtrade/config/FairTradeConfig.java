@@ -95,6 +95,9 @@ public final class FairTradeConfig {
 		public double priceFloor = 0.3;
 		/** The same for a villager kept locked up or in a boat, or overworked: curing it doesn't make a cell pay. */
 		public double priceFloorMistreated = 0.55;
+		/** A second cure inside this window suspends the cure discount for another full window. */
+		public int repeatCureDays = 3;
+		public double repeatCureMarkup = 0.10;
 	}
 
 	public static final class Multipliers {
@@ -438,6 +441,7 @@ public final class FairTradeConfig {
 		public boolean enabled = true;
 		/** Points for trading with a villager locked up or in a boat (once a day for each villager). */
 		public int prisonerPoints = 3;
+		public int repeatCurePoints = 1;
 		/** Points for killing a villager of the village. */
 		public int killingPoints = 5;
 		/** Points for a schedule that worked a villager into sick leave, to the player who set it. */
@@ -1231,6 +1235,7 @@ public final class FairTradeConfig {
 
 		Rallies u = this.rallies;
 		u.prisonerPoints = Math.clamp(u.prisonerPoints, 0, 100);
+		u.repeatCurePoints = Math.clamp(u.repeatCurePoints, 0, 100);
 		u.killingPoints = Math.clamp(u.killingPoints, 0, 100);
 		u.overworkPoints = Math.clamp(u.overworkPoints, 0, 100);
 		u.childPoints = Math.clamp(u.childPoints, 0, 100);
@@ -1357,6 +1362,8 @@ public final class FairTradeConfig {
 		p.maxMultiplier = clamp(p.maxMultiplier, 1.0, 64.0);
 		p.priceFloor = clamp(p.priceFloor, 0.0, 1.0);
 		p.priceFloorMistreated = clamp(p.priceFloorMistreated, 0.0, 1.0);
+		p.repeatCureDays = Math.max(0, p.repeatCureDays);
+		p.repeatCureMarkup = clamp(p.repeatCureMarkup, 0.0, 1.0);
 		Multipliers m = p.multipliers;
 		m.inVehicle = clamp(m.inVehicle, 0.01, 64.0);
 		m.confined = clamp(m.confined, 0.01, 64.0);
