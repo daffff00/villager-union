@@ -131,9 +131,10 @@ public final class TabletInHand {
 
 	public static void ring() {
 		rangAt = now();
+		TabletBell.ring(rangAt);
 	}
 
-	/** Current angle around the bell's pin, also sampled by the in-game test. */
+	/** How the bell's clapper shakes after it rang, also sampled by the in-game test. */
 	public static float swing() {
 		double seconds = (now() - rangAt) / 1000.0;
 		return rangAt == 0 || seconds >= 1.2 || seconds < 0 ? 0 : (float) (0.48 * Math.sin(seconds * 22) * Math.exp(-3.2 * seconds));
@@ -325,7 +326,7 @@ public final class TabletInHand {
 		poseStack.mulPose(arm == HumanoidArm.RIGHT ? RIGHT : LEFT);
 		poseStack.translate(-0.5F, -0.5F, -0.5F);
 		poseStack.scale(1.0F / 16.0F, 1.0F / 16.0F, 1.0F / 16.0F);
-		TabletFittings.draw(poseStack, collector, stack, light, lamp, swing());
+		TabletFittings.draw(poseStack, collector, arm, stack, light, lamp, swing());
 		if (TabletModules.has(stack, TabletModule.COMPASS)) {
 			drawNeedle(minecraft, poseStack, collector, HandMath.smooth(raised), light);
 		}

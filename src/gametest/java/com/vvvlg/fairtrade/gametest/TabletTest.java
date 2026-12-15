@@ -4,9 +4,11 @@ import static com.vvvlg.fairtrade.gametest.Arena.player;
 import static com.vvvlg.fairtrade.gametest.Arena.require;
 
 import com.mojang.blaze3d.platform.InputConstants;
+import com.vvvlg.fairtrade.FairTrade;
 import com.vvvlg.fairtrade.GameEvents;
 import com.vvvlg.fairtrade.advancement.FairTradeAdvancements;
 import com.vvvlg.fairtrade.client.HandAnimations;
+import com.vvvlg.fairtrade.client.union.TabletBell;
 import com.vvvlg.fairtrade.client.union.TabletInHand;
 import com.vvvlg.fairtrade.client.union.UnionTabletScreen;
 import com.vvvlg.fairtrade.config.ConfigManager;
@@ -314,6 +316,18 @@ public class TabletTest implements FabricClientGameTest {
 		context.takeScreenshot("fairtrade_module_map");
 		context.runOnClient(mc -> mc.gui.setScreen(null));
 
+		// The bell hangs towards the ground: along the frame held up, with the eyes down, and under the board read on its side.
+		server.runCommand("tp @a 0.5 206 2590.5 0 25");
+		this.bellHangs(context, "fairtrade_module_bell_held", 10.0);
+		server.runCommand("tp @a 0.5 206 2590.5 0 75");
+		this.bellHangs(context, "fairtrade_module_bell_down", 10.0);
+		server.runCommand("tp @a 0.5 206 2590.5 0 25");
+		this.use(context);
+		this.raised(context);
+		this.bellHangs(context, "fairtrade_module_bell_raised", 10.0);
+		context.runOnClient(mc -> mc.gui.setScreen(null));
+		context.waitTicks(20);
+
 		// The village got worse: the bell on the tablet rings (its line is over the hotbar).
 		for (int points : new int[] {0, 20}) {
 			server.runOnServer(s -> {
@@ -329,6 +343,13 @@ public class TabletTest implements FabricClientGameTest {
 					context.waitTicks(1);
 				}
 				require(context.computeOnClient(mc -> TabletInHand.swing()) != 0, "the tablet bell did not swing on the alert");
+				double most = 0.0;
+				for (int tick = 0; tick < 20; tick++) {
+					most = Math.max(most, context.computeOnClient(mc -> TabletBell.tilt(mc.player.getMainArm())));
+					context.waitTicks(1);
+				}
+
+				require(most > 15.0, "the tablet's bell was not knocked on the alert: " + most);
 			}
 		}
 
@@ -354,6 +375,15 @@ public class TabletTest implements FabricClientGameTest {
 			require(waited < 40, "the tablet in the hand didn't open");
 			context.waitTicks(1);
 		}
+	}
+
+	/** The bell module settles and hangs within this many degrees of straight down. */
+	private void bellHangs(ClientGameTestContext context, String screenshot, double most) {
+		context.waitTicks(70);
+		double tilt = context.computeOnClient(mc -> TabletBell.tilt(mc.player.getMainArm()));
+		FairTrade.LOGGER.info("[fairtrade] {}: the tablet's bell hangs {} degrees from straight down", screenshot, Math.round(tilt));
+		context.takeScreenshot(screenshot);
+		require(tilt >= 0.0 && tilt < most, "the tablet's bell doesn't hang down (" + screenshot + "): " + tilt);
 	}
 
 	/** Draws the page in full and lets the tablet come to rest. */

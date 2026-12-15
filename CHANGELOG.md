@@ -49,10 +49,12 @@ For Minecraft **26.2**, **26.3** and **1.21.1**, on Fabric and NeoForge. Worlds 
   the clip. Being hurt puts it down. A paper on top shows its own words there, and a map its picture.
 - **Modules for the union tablet.** Crafted, and put on and taken off in the inventory with a right-click, as papers are;
   one of each on a tablet. On 26.2 and 26.3 your hand supports the tablet. Its wooden frame holds the lamp, compass,
-  clip and stamp, with a little swinging bell below the paper. The map has its own page.
+  clip and stamp. The bell is a little 3D bell on a short chain at the frame's edge: it always hangs towards the
+  ground, along the frame when you read the tablet and under it when you tilt it, swings a little as you walk, turn
+  and move, and settles. The map has its own page.
   - *Glowstone lamp*: a dim light, for ever. *Redstone lamp*: a bright one on redstone dust (right-click it on, 10 minutes
     a dust, up to 8); it burns only in a hand and in the dark. There is room for one lamp.
-  - *Bell*: rings when the village near you gets angrier. *Compass*: its needle points to the bell, and far from one to
+  - *Bell*: rings and swings hard when the village near you gets angrier. *Compass*: its needle points to the bell, and far from one to
     the nearest village that knows you. *Map*: a page with the village's shops, the bell and you.
   - *Big clip*: 3 papers more, held by its plate instead of the pins. Papers already on a tablet stay when it holds
     fewer (the clip taken off, the setting lowered): only no new ones go on until there is room. A settings file of a

@@ -8,9 +8,8 @@ import java.util.List;
 
 import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.util.LightCoordsUtil;
+import net.minecraft.world.entity.HumanoidArm;
 import net.minecraft.world.item.ItemStack;
-
-import org.joml.Matrix4f;
 
 /** Inlaid hardware on the hand model. The rim is 228 x 168, the paper occupies [28,204) x [18,146). */
 final class TabletFittings {
@@ -43,8 +42,6 @@ final class TabletFittings {
 	private static final SheetInk PINS = pins().flattened(WIDTH, HEIGHT);
 	private static final SheetInk CLIP = clip().flattened(WIDTH, HEIGHT);
 	private static final SheetInk DIAL = dial().flattened(WIDTH, HEIGHT);
-	private static final SheetInk SOCKET = socket().flattened(WIDTH, HEIGHT);
-	private static final SheetInk BELL = bell().flattened(WIDTH, HEIGHT);
 	private static final SheetInk SEAL = seal().flattened(WIDTH, HEIGHT);
 	private static final SheetInk AMBER = lamp(0xFFDD9134, 0xFFFFCE60).flattened(WIDTH, HEIGHT);
 	private static final SheetInk BRIGHT = lamp(0xFFFFC14D, 0xFFFFF1C0).flattened(WIDTH, HEIGHT);
@@ -53,7 +50,7 @@ final class TabletFittings {
 	private TabletFittings() {
 	}
 
-	static void draw(PoseStack pose, SubmitNodeCollector collector, ItemStack tablet, int light, int lamp, float swing) {
+	static void draw(PoseStack pose, SubmitNodeCollector collector, HumanoidArm arm, ItemStack tablet, int light, int lamp, float swing) {
 		List<TabletModule> modules = TabletModules.on(tablet);
 		SheetInk.Light ambient = (x, z) -> light;
 		FRAME.submit(pose, collector, RIM, 1, ambient);
@@ -75,15 +72,7 @@ final class TabletFittings {
 			lens.submit(pose, collector, RIM, 2, (x, z) -> lit);
 		}
 		if (modules.contains(TabletModule.BELL)) {
-			SOCKET.submit(pose, collector, RIM, 2, ambient);
-			pose.pushPose();
-			float pivotX = LEFT - 114 * PIXEL;
-			float pivotZ = TOP - 150 * PIXEL;
-			pose.translate(pivotX, 0, pivotZ);
-			pose.mulPose(new Matrix4f().rotationY(swing));
-			pose.translate(-pivotX, 0, -pivotZ);
-			BELL.submit(pose, collector, RIM, 3, ambient);
-			pose.popPose();
+			TabletBell.draw(pose, collector, arm, light, swing);
 		}
 	}
 
@@ -202,23 +191,4 @@ final class TabletFittings {
 		return ink;
 	}
 
-	private static SheetInk socket() {
-		SheetInk ink = new SheetInk(1);
-		ink.fill(99, 147, 129, 167, COPPER);
-		ink.fill(100, 147, 128, 166, SHADE);
-		ink.fill(102, 149, 126, 165, BLACK);
-		ink.fill(112, 148, 116, 151, EDGE);
-		return ink;
-	}
-
-	private static SheetInk bell() {
-		SheetInk ink = new SheetInk(1);
-		ink.fill(113, 150, 115, 164, BRASS);
-		ink.fill(110, 153, 118, 160, BRASS);
-		ink.fill(111, 152, 117, 159, GOLD);
-		ink.fill(111, 154, 113, 158, 0xFFFFF0A0);
-		ink.fill(109, 158, 119, 161, BRASS);
-		ink.fill(107, 160, 121, 162, GOLD);
-		return ink;
-	}
 }
