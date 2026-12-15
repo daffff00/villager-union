@@ -23,7 +23,7 @@ import org.joml.Vector3f;
  * What a page draws, put on the sheet of the tablet's model ({@link TabletInHand}): its pixels as little quads, its
  * letters as the game's text, lit by the world. The pose is the model's, in its pixels: it lies flat, the clip towards +x.
  */
-final class SheetInk implements PaperCanvas {
+public final class SheetInk implements PaperCanvas {
 	/** The model's sheet: how high its face is, its end under the clip, how long it is, its side, how wide it is. */
 	static final float TOP = 0.85F;
 	static final float CLIP_END = 13.0F;
@@ -49,7 +49,7 @@ final class SheetInk implements PaperCanvas {
 
 	/** The light at a place on the board, as the game packs it. */
 	@FunctionalInterface
-	interface Light {
+	public interface Light {
 		int at(float x, float z);
 	}
 
@@ -57,7 +57,7 @@ final class SheetInk implements PaperCanvas {
 	}
 
 	/** @param shown  all of it is only this much there, 0 to 1 */
-	SheetInk(double shown) {
+	public SheetInk(double shown) {
 		this.shown = Math.clamp(shown, 0.0, 1.0);
 	}
 
@@ -82,7 +82,7 @@ final class SheetInk implements PaperCanvas {
 	}
 
 	/** A clean sheet of this many pixels, with its fibres. */
-	static SheetInk blank(int width, int height) {
+	public static SheetInk blank(int width, int height) {
 		SheetInk paper = new SheetInk(1.0);
 		// In squares: a lamp lights the near ones better.
 		for (int i = 0; i < SQUARES; i++) {
@@ -100,10 +100,27 @@ final class SheetInk implements PaperCanvas {
 
 	/** Bake opaque pixel art once into disjoint rectangles. Coplanar overdraw flickers at oblique angles. */
 	SheetInk flattened(int width, int height) {
+		return this.flattened(width, height, false);
+	}
+
+	/**
+	 * The same, the letters left out; blended, a see-through fill is mixed into what lies under it on the sheet, as the
+	 * screen would show it, where else it takes its place.
+	 */
+	public SheetInk flattened(int width, int height, boolean blended) {
 		int[][] pixels = new int[height][width];
 		for (int[] fill : fills) {
-			for (int y = fill[1]; y < fill[3]; y++) {
-				Arrays.fill(pixels[y], fill[0], fill[2], fill[4]);
+			int x0 = Math.clamp(fill[0], 0, width);
+			int x1 = Math.clamp(fill[2], 0, width);
+			for (int y = Math.max(0, fill[1]); y < Math.min(height, fill[3]); y++) {
+				if (!blended || fill[4] >>> 24 == 0xFF) {
+					Arrays.fill(pixels[y], x0, x1, fill[4]);
+					continue;
+				}
+
+				for (int x = x0; x < x1; x++) {
+					pixels[y][x] = over(fill[4], pixels[y][x]);
+				}
 			}
 		}
 		SheetInk result = new SheetInk(1);
@@ -129,8 +146,30 @@ final class SheetInk implements PaperCanvas {
 		return result;
 	}
 
+	/** One color over another, as the screen mixes them. */
+	private static int over(int top, int under) {
+		double a = (top >>> 24) / 255.0;
+		double b = (under >>> 24) / 255.0 * (1.0 - a);
+		double out = a + b;
+		if (out <= 0.0) {
+			return 0;
+		}
+
+		int red = (int) Math.round(((top >> 16 & 0xFF) * a + (under >> 16 & 0xFF) * b) / out);
+		int green = (int) Math.round(((top >> 8 & 0xFF) * a + (under >> 8 & 0xFF) * b) / out);
+		int blue = (int) Math.round(((top & 0xFF) * a + (under & 0xFF) * b) / out);
+		return (int) Math.round(out * 255.0) << 24 | red << 16 | green << 8 | blue;
+	}
+
+	/** Only its letters, to go over its pixels flattened. */
+	public SheetInk letters() {
+		SheetInk result = new SheetInk(1);
+		result.letters.addAll(this.letters);
+		return result;
+	}
+
 	/** Hands it to the renderer: this many layers over the model's sheet the pixels, the letters a layer over them. */
-	void submit(PoseStack poseStack, SubmitNodeCollector collector, Surface surface, int layer, Light light) {
+	public void submit(PoseStack poseStack, SubmitNodeCollector collector, Surface surface, int layer, Light light) {
 		if (!this.fills.isEmpty()) {
 			collector.order(layer).submitCustomGeometry(poseStack, RenderTypes.text(WHITE), (pose, buffer) -> {
 				Quads quads = new Quads(pose, buffer, light);
@@ -202,7 +241,7 @@ final class SheetInk implements PaperCanvas {
 	// ---- Where a page's pixels are on the model --------------------------------------------------------------------------
 
 	/** A page on the model: frame is the place of x, y with a pixel to the right, one down and one up from the paper. */
-	interface Surface {
+	public interface Surface {
 		void frame(float x, float y, Matrix4f into);
 	}
 

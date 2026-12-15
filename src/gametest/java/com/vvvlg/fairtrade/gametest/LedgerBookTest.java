@@ -3,6 +3,7 @@ package com.vvvlg.fairtrade.gametest;
 import static com.vvvlg.fairtrade.gametest.Arena.require;
 
 import com.vvvlg.fairtrade.client.ledger.LedgerBookScreen;
+import com.vvvlg.fairtrade.client.ledger.LedgerInHand;
 import com.vvvlg.fairtrade.ledger.LedgerCatalog;
 import com.vvvlg.fairtrade.ledger.ProfessionInfo;
 
@@ -65,18 +66,31 @@ public class LedgerBookTest implements FabricClientGameTest {
 			require(!librarian.shop().scored().isEmpty(), "the librarian's shop rule is empty");
 
 			// Right-click in the air with the ledger.
+			// It comes up from the hand before the eyes, opening, and the screen's spread comes in over it.
 			context.getInput().pressKey(options -> options.keyUse);
-			context.waitTicks(10);
+			context.waitTicks(3);
+			require(context.computeOnClient(mc -> LedgerInHand.raised()) > 0.0, "the ledger did not come up from the hand");
+			context.takeScreenshot("fairtrade_ledger_rising");
+			context.waitTicks(12);
 			String tab = context.computeOnClient(mc -> mc.gui.screen() instanceof LedgerBookScreen book ? book.tabKey() : null);
 			require(tab != null, "the ledger did not open as a book");
+			require(context.computeOnClient(mc -> LedgerInHand.raised()) >= 1.0, "the ledger is not up before the eyes for its screen");
 			context.takeScreenshot("fairtrade_ledger_guide");
+			// The book behind the spread, the spread left out: it lies just under it.
+			context.runOnClient(mc -> LedgerBookScreen.onlyBook(true));
+			context.waitTicks(1);
+			context.takeScreenshot("fairtrade_ledger_book_behind");
+			context.runOnClient(mc -> LedgerBookScreen.onlyBook(false));
 
+			// A page goes over, caught halfway.
 			context.runOnClient(mc -> book(mc).turn(1));
 			context.waitTicks(2);
+			context.takeScreenshot("fairtrade_ledger_page_going_over");
+			context.waitTicks(5);
 			context.takeScreenshot("fairtrade_ledger_guide_chapter");
 
 			context.runOnClient(mc -> book(mc).openTab("professions"));
-			context.waitTicks(2);
+			context.waitTicks(7);
 			context.takeScreenshot("fairtrade_ledger_professions");
 
 			context.runOnClient(mc -> book(mc).openProfession(LIBRARIAN));
@@ -85,26 +99,31 @@ public class LedgerBookTest implements FabricClientGameTest {
 			int[] spreads = context.computeOnClient(mc -> book(mc).spreads());
 			require(spreads[1] >= 2, "the librarian's trades don't get pages of their own: " + spreads[1] + " spreads");
 			context.runOnClient(mc -> book(mc).turn(1));
-			context.waitTicks(2);
+			context.waitTicks(7);
 			context.takeScreenshot("fairtrade_ledger_librarian_2");
 			context.runOnClient(mc -> book(mc).turn(1));
-			context.waitTicks(2);
+			context.waitTicks(7);
 			context.takeScreenshot("fairtrade_ledger_librarian_trades");
 
 			context.runOnClient(mc -> book(mc).openTab("village"));
-			context.waitTicks(2);
+			context.waitTicks(7);
 			context.takeScreenshot("fairtrade_ledger_village");
 			context.runOnClient(mc -> book(mc).openVillager(this.villagerId));
 			context.waitTicks(5);
 			require(context.computeOnClient(mc -> book(mc).villagerShown()) == this.villagerId, "the villager's page did not open");
 			context.takeScreenshot("fairtrade_ledger_villager_page");
 			context.runOnClient(mc -> book(mc).turn(1));
-			context.waitTicks(2);
+			context.waitTicks(7);
 			context.takeScreenshot("fairtrade_ledger_villager_trades");
 
-			// Closed and opened again: it opens where it was left.
+			// Closed and opened again: it opens where it was left. Closed, it goes back down into the hand.
 			context.runOnClient(mc -> book(mc).onClose());
+			context.waitTicks(3);
+			double lowering = context.computeOnClient(mc -> LedgerInHand.raised());
+			require(lowering > 0.0 && lowering < 1.0, "the ledger is not going back down into the hand: " + lowering);
+			context.takeScreenshot("fairtrade_ledger_lowering");
 			context.waitTicks(5);
+			require(context.computeOnClient(mc -> LedgerInHand.raised()) <= 0.0, "the ledger did not go back into the hand");
 			context.getInput().pressKey(options -> options.keyUse);
 			context.waitTicks(10);
 			String reopened = context.computeOnClient(mc -> mc.gui.screen() instanceof LedgerBookScreen book ? book.tabKey() : null);
@@ -114,7 +133,7 @@ public class LedgerBookTest implements FabricClientGameTest {
 
 			// The ledger on the villager opens its page.
 			context.getInput().lookAt(new BlockPos(0, 201, 2));
-			context.waitTicks(2);
+			context.waitTicks(7);
 			context.getInput().pressKey(options -> options.keyUse);
 			context.waitTicks(10);
 			int shown = context.computeOnClient(mc -> mc.gui.screen() instanceof LedgerBookScreen book ? book.villagerShown() : -2);

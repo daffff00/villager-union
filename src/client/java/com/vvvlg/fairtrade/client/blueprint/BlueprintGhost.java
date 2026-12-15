@@ -464,10 +464,72 @@ public final class BlueprintGhost {
 
 	/** Items still needed for the layers shown: what is missing there and what is in the way, the most first. */
 	public List<BlueprintMaterials.Material> stillNeeded() {
+		return this.stillNeeded(this::shows);
+	}
+
+	/** Items still needed for one layer, the most first. */
+	public List<BlueprintMaterials.Material> stillNeeded(int layer) {
+		return this.stillNeeded(shown -> shown == layer);
+	}
+
+	/** How a cell of a layer stands, for the plan in the book in the hand. */
+	public enum Mark {
+		DONE, MISSING, WRONG
+	}
+
+	/** A block of a layer on the plan: where it is from the north-west corner in the world, and how it stands. */
+	public record PlanCell(int x, int z, BlockState state, Mark mark) {
+	}
+
+	/** The blocks of a layer as they were at the last check, turned as in the world, north up. */
+	public List<PlanCell> plan(int layer) {
+		List<PlanCell> cells = new ArrayList<>();
+		if (layer < 0 || layer >= this.shape.height()) {
+			return cells;
+		}
+
+		LongOpenHashSet missingAt = new LongOpenHashSet();
+		LongOpenHashSet wrongAt = new LongOpenHashSet();
+		this.missing.forEach(cell -> missingAt.add(cell.pos().asLong()));
+		this.wrong.forEach(cell -> wrongAt.add(cell.pos().asLong()));
+		BlueprintPlacement placement = this.placement();
+		for (int z = 0; z < this.shape.depth(); z++) {
+			for (int x = 0; x < this.shape.width(); x++) {
+				BlockState state = this.shape.get(x, layer, z);
+				if (state == null || state.isAir()) {
+					continue;
+				}
+
+				BlockPos pos = placement.world(x, layer, z);
+				long at = pos.asLong();
+				Mark mark = wrongAt.contains(at) ? Mark.WRONG : missingAt.contains(at) ? Mark.MISSING : Mark.DONE;
+				cells.add(new PlanCell(pos.getX() - this.origin.getX(), pos.getZ() - this.origin.getZ(), state.rotate(this.rotation), mark));
+			}
+		}
+
+		return cells;
+	}
+
+	/** Blocks a layer has in all. */
+	public int count(int layer) {
+		int count = 0;
+		for (int z = 0; z < this.shape.depth(); z++) {
+			for (int x = 0; x < this.shape.width(); x++) {
+				BlockState state = this.shape.get(x, layer, z);
+				if (state != null && !state.isAir()) {
+					count++;
+				}
+			}
+		}
+
+		return count;
+	}
+
+	private List<BlueprintMaterials.Material> stillNeeded(java.util.function.IntPredicate layers) {
 		Map<Item, Integer> needed = new HashMap<>();
 		for (List<Cell> cells : List.of(this.missing, this.wrong)) {
 			for (Cell cell : cells) {
-				if (this.shows(cell.layer())) {
+				if (layers.test(cell.layer())) {
 					for (ItemStack stack : BlueprintMaterials.items(cell.state())) {
 						needed.merge(stack.getItem(), stack.getCount(), Integer::sum);
 					}

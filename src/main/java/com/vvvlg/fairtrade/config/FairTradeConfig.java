@@ -624,6 +624,12 @@ public final class FairTradeConfig {
 		public boolean holidayGarlands = true;
 		/** The ledger opens in the hand before its screen does, the tablet is read in the hand itself (26.x). */
 		public boolean handAnimations = true;
+		/** While a blueprint's ghost is shown, the ledger in the hand lies open with the plan of its layer (26.x, with handAnimations). */
+		public boolean blueprintInHand = true;
+		/** Now and then, standing still, the player does something with that open ledger: half shuts it, turns it to the cover. */
+		public boolean ledgerFidgets = true;
+		/** The ledger in the hand comes up before the eyes for its screen, the world seen round it (26.x, with handAnimations). */
+		public boolean ledgerRaised = true;
 	}
 
 	/**

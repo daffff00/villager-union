@@ -14,6 +14,7 @@ import com.vvvlg.fairtrade.network.BlueprintRequestPayload;
 import com.vvvlg.fairtrade.network.LedgerBookPayload;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
@@ -98,6 +99,8 @@ public class LedgerBookScreen extends Screen {
 	static final int LINE_H = 9;
 	static final int HOVER = 0x30465E9C;
 
+	private static boolean onlyBook;
+
 	/** Where the book was left, so the next opening continues there. */
 	private static Tab lastTab = Tab.GUIDE;
 	private static @Nullable Identifier lastProfession;
@@ -122,6 +125,15 @@ public class LedgerBookScreen extends Screen {
 	private float scale = 1.0F;
 	private int left;
 	private int top;
+	/** The book came up from the hand to where it is drawn: its paper comes in over the model, and the world is seen. */
+	private boolean raised;
+	private long openedAt = now();
+	/** What was last drawn, to see a page turned: the tab, the page opened in it and the spread. */
+	private @Nullable Object shownPage;
+	private int shownSpread = -1;
+	/** When a page last went over, and whether back. */
+	private long turnedAt = Long.MIN_VALUE / 2;
+	private boolean turnedBack;
 
 	public LedgerBookScreen(LedgerBookPayload data) {
 		super(Component.translatable("item.fairtrade.ledger"));
@@ -177,13 +189,47 @@ public class LedgerBookScreen extends Screen {
 
 	@Override
 	protected void init() {
-		// The whole album with its tabs and ribbon must fit; on a small screen it is drawn smaller.
+		float[] spread = spread(this.width, this.height);
+		this.left = Math.round(spread[0]);
+		this.top = Math.round(spread[1]);
+		this.scale = spread[2];
+		this.rebuild();
+	}
+
+	/**
+	 * Where the spread lies on a screen this big: its left, its top and its scale. The whole album with its tabs and
+	 * ribbon must fit; on a small screen it is drawn smaller. The ledger in the hand comes up to just there.
+	 */
+	static float[] spread(int width, int height) {
 		int needW = SPREAD_W + 8;
 		int needH = SPREAD_H + TAB_RISE + RIBBON_H + 8;
-		this.scale = Math.min(1.0F, Math.min(this.width / (float) needW, this.height / (float) needH));
-		this.left = Math.round((this.width - SPREAD_W * this.scale) / 2.0F);
-		this.top = Math.round((this.height - (SPREAD_H + RIBBON_H - TAB_RISE) * this.scale) / 2.0F);
-		this.rebuild();
+		float scale = Math.min(1.0F, Math.min(width / (float) needW, height / (float) needH));
+		return new float[] {Math.round((width - SPREAD_W * scale) / 2.0F), Math.round((height - (SPREAD_H + RIBBON_H - TAB_RISE) * scale) / 2.0F), scale};
+	}
+
+	@Override
+	public void extractBackground(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float a) {
+		this.raised = LedgerBookLift.raised();
+		if (!this.raised) {
+			super.extractBackground(graphics, mouseX, mouseY, a);
+			return;
+		}
+
+		LedgerBookLift.dim(graphics, this.width, this.height, this.shown());
+	}
+
+	/** For tests: draws none of the spread, to see the book come up from the hand behind it. */
+	public static void onlyBook(boolean only) {
+		onlyBook = only;
+	}
+
+	/** How far the paper has come in over the book come up from the hand, 0 to 1; always 1 for a book not come up. */
+	private float shown() {
+		return this.raised ? (float) Math.min(1.0, (now() - this.openedAt) / (double) LedgerBookLift.FADE) : 1.0F;
+	}
+
+	private static long now() {
+		return System.nanoTime() / 1_000_000L;
 	}
 
 	@Override
@@ -454,6 +500,19 @@ public class LedgerBookScreen extends Screen {
 		graphics.pose().translate(this.left, this.top);
 		graphics.pose().scale(this.scale, this.scale);
 
+		float shown = this.shown();
+		if (onlyBook) {
+			graphics.pose().popMatrix();
+			return;
+		}
+
+		if (shown < 1.0F) {
+			// The paper comes in over the book come up from the hand; what is on it, once it is there.
+			LedgerBookLift.paper(graphics, shown);
+			graphics.pose().popMatrix();
+			return;
+		}
+
 		this.drawTabs(graphics, bookX, bookY, true);
 		graphics.blit(RenderPipelines.GUI_TEXTURED, TEXTURE, 0, 0, 0.0F, 0.0F, SPREAD_W, SPREAD_H + RIBBON_H, TEXTURE_W, TEXTURE_H);
 		this.drawTabs(graphics, bookX, bookY, false);
@@ -479,6 +538,16 @@ public class LedgerBookScreen extends Screen {
 		}
 
 		this.drawArrows(graphics, bookX, bookY);
+		Object page = Arrays.asList(this.tab, this.profession != null ? this.profession.id() : null,
+			this.villager != null ? this.villager.listing().entityId() : null, this.blueprint != null ? this.blueprint.id() : null);
+		if (this.shownSpread >= 0 && (!page.equals(this.shownPage) || this.spread != this.shownSpread)) {
+			this.turnedAt = now();
+			this.turnedBack = page.equals(this.shownPage) && this.spread < this.shownSpread;
+		}
+
+		this.shownPage = page;
+		this.shownSpread = this.spread;
+		LedgerBookLift.leaf(graphics, now() - this.turnedAt, this.turnedBack);
 		graphics.pose().popMatrix();
 
 		// Villagers are drawn by the game's own entity preview, which works in screen coordinates.

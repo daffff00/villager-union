@@ -12,6 +12,7 @@ import com.vvvlg.fairtrade.blueprint.BlueprintShape;
 import com.vvvlg.fairtrade.blueprint.InstantBuild;
 import com.vvvlg.fairtrade.blueprint.LitematicMath;
 import com.vvvlg.fairtrade.blueprint.SharedGhosts;
+import com.vvvlg.fairtrade.client.HandAnimations;
 import com.vvvlg.fairtrade.client.blueprint.BlueprintGhost;
 import com.vvvlg.fairtrade.client.blueprint.GhostDrawing;
 import com.vvvlg.fairtrade.client.blueprint.GhostSharing;
@@ -20,8 +21,10 @@ import com.vvvlg.fairtrade.client.blueprint.MaterialsPanel;
 import com.vvvlg.fairtrade.client.blueprint.SelectionFrame;
 import com.vvvlg.fairtrade.client.blueprint.ShareGhostScreen;
 import com.vvvlg.fairtrade.client.ledger.LedgerBookScreen;
+import com.vvvlg.fairtrade.client.ledger.LedgerInHand;
 import com.vvvlg.fairtrade.command.DemoBuilder;
 import com.vvvlg.fairtrade.command.Workshops;
+import com.vvvlg.fairtrade.core.HandMath;
 import com.vvvlg.fairtrade.network.SharedGhostPayload;
 import com.vvvlg.fairtrade.shop.ShopEvaluation;
 import com.vvvlg.fairtrade.shop.ShopEvaluator;
@@ -290,6 +293,60 @@ public class BlueprintsTest implements FabricClientGameTest {
 		require(context.computeOnClient(mc -> BlueprintGhost.shared().isEmpty()), "another player's ghost stayed after it was put away");
 	}
 
+	/**
+	 * Only with -Pfairtrade.showBook: the open ledger in the off hand shown at length, to be watched in the window.
+	 * It rests, does each of its movements, sways as the player walks there and back, sees blocks of its layer put in,
+	 * and turns its page to the layer above and back. Leaves the player, the layer and the world as it found them, but
+	 * for a few blocks of layer 2 put in, which the test puts in later anyway.
+	 */
+	private void showBook(ClientGameTestContext context, TestServerContext server, BlockPos origin) {
+		if (System.getProperty("fairtrade.showBook") == null) {
+			return;
+		}
+
+		context.runOnClient(mc -> mc.gui.hud.getChat().clearMessages(false));
+		context.waitTicks(120);
+		for (String fidget : List.of("tired", "closer", "shut", "cover", "riffle", "regrip")) {
+			context.runOnClient(mc -> LedgerInHand.fidget(fidget));
+			context.waitTicks(100);
+		}
+
+		Vec3 standing = context.computeOnClient(mc -> mc.player.position());
+		context.getInput().holdKeyFor(options -> options.keyDown, 40);
+		context.waitTicks(20);
+		context.getInput().holdKeyFor(options -> options.keyUp, 40);
+		context.waitTicks(40);
+		server.runCommand(String.format(java.util.Locale.ROOT, "tp @a %.2f %.2f %.2f 180 20", standing.x, standing.y, standing.z));
+		context.waitTicks(20);
+
+		// Blocks of the layer put in one by one: their cells go pale on the page.
+		List<BlockPos> missing = server.computeOnServer(s -> {
+			BlueprintShape shape = BlueprintManager.INSTANCE.find(DEMO_LIBRARY).orElseThrow().shape();
+			List<BlockPos> cells = new java.util.ArrayList<>();
+			for (int z = 0; z < shape.depth() && cells.size() < 6; z++) {
+				for (int x = 0; x < shape.width() && cells.size() < 6; x++) {
+					BlockState state = shape.get(x, 1, z);
+					if (state != null && !state.isAir() && !(x == 1 && z == 1)) {
+						cells.add(new BlockPos(x, 1, z));
+					}
+				}
+			}
+
+			return cells;
+		});
+		for (BlockPos cell : missing) {
+			server.runOnServer(s -> s.overworld().setBlockAndUpdate(origin.offset(cell),
+				BlueprintManager.INSTANCE.find(DEMO_LIBRARY).orElseThrow().shape().get(cell.getX(), 1, cell.getZ())));
+			context.waitTicks(15);
+		}
+
+		context.waitTicks(40);
+		context.getInput().pressKey(options -> GhostKeys.mapping(GhostKeys.Key.LAYER_UP));
+		context.waitTicks(80);
+		context.getInput().pressKey(options -> GhostKeys.mapping(GhostKeys.Key.LAYER_DOWN));
+		context.waitTicks(80);
+	}
+
 	private void ghost(ClientGameTestContext context, TestServerContext server) {
 		BlockPos ground = new BlockPos(3, 200, 46);
 		server.runOnServer(s -> Arena.build(s.overworld(), ground, 14, false));
@@ -376,6 +433,41 @@ public class BlueprintsTest implements FabricClientGameTest {
 		require(context.computeOnClient(mc -> BlueprintGhost.current().layer()) == 1, "Page Down did not go a layer down");
 		context.takeScreenshot("fairtrade_ghost_one_layer");
 
+		// The ledger in the hand lies open with the plan of that layer: the stone in the way is on it, marked wrong.
+		context.waitTicks(10);
+		require(context.computeOnClient(mc -> HandAnimations.ledgerPlan() && HandAnimations.frame(HandAnimations.Track.LEDGER) >= HandMath.LEDGER_OPEN),
+			"the ledger in the hand did not lie open for the ghost's plan");
+		require(context.computeOnClient(mc -> BlueprintGhost.current().plan(1).stream().filter(cell -> cell.mark() == BlueprintGhost.Mark.WRONG).count())
+			== (atStone != null && !atStone.isAir() ? 1L : 0L), "the plan in the hand does not mark the stone in the way");
+		context.runOnClient(mc -> mc.gui.hud.getChat().clearMessages(false));
+		context.waitTicks(2);
+		require(context.computeOnClient(mc -> System.nanoTime() / 1_000_000L - LedgerInHand.grippedAt() < 1000L),
+			"the player's hand does not hold the open ledger");
+		context.takeScreenshot("fairtrade_ledger_plan_in_hand");
+		// As it is built with: the ledger in the off hand, blocks in the main one.
+		context.getInput().pressKey(options -> options.keySwapOffhand);
+		context.runOnClient(mc -> mc.player.getInventory().setSelectedSlot(1));
+		context.waitTicks(10);
+		require(context.computeOnClient(mc -> HandAnimations.ledgerPlan()), "the ledger in the off hand did not lie open for the plan");
+		require(context.computeOnClient(mc -> System.nanoTime() / 1_000_000L - LedgerInHand.grippedAt() < 1000L),
+			"the player's off hand does not hold the open ledger");
+		context.takeScreenshot("fairtrade_ledger_plan_off_hand");
+		// Now and then the player does something with the book: each caught halfway.
+		for (String[] fidget : new String[][] {{"tired", "19"}, {"closer", "22"}, {"shut", "18"}, {"cover", "24"}, {"regrip", "17"}}) {
+			context.runOnClient(mc -> LedgerInHand.fidget(fidget[0]));
+			context.waitTicks(Integer.parseInt(fidget[1]));
+			require(fidget[0].equals(context.computeOnClient(mc -> LedgerInHand.fidget())), "the ledger in the hand is not doing " + fidget[0]);
+			require(!fidget[0].equals("shut") || context.computeOnClient(mc -> HandAnimations.frame(HandAnimations.Track.LEDGER)) < HandMath.LEDGER_OPEN,
+				"the ledger in the hand did not half shut");
+			context.takeScreenshot("fairtrade_ledger_fidget_" + fidget[0]);
+			context.waitTicks(30);
+		}
+
+		showBook(context, server, origin);
+		context.runOnClient(mc -> mc.player.getInventory().setSelectedSlot(0));
+		context.getInput().pressKey(options -> options.keySwapOffhand);
+		context.waitTicks(5);
+
 		// The layer built (the stone in the way replaced too): the ghost turns to the next one by itself.
 		server.runOnServer(s -> {
 			BlueprintShape shape = BlueprintManager.INSTANCE.find(DEMO_LIBRARY).orElseThrow().shape();
@@ -389,6 +481,8 @@ public class BlueprintsTest implements FabricClientGameTest {
 		context.waitTicks(10);
 		require(context.computeOnClient(mc -> BlueprintGhost.current().layer()) == 2, "a finished layer did not give way to the next: layer "
 			+ (context.computeOnClient(mc -> BlueprintGhost.current().layer()) + 1));
+		require(context.computeOnClient(mc -> System.nanoTime() / 1_000_000L - LedgerInHand.turnedAt() < 3000L),
+			"the ledger's page did not turn when the ghost went to the next layer");
 		context.takeScreenshot("fairtrade_ghost_next_layer");
 
 		// K: straight to the next layer to build.

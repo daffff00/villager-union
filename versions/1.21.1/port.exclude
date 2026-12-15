@@ -19,6 +19,8 @@ com/vvvlg/fairtrade/client/union/SheetInk.java
 com/vvvlg/fairtrade/client/union/TabletInHand.java
 com/vvvlg/fairtrade/client/union/TabletFittings.java
 com/vvvlg/fairtrade/client/union/TabletBell.java
+com/vvvlg/fairtrade/client/ledger/LedgerInHand.java
+com/vvvlg/fairtrade/client/ledger/LedgerMotion.java
 assets/fairtrade/models/item/ledger/*
 assets/fairtrade/models/item/tablet/*
 # The bell's render state mixin: 1.21.1 has no render states, its BellRendererMixin reads the bell itself.

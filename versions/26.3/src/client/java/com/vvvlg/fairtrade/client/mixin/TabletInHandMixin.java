@@ -3,6 +3,7 @@ package com.vvvlg.fairtrade.client.mixin;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import com.mojang.blaze3d.vertex.PoseStack;
+import com.vvvlg.fairtrade.client.ledger.LedgerInHand;
 import com.vvvlg.fairtrade.client.union.TabletInHand;
 
 import net.minecraft.client.renderer.FirstPersonHandsAndItemsRenderer;
@@ -30,9 +31,11 @@ public abstract class TabletInHandMixin {
 		float attack, ItemStack stack, float inverseArmHeight, PoseStack poseStack, SubmitNodeCollector collector, int light) {
 		HumanoidArm arm = hand == InteractionHand.MAIN_HAND ? player.avatarRenderState.mainArm : player.avatarRenderState.mainArm.getOpposite();
 		int lit = TabletInHand.place(pose, arm, stack, itemLight);
+		LedgerInHand.place(pose, arm, stack);
 		original.call(item, pose, nodes, lit, overlay, outline);
 		TabletInHand.draw(pose, nodes, arm, stack, lit);
-		if (TabletInHand.grip(pose, arm, stack)) {
+		LedgerInHand.draw(pose, nodes, arm, stack, lit);
+		if (TabletInHand.grip(pose, arm, stack) || LedgerInHand.grip(pose, arm, stack)) {
 			renderPlayerHand(pose, nodes, lit, arm, player);
 			pose.popPose();
 		}

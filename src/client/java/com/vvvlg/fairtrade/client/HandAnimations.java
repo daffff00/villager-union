@@ -4,6 +4,7 @@ import com.mojang.serialization.Codec;
 import com.mojang.serialization.MapCodec;
 import com.vvvlg.fairtrade.FairTrade;
 import com.vvvlg.fairtrade.client.ledger.LedgerBookScreen;
+import com.vvvlg.fairtrade.client.ledger.LedgerInHand;
 import com.vvvlg.fairtrade.client.union.TabletInHand;
 import com.vvvlg.fairtrade.client.union.TabletModulesScreen;
 import com.vvvlg.fairtrade.client.union.UnionTabletScreen;
@@ -44,6 +45,10 @@ public final class HandAnimations {
 	private static long waitingSince;
 	/** What was on the tablet in the hand a tick ago; null with no tablet in a hand. */
 	private static @Nullable ItemContainerContents sheets;
+	/** How far up before the eyes the ledger still is when it starts to shut, going back down. */
+	private static final double SHUT_BELOW = 0.3;
+	/** The ledger lies open in the hand for a blueprint's plan. */
+	private static boolean plan;
 
 	private HandAnimations() {
 	}
@@ -102,7 +107,7 @@ public final class HandAnimations {
 	}
 
 	/** Whether the game draws the player's hand: in the first person, with the HUD on. */
-	private static boolean seesHand(Minecraft minecraft) {
+	public static boolean seesHand(Minecraft minecraft) {
 		return minecraft.options.getCameraType().isFirstPerson() && !minecraft.gui.hud.isHidden() && minecraft.player != null
 			&& !minecraft.player.isSleeping() && !minecraft.player.isScoping();
 	}
@@ -156,7 +161,12 @@ public final class HandAnimations {
 		}
 
 		Screen open = minecraft.gui.screen();
-		LEDGER.set(open instanceof LedgerBookScreen || waitingFor == LEDGER);
+		boolean book = open instanceof LedgerBookScreen || waitingFor == LEDGER;
+		// Open for a blueprint's plan, without the book's screen and without its turning of pages now and then.
+		plan = !book && LedgerInHand.wanted(minecraft);
+		// Come up before the eyes for the screen, it shuts only once mostly back down in the hand.
+		LEDGER.set(book || plan || LedgerInHand.raised() > SHUT_BELOW);
+		LedgerInHand.tick(minecraft);
 		TABLET.set(readsTablet());
 		TabletInHand.tick(minecraft);
 		ItemContainerContents now = sheets(minecraft);
@@ -177,6 +187,21 @@ public final class HandAnimations {
 		return FairTradeContent.isUnionTablet(held) ? held.getOrDefault(DataComponents.CONTAINER, ItemContainerContents.EMPTY) : null;
 	}
 
+	/** How far open the ledger in the hand is, 0 shut to 1. */
+	public static double ledgerOpened() {
+		return LEDGER.opened();
+	}
+
+	/** Whether the ledger is being opened for its screen, or read on it: it comes up before the eyes (see LedgerInHand). */
+	public static boolean ledgerBook() {
+		return Minecraft.getInstance().gui.screen() instanceof LedgerBookScreen || waitingFor == LEDGER;
+	}
+
+	/** Whether the ledger in the hand lies open for a blueprint's plan (see LedgerInHand). */
+	public static boolean ledgerPlan() {
+		return plan;
+	}
+
 	/** How far up before the eyes the tablet is, 0 in the hand to 1. */
 	public static double tabletRaised() {
 		return TABLET.opened();
@@ -192,6 +217,8 @@ public final class HandAnimations {
 		waiting = null;
 		waitingFor = null;
 		sheets = null;
+		plan = false;
+		LedgerInHand.clear();
 		LEDGER.set(false);
 		TABLET.set(false);
 		TabletInHand.clear();
@@ -200,7 +227,17 @@ public final class HandAnimations {
 	/** The frame a track of the animation is at now, as the item models are given it; for tests too. */
 	public static int frame(Track track) {
 		return switch (track) {
-			case LEDGER -> HandMath.ledgerFrame(LEDGER.opened(), LEDGER.reading, LEDGER.age());
+			case LEDGER -> {
+				// Up before the eyes, under the screen's own pages, its pages don't go over by themselves.
+				int frame = HandMath.ledgerFrame(LEDGER.opened(), LEDGER.reading && !plan && LedgerInHand.raised() <= 0.0, LEDGER.age());
+				if (!plan || frame != HandMath.LEDGER_OPEN) {
+					yield frame;
+				}
+
+				// Open for the plan: a page turns over now and then, and the player may half shut it.
+				int turn = HandMath.tabletFlip(now() - LedgerInHand.turnedAt());
+				yield turn > 0 ? HandMath.LEDGER_OPEN + turn : LedgerInHand.shutFrame();
+			}
 			case TABLET_PAPER -> HandMath.FIRST_PAPER;
 			case TABLET_FLIP -> HandMath.tabletFlip(now() - TABLET.turned);
 		};
