@@ -4,6 +4,7 @@ import static com.vvvlg.fairtrade.gametest.Arena.require;
 
 import com.vvvlg.fairtrade.config.ConfigManager;
 import com.vvvlg.fairtrade.content.FairTradeContent;
+import com.vvvlg.fairtrade.content.Ornaments;
 import com.vvvlg.fairtrade.content.ShowcaseBlock;
 import com.vvvlg.fairtrade.content.ShowcaseBlockEntity;
 import com.vvvlg.fairtrade.content.ShowcaseTrade;
@@ -220,7 +221,8 @@ public class ShowcaseTest implements FabricClientGameTest {
 				CreativeModeTab tab = BuiltInRegistries.CREATIVE_MODE_TAB.getValue(FairTradeContent.TAB);
 				require(tab != null, "the mod has no creative tab");
 				tab.buildContents(new CreativeModeTab.ItemDisplayParameters(client.level.enabledFeatures(), true, client.level.registryAccess()));
-				require(tab.getDisplayItems().size() == 8 + TabletModule.values().length + SHOPS.size(), "the creative tab holds " + tab.getDisplayItems());
+				require(tab.getDisplayItems().size() == 8 + TabletModule.values().length + FairTradeContent.firs().size() + 1 + Ornaments.Kind.values().length + SHOPS.size(),
+					"the creative tab holds " + tab.getDisplayItems());
 			});
 			BlockPos placed = LONELY.east(3);
 			server.runOnServer(s -> {
