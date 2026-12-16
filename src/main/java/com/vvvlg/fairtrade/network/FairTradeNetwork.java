@@ -42,6 +42,7 @@ public final class FairTradeNetwork {
 		new ToClient<>(RepairFormPayload.TYPE, RepairFormPayload.CODEC),
 		new ToClient<>(UnionTabletPayload.TYPE, UnionTabletPayload.CODEC),
 		new ToClient<>(UnionGlancePayload.TYPE, UnionGlancePayload.CODEC),
+		new ToClient<>(FirPayload.TYPE, FirPayload.CODEC),
 		new ToClient<>(TabletMapPayload.TYPE, TabletMapPayload.CODEC),
 		new ToClient<>(ElderSlatePayload.TYPE, ElderSlatePayload.CODEC),
 		new ToClient<>(UnionJournalPayload.TYPE, UnionJournalPayload.CODEC),
@@ -67,7 +68,8 @@ public final class FairTradeNetwork {
 		new ToServer<>(OrderReceivePayload.TYPE, OrderReceivePayload.CODEC, Orders::receive),
 		new ToServer<>(RepairAnswerPayload.TYPE, RepairAnswerPayload.CODEC, Repairs::answer),
 		new ToServer<>(UnionJournalRequestPayload.TYPE, UnionJournalRequestPayload.CODEC, UnionTablet::sendJournal),
-		new ToServer<>(TabletFitPayload.TYPE, TabletFitPayload.CODEC, TabletFitting::fit)
+		new ToServer<>(TabletFitPayload.TYPE, TabletFitPayload.CODEC, TabletFitting::fit),
+		new ToServer<>(FirHangPayload.TYPE, FirHangPayload.CODEC, com.vvvlg.fairtrade.content.Firs::hang)
 	);
 
 	private FairTradeNetwork() {

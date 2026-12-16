@@ -835,6 +835,8 @@ public final class FairTradeConfig {
 		public int fairFrom = 8;
 		/** The hour the fair's traders leave. */
 		public int fairUntil = 18;
+		/** A stocking on a wall gets a gift every this many days on average; 0: never. Not only on holidays. */
+		public int stockingDays = 3;
 	}
 
 	/** Sounds and particles. */
@@ -1107,6 +1109,7 @@ public final class FairTradeConfig {
 
 		this.holidays.fairTraders = Math.clamp(this.holidays.fairTraders, 1, 8);
 		this.holidays.garlandReach = Math.clamp(this.holidays.garlandReach, 0, 8);
+		this.holidays.stockingDays = Math.clamp(this.holidays.stockingDays, 0, 365);
 		// The game's day starts at 6:00: the fair keeps to it, up to midnight.
 		this.holidays.fairFrom = Math.clamp(this.holidays.fairFrom, 6, 23);
 		this.holidays.fairUntil = Math.clamp(this.holidays.fairUntil, this.holidays.fairFrom + 1, 24);

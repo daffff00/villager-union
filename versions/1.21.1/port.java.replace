@@ -168,6 +168,8 @@ import net\.minecraft\.client\.gui\.components\.ContainerObjectSelectionList; =>
 {**/ConfigScreen.java} this\.minecraft\.gui\.setScreen\( => this.minecraft.setScreen(
 {**/TabletModulesScreen.java} \.gui\.screen\(\) => .screen
 {**/TabletModulesScreen.java} \.gui\.setScreen\( => .setScreen(
+{**/client/winter/*.java} \.gui\.screen\(\) => .screen
+{**/client/winter/*.java} \.gui\.setScreen\( => .setScreen(
 {**/ConfigScreen.java} widget\.extractRenderState\(graphics, => widget.render(graphics.graphics(),
 {**/ConfigScreen.java} CycleButton\.builder\((.+), value\)\r?\n(\s*)\.withValues\( => CycleButton.builder($1).withInitialValue(value)\n$2.withValues(
 # --- The blueprint ghost (client/blueprint; its drawing, GhostDrawing, is a file of this version)
@@ -211,3 +213,7 @@ new ItemParticleOption\(ParticleTypes\.ITEM, Items\.(\w+)\) => new ItemParticleO
 
 # --- The tablet map: 1.21.1 gives map colors as ABGR
 {**/TabletMapView.java} MapColor\.getColorFromPackedId\(id\) => swap(MapColor.getColorFromPackedId(id))
+
+# The fir's ornaments drop when it goes: 26.x tells a block after it is gone, 1.21.1 as it goes (onRemove)
+{**/FirBlock.java} protected void affectNeighborsAfterRemoval\(BlockState state, ServerLevel level, BlockPos pos, boolean movedByPiston\) \{ => protected void onRemove(BlockState state, Level world, BlockPos pos, BlockState newState, boolean movedByPiston) {\n\t\tif (!(world instanceof ServerLevel level) || newState.is(this)) {\n\t\t\tsuper.onRemove(state, world, pos, newState, movedByPiston);\n\t\t\treturn;\n\t\t}\n
+{**/FirBlock.java} super\.affectNeighborsAfterRemoval\(state, level, pos, movedByPiston\); => super.onRemove(state, world, pos, newState, movedByPiston);

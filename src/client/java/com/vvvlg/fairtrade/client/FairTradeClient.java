@@ -82,6 +82,7 @@ public final class FairTradeClient {
 		new Handler<>(OrderFormPayload.TYPE, payload -> Minecraft.getInstance().gui.setScreen(new OrderFormScreen(payload))),
 		new Handler<>(RepairFormPayload.TYPE, payload -> Minecraft.getInstance().gui.setScreen(new RepairFormScreen(payload))),
 		new Handler<>(UnionTabletPayload.TYPE, payload -> HandAnimations.showTablet(new UnionTabletScreen(payload))),
+		new Handler<>(com.vvvlg.fairtrade.network.FirPayload.TYPE, com.vvvlg.fairtrade.client.winter.FirScreen::receive),
 		new Handler<>(com.vvvlg.fairtrade.network.TabletMapPayload.TYPE, com.vvvlg.fairtrade.client.union.TabletMapView::receive),
 		new Handler<>(UnionGlancePayload.TYPE, TabletInHand::receive),
 		new Handler<>(ElderSlatePayload.TYPE, payload -> Minecraft.getInstance().gui.setScreen(new ElderSlateScreen(payload))),

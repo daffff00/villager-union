@@ -1,0 +1,7 @@
+{
+	"variants": {
+		"part=0": { "model": "fairtrade:block/fir" },
+		"part=1": { "model": "fairtrade:block/empty" },
+		"part=2": { "model": "fairtrade:block/empty" }
+	}
+}

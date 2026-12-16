@@ -81,6 +81,12 @@ public final class FairTradeContent {
 	private static @Nullable Item placard;
 	private static @Nullable Item unionTablet;
 	private static final Map<TabletModule, Item> tabletModules = new EnumMap<>(TabletModule.class);
+	/** The winter decorations: the firs (one, two and three blocks tall), the stocking and the ornaments. */
+	private static final List<Block> firs = new ArrayList<>();
+	private static @Nullable Block stocking;
+	private static final List<Item> winterItems = new ArrayList<>();
+	private static final List<ResourceKey<Block>> winterKeys = new ArrayList<>();
+	private static final Map<Ornaments.Kind, Item> ornaments = new EnumMap<>(Ornaments.Kind.class);
 
 	private FairTradeContent() {
 	}
@@ -121,6 +127,33 @@ public final class FairTradeContent {
 			.noOcclusion()
 			.ignitedByLava());
 		registry.accept(SHOWCASE_BLOCK, counter);
+		String[] firNames = {"small_fir", "fir", "big_fir"};
+		for (int height = 1; height <= 3; height++) {
+			ResourceKey<Block> key = ResourceKey.create(Registries.BLOCK, FairTrade.id(firNames[height - 1]));
+			Block fir = new FirBlock(height, BlockBehaviour.Properties.of()
+				.setId(key)
+				.mapColor(MapColor.PLANT)
+				.strength(0.6F)
+				.sound(SoundType.GRASS)
+				.noOcclusion()
+				.ignitedByLava());
+			registry.accept(key, fir);
+			firs.add(fir);
+			winterKeys.add(key);
+		}
+
+		ResourceKey<Block> stockingKey = ResourceKey.create(Registries.BLOCK, FairTrade.id("stocking"));
+		stocking = new StockingBlock(BlockBehaviour.Properties.of()
+			.setId(stockingKey)
+			.mapColor(MapColor.COLOR_RED)
+			.strength(0.3F)
+			.sound(SoundType.WOOL)
+			.noOcclusion()
+			.noCollision()
+			.randomTicks()
+			.ignitedByLava());
+		registry.accept(stockingKey, stocking);
+		winterKeys.add(stockingKey);
 		showcase = counter;
 		calendar = wallCalendar;
 		shopSign = sign;
@@ -162,6 +195,26 @@ public final class FairTradeContent {
 		registry.accept(HOLIDAY_HAT_ITEM, holidayHat);
 		registry.accept(GARLAND_ITEM, new Item(new Item.Properties().setId(GARLAND_ITEM)));
 		registry.accept(UNION_TABLET_ITEM, unionTablet);
+		List<Block> winterBlocks = new ArrayList<>(firs);
+		if (stocking != null) {
+			winterBlocks.add(stocking);
+		}
+
+		for (int i = 0; i < winterBlocks.size(); i++) {
+			ResourceKey<Item> key = ResourceKey.create(Registries.ITEM, winterKeys.get(i).identifier());
+			Item item = new BlockItem(winterBlocks.get(i), hint(new Item.Properties().setId(key).useBlockDescriptionPrefix(),
+				"block.fairtrade." + key.identifier().getPath() + ".hint"));
+			registry.accept(key, item);
+			winterItems.add(item);
+		}
+
+		for (Ornaments.Kind kind : Ornaments.Kind.values()) {
+			ResourceKey<Item> ornamentKey = kind.item();
+			Item item = new Item(hint(new Item.Properties().setId(ornamentKey), "item.fairtrade.ornament.hint"));
+			registry.accept(kind.item(), item);
+			ornaments.put(kind, item);
+			winterItems.add(item);
+		}
 	}
 
 	/** Grey lines under the item's name that say what it is for. */
@@ -241,6 +294,8 @@ public final class FairTradeContent {
 				tabletModules.values().forEach(module -> stacks.add(new ItemStack(module)));
 			}
 		}
+
+		winterItems.forEach(item -> stacks.add(new ItemStack(item)));
 
 		for (ShowcaseTrade trade : ShowcaseTrade.values()) {
 			if (trade != ShowcaseTrade.NONE) {
@@ -333,6 +388,21 @@ public final class FairTradeContent {
 	public static ItemStack tabletModule(TabletModule module) {
 		Item item = tabletModules.get(module);
 		return item != null ? new ItemStack(item) : ItemStack.EMPTY;
+	}
+
+	/** The ornament as an item; air with the mod's content off. */
+	public static Item ornament(Ornaments.Kind kind) {
+		return ornaments.getOrDefault(kind, net.minecraft.world.item.Items.AIR);
+	}
+
+	/** The stocking block, or null with the mod's content off. */
+	public static @Nullable Block stocking() {
+		return stocking;
+	}
+
+	/** The firs, smallest first; empty with the mod's content off. */
+	public static List<Block> firs() {
+		return firs;
 	}
 
 	/** The placard, or null with the mod's content off. */

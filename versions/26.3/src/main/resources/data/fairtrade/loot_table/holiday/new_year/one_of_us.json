@@ -50,6 +50,17 @@
 					"modifier": { "type": "minecraft:set_count", "count": { "type": "minecraft:uniform", "min": 4, "max": 6 } }
 				}
 			]
+		},
+		{
+			"rolls": 1,
+			"entries": [
+				{ "type": "minecraft:item", "name": "fairtrade:ornament_red", "weight": 3, "modifier": { "type": "minecraft:set_count", "count": { "type": "minecraft:uniform", "min": 1, "max": 2 } } },
+				{ "type": "minecraft:item", "name": "fairtrade:ornament_gold", "weight": 3, "modifier": { "type": "minecraft:set_count", "count": { "type": "minecraft:uniform", "min": 1, "max": 2 } } },
+				{ "type": "minecraft:item", "name": "fairtrade:ornament_blue", "weight": 3, "modifier": { "type": "minecraft:set_count", "count": { "type": "minecraft:uniform", "min": 1, "max": 2 } } },
+				{ "type": "minecraft:item", "name": "fairtrade:ornament_silver", "weight": 3, "modifier": { "type": "minecraft:set_count", "count": { "type": "minecraft:uniform", "min": 1, "max": 2 } } },
+				{ "type": "minecraft:item", "name": "fairtrade:ornament_cane", "weight": 3, "modifier": { "type": "minecraft:set_count", "count": { "type": "minecraft:uniform", "min": 1, "max": 2 } } },
+				{ "type": "minecraft:item", "name": "fairtrade:tree_star", "weight": 1 }
+			]
 		}
 	],
 	"random_sequence": "fairtrade:holiday/new_year/one_of_us"

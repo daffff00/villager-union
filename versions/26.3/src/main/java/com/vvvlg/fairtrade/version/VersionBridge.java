@@ -81,4 +81,23 @@ public final class VersionBridge {
 	public static MapDecorationType mapDecoration(Identifier asset) {
 		return new MapDecorationType(asset, true, false);
 	}
+
+	/**
+	 * Dresses an item display as an ornament of a fir: the item, flat to the eye, this big, lit as by day if bright. The
+	 * display's setters are private on NeoForge: it is read from the save data a summon command would give it. Before its place.
+	 */
+	public static void dressOrnament(net.minecraft.world.entity.Display.ItemDisplay display, net.minecraft.world.item.ItemStack stack, float size, boolean bright) {
+		net.minecraft.resources.RegistryOps<net.minecraft.nbt.Tag> ops = display.registryAccess().createSerializationContext(net.minecraft.nbt.NbtOps.INSTANCE);
+		net.minecraft.nbt.CompoundTag tag = new net.minecraft.nbt.CompoundTag();
+		net.minecraft.world.item.ItemStack.CODEC.encodeStart(ops, stack).result().ifPresent(value -> tag.put("item", value));
+		tag.putString("item_display", "fixed");
+		tag.putString("billboard", "center");
+		com.mojang.math.Transformation.EXTENDED_CODEC.encodeStart(ops, new com.mojang.math.Transformation(new org.joml.Vector3f(), new org.joml.Quaternionf(),
+			new org.joml.Vector3f(size, size, size), new org.joml.Quaternionf())).result().ifPresent(value -> tag.put("transformation", value));
+		if (bright) {
+			net.minecraft.util.Brightness.CODEC.encodeStart(ops, net.minecraft.util.Brightness.FULL_BRIGHT).result().ifPresent(value -> tag.put("brightness", value));
+		}
+
+		display.load(net.minecraft.world.level.storage.TagValueInput.create(net.minecraft.util.ProblemReporter.DISCARDING, display.registryAccess(), tag));
+	}
 }

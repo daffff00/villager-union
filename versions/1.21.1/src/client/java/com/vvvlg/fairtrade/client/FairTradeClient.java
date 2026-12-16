@@ -85,6 +85,7 @@ public final class FairTradeClient {
 		new Handler<>(OrderFormPayload.TYPE, payload -> Minecraft.getInstance().setScreen(new OrderFormScreen(payload))),
 		new Handler<>(RepairFormPayload.TYPE, payload -> Minecraft.getInstance().setScreen(new RepairFormScreen(payload))),
 		// The sheet alive in the hand is 26.x's: here the tablet stays a picture.
+		new Handler<>(com.vvvlg.fairtrade.network.FirPayload.TYPE, com.vvvlg.fairtrade.client.winter.FirScreen::receive),
 		new Handler<>(com.vvvlg.fairtrade.network.TabletMapPayload.TYPE, com.vvvlg.fairtrade.client.union.TabletMapView::receive),
 		new Handler<>(UnionGlancePayload.TYPE, payload -> {
 		}),

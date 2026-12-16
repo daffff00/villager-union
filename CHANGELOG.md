@@ -73,11 +73,27 @@ For Minecraft **26.2**, **26.3** and **1.21.1**, on Fabric and NeoForge. Worlds 
   - *Glowstone lamp*: a dim light, for ever. *Redstone lamp*: a bright one on redstone dust (right-click it on, 10 minutes
     a dust, up to 8); it burns only in a hand and in the dark. There is room for one lamp.
   - *Bell*: rings and swings hard when the village near you gets angrier. *Compass*: its needle points to the bell, and far from one to
-    the nearest village that knows you. *Map*: a page with the village's shops, the bell and you.
+    the nearest village that knows you. *Map*: a page with the village seen from above, like a vanilla map, each
+    shop outlined in yellow as its house, the bell and you. On the frame it is a rolled map along the bottom edge.
+  - *Bell antenna* (lightning rod, amethyst shard, redstone): read the tablet once by a village's bell and it keeps
+    hearing that bell from afar, even when the village isn't loaded. Its affairs, the rally news and the map reach
+    you anywhere in that world (`rallies.tablet_link_range`, 0 for no limit). Without it the tablet still reads only
+    the bell within 64 blocks.
   - *Big clip*: 3 papers more, held by its plate instead of the pins. Papers already on a tablet stay when it holds
     fewer (the clip taken off, the setting lowered): only no new ones go on until there is room. A settings file of a
-    0.6.0 test build with the old numbers, 7 and 9, gets the new ones; numbers set by hand stay. *Stamp*: a petition comes onto the tablet by itself, and you can sign or refuse it from
-    anywhere, even when the village isn't loaded.
+    0.6.0 test build with the old numbers, 7 and 9, gets the new ones; numbers set by hand stay. *Ender seal* (emerald, ender pearl,
+    ink sac; an obsidian seal with a pearl on the frame): a petition comes onto the tablet by itself, and you can sign
+    or refuse it from anywhere, even when the village isn't loaded.
+- **Firs to dress.** Three firs: a little one in a pot (one block), a fir (two blocks) and a big fir for the village
+  square (three blocks), crafted from spruce leaves. Right-click one to dress it: the fir drawn flat with a ring at
+  every place, your ornaments beside it. Pick one and click a place to hang it, click it again to take it back; the
+  star goes on the top. The ornaments hang round the fir in the world, seen by everyone, and drop when it is broken.
+  Ornaments (red, gold, blue and silver baubles, a candy cane, the star) are found, not crafted: in stockings and
+  in the elder's holiday gifts.
+- **Holiday stockings.** A stocking (red and white wool, string) hangs on a wall. About every 3 days
+  (`holidays.stocking_days`, 0 for never), all year, a small gift turns up in it: sweets, berries, fireworks,
+  snowballs, candles, a lantern, an emerald or two, now and then a name tag or a cake, or an ornament for the fir.
+  Right-click to take it. What can come is the loot table `fairtrade:holiday/stocking`.
 - **The union tablet needs light.** It is as dark as the place you stand in: in a cave you can't read it without a lamp on
   it. Setting `rallies.tablet_needs_light`; the rest of the modules' numbers are beside it.
 - **The union tablet's pages are paper now**, drawn in pencil and ink under the clip instead of a green chalk board. On
@@ -90,6 +106,15 @@ For Minecraft **26.2**, **26.3** and **1.21.1**, on Fabric and NeoForge. Worlds 
   still, to look over the hats).
 
 ### Fixed
+- The modules screen (U) ignored clicks on 26.3: modules couldn't be put on or taken off with the mouse.
+- A villager could refill everything it sells just by touching its workstation, skipping the work of making it
+  again. Now only the day's first restock (the morning one) refills all; after it a workstation refills only what the
+  villager buys, and made goods come back when it makes them. Setting `crafting.workstation_restocks_goods` brings the
+  old way back.
+- "Come in and warm up" and other frosty New Year greetings came from desert and jungle villagers too. They are
+  snowy and taiga villagers' own now (`snowy_greetings` in the holiday's file); the rest say other holiday words.
+- The bell's locked notice was cut off when long (top respect but not enough trust, for one): now it wraps, and when
+  it still doesn't fit, the mouse over it shows all of it.
 - A world wouldn't open ("Invalid player data") with Soulbound's possession addon and the radio mod beside Bellringer:
   Bellringer asked a villager for its brain before it had one, and the addon crashed on the empty answer. Found by
   Autismtic.

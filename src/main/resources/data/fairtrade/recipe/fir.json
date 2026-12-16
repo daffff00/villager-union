@@ -1,0 +1,19 @@
+{
+	"fabric:load_conditions": [
+		{ "condition": "fabric:registry_contains", "registry": "minecraft:item", "values": ["fairtrade:fir"] }
+	],
+	"type": "minecraft:crafting_shaped",
+	"category": "misc",
+	"key": {
+		"L": "minecraft:spruce_leaves",
+		"S": "minecraft:spruce_log"
+	},
+	"pattern": [
+		" L ",
+		"LLL",
+		"LSL"
+	],
+	"result": {
+		"id": "fairtrade:fir"
+	}
+}
