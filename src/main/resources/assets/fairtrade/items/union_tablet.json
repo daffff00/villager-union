@@ -137,6 +137,13 @@
 							"index": 6,
 							"on_true": { "type": "minecraft:model", "model": "fairtrade:item/tablet/module_stamp" },
 							"on_false": { "type": "minecraft:empty" }
+						},
+						{
+							"type": "minecraft:condition",
+							"property": "minecraft:custom_model_data",
+							"index": 8,
+							"on_true": { "type": "minecraft:model", "model": "fairtrade:item/tablet/module_link" },
+							"on_false": { "type": "minecraft:empty" }
 						}
 					]
 				}

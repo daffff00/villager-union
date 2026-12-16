@@ -79,6 +79,30 @@ final class Chalk {
 		return pixels;
 	}
 
+	/**
+	 * A picture of side by side pixels in their own colors (ARGB, 0: none), {@code cell} screen pixels each, row after
+	 * row as far as progress: the map. A run of one color is one fill.
+	 */
+	void image(int[] argb, int side, int x, int y, int cell, double progress) {
+		int rows = ChalkMath.shown(side, progress);
+		for (int row = 0; row < rows; row++) {
+			int column = 0;
+			while (column < side) {
+				int color = argb[row * side + column];
+				int end = column + 1;
+				while (end < side && argb[row * side + end] == color) {
+					end++;
+				}
+
+				if (color >>> 24 != 0) {
+					this.canvas.fill(x + column * cell, y + row * cell, x + end * cell, y + (row + 1) * cell, color);
+				}
+
+				column = end;
+			}
+		}
+	}
+
 	/** Pixels, as far as progress; dashed: dashes of three pixels with gaps as long. */
 	void pixels(List<int[]> pixels, int rgb, long seed, double progress, boolean dashed) {
 		int shown = ChalkMath.shown(pixels.size(), progress);

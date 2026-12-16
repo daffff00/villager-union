@@ -397,6 +397,11 @@ public final class FairTradeConfig {
 		 * since the last restock for a new day).
 		 */
 		public boolean restocksOnSchedule = true;
+		/**
+		 * Vanilla's restock at the workstation brings back what the villager sells as well. Off: only the day's first
+		 * restock does; after it, only what it buys, and what it sells comes back when it has made it again.
+		 */
+		public boolean workstationRestocksGoods = false;
 
 		public double minutes(int tier) {
 			return tier >= 3 ? this.storeMinutes : tier == 2 ? this.shopMinutes : this.stallMinutes;
@@ -562,6 +567,8 @@ public final class FairTradeConfig {
 		public int tabletLampDust = 8;
 		/** A tablet with the big clip holds this many papers more. */
 		public int tabletClipSheets = 3;
+		/** How far from the village it remembers a tablet with the bell antenna still hears its bell; 0: anywhere in that world. */
+		public int tabletLinkRange = 0;
 	}
 
 	/** Buildings to copy, shown in the ledger book: the mod's, data packs', and the server's own in config/fairtrade/blueprints. */
@@ -1302,6 +1309,7 @@ public final class FairTradeConfig {
 		u.tabletLampMinutes = Math.clamp(u.tabletLampMinutes, 1, 600);
 		u.tabletLampDust = Math.clamp(u.tabletLampDust, 1, 64);
 		u.tabletClipSheets = Math.clamp(u.tabletClipSheets, 0, 32);
+		u.tabletLinkRange = Math.clamp(u.tabletLinkRange, 0, 100000);
 
 		if (this.orders == null) {
 			this.orders = new Orders();

@@ -41,6 +41,7 @@ new DustParticleOptions\((0x[0-9A-Fa-f]+), => new DustParticleOptions(net.minecr
 # --- Villagers: the profession is the object itself, not a holder or a key
 (\w+)\.getVillagerData\(\)\.profession\(\) => com.vvvlg.fairtrade.version.Compat.profession($1)
 \.getVillagerData\(\)\.level\(\) => .getVillagerData().getLevel()
+(\w+)\.getVillagerData\(\)\.type\(\)\.is\((VillagerType\.\w+)\) => ($1.getVillagerData().getType() == $2)
 \bVillagerProfession\.(NONE|ARMORER|BUTCHER|CARTOGRAPHER|CLERIC|FARMER|FISHERMAN|FLETCHER|LEATHERWORKER|LIBRARIAN|MASON|NITWIT|SHEPHERD|TOOLSMITH|WEAPONSMITH)\b => com.vvvlg.fairtrade.version.ProfessionKeys.$1
 (\w+\.getVillagerData\(\))\.withProfession\(level\.registryAccess\(\), ([\w.()]+)\) => com.vvvlg.fairtrade.version.Compat.withProfession($1, $2)
 (\w+\.getVillagerData\(\))\.withProfession\((\w+)\) => com.vvvlg.fairtrade.version.Compat.withProfession($1, $2)
@@ -72,7 +73,7 @@ StreamCodec\.composite\( => com.vvvlg.fairtrade.version.Composite.composite(
 \bVec3i\.STREAM_CODEC => com.vvvlg.fairtrade.version.Compat.VEC3I_CODEC
 
 # --- NBT: 26.x tags answer with Optionals and getXxxOr defaults, 1.21.1's with plain defaults
-(?<![\w.)])(\w+(?:\.\w+\(\))*)\.(getIntOr|getStringOr|getBooleanOr|getCompoundOrEmpty|getListOrEmpty)\( => com.vvvlg.fairtrade.version.Nbt.$2($1,
+(?<![\w.)])(\w+(?:\.\w+\(\))*)\.(getIntOr|getLongOr|getStringOr|getBooleanOr|getCompoundOrEmpty|getListOrEmpty)\( => com.vvvlg.fairtrade.version.Nbt.$2($1,
 (?<![\w.)])(\w+(?:\.\w+\(\))*)\.(getCompound|getList|getIntArray|getLongArray)\(("[^"]*"|\w+)\) => com.vvvlg.fairtrade.version.Nbt.$2($1, $3)
 (?<![\w.)])(\w+(?:\.\w+\(\))*)\.getString\(("[^"]*")\) => com.vvvlg.fairtrade.version.Nbt.getString($1, $2)
 (?<![\w.)])(\w+(?:\.\w+\(\))*)\.compoundStream\(\) => com.vvvlg.fairtrade.version.Nbt.compoundStream($1)
@@ -207,3 +208,6 @@ new ItemParticleOption\(ParticleTypes\.ITEM, Items\.(\w+)\) => new ItemParticleO
 
 # How dark the night is isn't kept on 1.21.1's client: from how bright its sky is (0.2 to 1)
 {**/TabletLight.java} minecraft\.level\.getSkyDarken\(\) => Math.round((1.0F - minecraft.level.getSkyDarken(1.0F)) / 0.8F * 11.0F)
+
+# --- The tablet map: 1.21.1 gives map colors as ABGR
+{**/TabletMapView.java} MapColor\.getColorFromPackedId\(id\) => swap(MapColor.getColorFromPackedId(id))

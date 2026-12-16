@@ -27,6 +27,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.entity.ai.memory.MemoryModuleType;
 import net.minecraft.world.entity.npc.villager.Villager;
+import net.minecraft.world.entity.npc.villager.VillagerType;
 import net.minecraft.world.entity.schedule.Activity;
 import net.minecraft.world.phys.Vec3;
 
@@ -163,7 +164,8 @@ public final class Greetings {
 
 		// On a holiday a warm greeting is the holiday's, with a spark of fireworks.
 		Holiday holiday = Holidays.active();
-		SpeechLines.Family festive = holiday != null && kind != GreetingMath.Gesture.COLD ? holiday.greetingLines() : null;
+		SpeechLines.Family festive = holiday != null && kind != GreetingMath.Gesture.COLD
+			? holiday.greetingLines(snowy(villager), villager.getRandom()) : null;
 		if (holiday != null && kind != GreetingMath.Gesture.COLD) {
 			sparkle(level, player, ParticleTypes.FIREWORK, villager, eyes, kind == GreetingMath.Gesture.BOW ? 8 : 4);
 		}
@@ -178,6 +180,11 @@ public final class Greetings {
 		if (words != null) {
 			Speech.sayTo(player, Speech.line(villager, Speech.pick(words, villager.getRandom())).overlay());
 		}
+	}
+
+	/** A villager of a snowy or taiga village: one to ask a player in to warm up. */
+	private static boolean snowy(Villager villager) {
+		return villager.getVillagerData().type().is(VillagerType.SNOW) || villager.getVillagerData().type().is(VillagerType.TAIGA);
 	}
 
 	private static void sparkle(ServerLevel level, ServerPlayer player, ParticleOptions particle, Villager villager, double y, int count) {

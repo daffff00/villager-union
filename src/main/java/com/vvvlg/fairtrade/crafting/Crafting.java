@@ -248,6 +248,15 @@ public final class Crafting {
 		return state != null && !state.jobs().isEmpty() && enabled() && state.making(villager.getOffers().indexOf(offer));
 	}
 
+	/**
+	 * Whether vanilla's restock at the workstation leaves this offer alone, whatever is being made: the villager sells
+	 * it, so after the day's first restock (the morning's) it comes back by being made again, not at a touch of the
+	 * workstation.
+	 */
+	public static boolean madeNotRestocked(Villager villager, MerchantOffer offer) {
+		return enabled() && !ConfigManager.get().crafting.workstationRestocksGoods && !Markets.isPurchase(offer) && Restocks.today(villager) > 0;
+	}
+
 	/** What the villager is making: the offers' indices, the one being made now first. */
 	public static List<CraftingState.Job> jobs(Villager villager) {
 		CraftingState state = STATE.get(villager);

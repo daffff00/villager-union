@@ -56,6 +56,15 @@ public class RestocksTest implements FabricClientGameTest {
 				require(Restocks.today(villager) == 1, "the restock wasn't counted");
 				sellOut(villager);
 				require(!villager.shouldRestock(level), "a second restock came right after the first");
+				// After the morning's restock a touch of the workstation brings back what the villager buys, not
+				// what it sells: that comes back by being made again.
+				MerchantOffer coal = new MerchantOffer(new ItemCost(Items.COAL, 15), new ItemStack(Items.EMERALD), 1, 1, 0.05F);
+				villager.getOffers().add(0, coal);
+				coal.increaseUses();
+				villager.restock();
+				require(!coal.isOutOfStock(), "a later restock did not bring back what the villager buys");
+				require(villager.getOffers().getLast().isOutOfStock(), "a later restock brought back the sword without making it");
+				villager.getOffers().remove(coal);
 			});
 
 			// The next morning: the count starts again.

@@ -4,6 +4,7 @@
 	"to": "01-07",
 	"discount": 0.1,
 	"greetings": 8,
+	"snowy_greetings": 4,
 	"fireworks": true,
 	"colors": ["#B3312C", "#3B511A", "#DECF2A", "#F0F0F0"],
 	"hat": "fairtrade:holiday_hat",

@@ -63,7 +63,8 @@ public final class Restocks {
 	/** Something to restock: an offer used, not one being made or a special order's. */
 	public static boolean needsRestock(Villager villager) {
 		return villager.getOffers().stream()
-			.anyMatch(offer -> offer.needsRestock() && !Crafting.beingMade(villager, offer) && !Orders.isOrderOffer(offer));
+			.anyMatch(offer -> offer.needsRestock() && !Crafting.beingMade(villager, offer) && !Orders.isOrderOffer(offer)
+				&& !Crafting.madeNotRestocked(villager, offer));
 	}
 
 	private static State state(Villager villager, ServerLevel level) {

@@ -16,6 +16,10 @@ public final class Nbt {
 	private Nbt() {
 	}
 
+	public static long getLongOr(CompoundTag tag, String key, long fallback) {
+		return tag.get(key) instanceof NumericTag number ? number.getAsLong() : fallback;
+	}
+
 	public static int getIntOr(CompoundTag tag, String key, int fallback) {
 		return tag.get(key) instanceof NumericTag number ? number.getAsInt() : fallback;
 	}

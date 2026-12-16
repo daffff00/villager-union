@@ -43,6 +43,8 @@ final class TabletFittings {
 	private static final SheetInk CLIP = clip().flattened(WIDTH, HEIGHT);
 	private static final SheetInk DIAL = dial().flattened(WIDTH, HEIGHT);
 	private static final SheetInk SEAL = seal().flattened(WIDTH, HEIGHT);
+	private static final SheetInk MAP = map().flattened(WIDTH, HEIGHT, true);
+	private static final SheetInk ANTENNA = antenna().flattened(WIDTH, HEIGHT, true);
 	private static final SheetInk AMBER = lamp(0xFFDD9134, 0xFFFFCE60).flattened(WIDTH, HEIGHT);
 	private static final SheetInk BRIGHT = lamp(0xFFFFC14D, 0xFFFFF1C0).flattened(WIDTH, HEIGHT);
 	private static final SheetInk OFF = lamp(0xFF58352A, 0xFF935138).flattened(WIDTH, HEIGHT);
@@ -65,6 +67,12 @@ final class TabletFittings {
 		}
 		if (modules.contains(TabletModule.STAMP)) {
 			SEAL.submit(pose, collector, RIM, 2, ambient);
+		}
+		if (modules.contains(TabletModule.MAP)) {
+			MAP.submit(pose, collector, RIM, 2, ambient);
+		}
+		if (modules.contains(TabletModule.LINK)) {
+			ANTENNA.submit(pose, collector, RIM, 2, ambient);
 		}
 		if (modules.contains(TabletModule.LAMP) || modules.contains(TabletModule.GLOW_LAMP)) {
 			SheetInk lens = lamp == 0 ? OFF : modules.contains(TabletModule.GLOW_LAMP) ? AMBER : BRIGHT;
@@ -179,15 +187,55 @@ final class TabletFittings {
 		return ink;
 	}
 
+	/** The ender seal at the bottom right corner: an obsidian block with an ender pearl set in it, its eye dark. */
 	private static SheetInk seal() {
 		SheetInk ink = new SheetInk(1);
-		ink.fill(205, 145, 224, 164, SHADE);
-		ink.fill(206, 146, 223, 163, COPPER);
-		ink.fill(207, 147, 222, 162, 0xFF143525);
-		ink.fill(209, 149, 220, 160, 0xFF267350);
-		ink.fill(213, 150, 216, 159, 0xFF99D16B);
-		ink.fill(210, 153, 219, 156, 0xFF99D16B);
-		ink.fill(213, 153, 216, 156, 0xFF296342);
+		ink.fill(203, 143, 226, 166, SHADE);
+		ink.fill(204, 144, 225, 165, 0xFF22142E);
+		ink.fill(205, 145, 224, 146, 0xFF4A2E63);
+		round(ink, 214, 155, 8, 0xFF0E4F45);
+		round(ink, 214, 155, 7, 0xFF2A9A86);
+		round(ink, 212, 153, 3, 0xFF6FD8C4);
+		round(ink, 215, 156, 3, 0xFF0E4F45);
+		ink.fill(214, 155, 216, 157, 0xFF041A16);
+		return ink;
+	}
+
+	/** A map rolled up along the bottom of the frame: cream paper, a patch of land and of sea, a red ribbon, copper caps. */
+	private static SheetInk map() {
+		SheetInk ink = new SheetInk(1);
+		ink.fill(38, 150, 194, 166, SHADE);
+		ink.fill(40, 151, 192, 165, 0xFFD9CBA0);
+		ink.fill(40, 151, 192, 153, 0xFFEFE3C0);
+		ink.fill(40, 162, 192, 165, 0xFFB5A57A);
+		ink.fill(52, 154, 70, 161, 0xFF7FA650);
+		ink.fill(60, 156, 86, 160, 0xFF6C9443);
+		ink.fill(140, 154, 178, 161, 0xFF4A78C2);
+		ink.fill(150, 156, 170, 159, 0xFF6C95D6);
+		ink.fill(96, 155, 104, 158, 0xFF7A5230);
+		ink.fill(124, 156, 130, 159, 0xFF7A5230);
+		ink.fill(112, 149, 119, 167, 0xFFB3261E);
+		ink.fill(113, 149, 115, 167, 0xFFD9453A);
+		ink.fill(34, 150, 40, 166, COPPER);
+		ink.fill(192, 150, 198, 166, COPPER);
+		return ink;
+	}
+
+	/** The bell antenna on the top of the frame: a copper base, an amethyst on it, and the waves it hears. */
+	private static SheetInk antenna() {
+		SheetInk ink = new SheetInk(1);
+		ink.fill(170, 9, 196, 15, SHADE);
+		ink.fill(171, 10, 195, 14, COPPER);
+		ink.fill(171, 10, 195, 11, EDGE);
+		ink.fill(180, 2, 186, 10, 0xFF5B3A86);
+		ink.fill(181, 1, 185, 9, 0xFF8A55C2);
+		ink.fill(182, 2, 183, 7, 0xFFC9A2EE);
+		for (int wave = 0; wave < 3; wave++) {
+			int reach = 7 + wave * 5;
+			int color = wave == 0 ? 0xFFC9A2EE : wave == 1 ? 0xC08A55C2 : 0x805B3A86;
+			ink.fill(183 - reach, 4 - wave, 183 - reach + 2, 9 - wave, color);
+			ink.fill(183 + reach - 1, 4 - wave, 183 + reach + 1, 9 - wave, color);
+		}
 		return ink;
 	}
 

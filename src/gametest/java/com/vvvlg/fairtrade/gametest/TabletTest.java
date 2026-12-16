@@ -28,6 +28,7 @@ import com.vvvlg.fairtrade.trust.VillageTrust;
 import com.vvvlg.fairtrade.union.ChalkSchedule;
 import com.vvvlg.fairtrade.union.GrievanceHistory;
 import com.vvvlg.fairtrade.union.Union;
+import com.vvvlg.fairtrade.union.UnionTablet;
 import com.vvvlg.fairtrade.union.UnionJournal;
 import com.vvvlg.fairtrade.union.UnionState;
 
@@ -302,8 +303,9 @@ public class TabletTest implements FabricClientGameTest {
 		require(context.computeOnClient(mc -> HandAnimations.tabletRaised()) >= 0.98, "the tablet did not come up for its modules");
 		context.takeScreenshot("fairtrade_modules_screen");
 
-		fit(context, true, 3);
-		require(server.computeOnServer(s -> TabletModules.has(player(s).getMainHandItem(), TabletModule.CLIP)), "the clip did not go on");
+		// With the mouse, as a player does: a click on the clip in the strip puts it on.
+		click(context, mc -> ((TabletModulesScreen) mc.gui.screen()).slotCenter(3));
+		require(server.computeOnServer(s -> TabletModules.has(player(s).getMainHandItem(), TabletModule.CLIP)), "a click on the clip did not put it on");
 		fit(context, true, 5);
 		require(server.computeOnServer(s -> TabletModules.has(player(s).getMainHandItem(), TabletModule.LAMP)
 			&& !TabletModules.has(player(s).getMainHandItem(), TabletModule.GLOW_LAMP)
@@ -311,9 +313,9 @@ public class TabletTest implements FabricClientGameTest {
 		int before = server.computeOnServer(s -> TabletModules.charge(player(s).getMainHandItem()));
 		fit(context, true, 6);
 		require(server.computeOnServer(s -> TabletModules.charge(player(s).getMainHandItem())) > before, "the redstone did not feed the lamp");
-		fit(context, false, TabletModule.BELL.ordinal());
+		click(context, mc -> ((TabletModulesScreen) mc.gui.screen()).socketCenter(TabletModule.BELL));
 		require(server.computeOnServer(s -> !TabletModules.has(player(s).getMainHandItem(), TabletModule.BELL)
-			&& player(s).getInventory().countItem(FairTradeContent.tabletModule(TabletModule.BELL).getItem()) == 1), "the bell did not come off into the inventory");
+			&& player(s).getInventory().countItem(FairTradeContent.tabletModule(TabletModule.BELL).getItem()) == 1), "a click on the bell's socket did not take it off");
 		context.waitTicks(10);
 		context.takeScreenshot("fairtrade_modules_screen_after");
 		double[] cursor = context.computeOnClient(mc -> {
@@ -334,6 +336,19 @@ public class TabletTest implements FabricClientGameTest {
 		});
 		server.runCommand("gamemode survival @a");
 		context.waitTicks(10);
+	}
+
+	private static void click(ClientGameTestContext context, java.util.function.Function<net.minecraft.client.Minecraft, int[]> where) {
+		double[] cursor = context.computeOnClient(mc -> {
+			int[] at = where.apply(mc);
+			require(at != null, "nothing to click on the modules screen");
+			double scale = (double) mc.getWindow().getScreenWidth() / mc.getWindow().getGuiScaledWidth();
+			return new double[] {(at[0] + 0.5) * scale, (at[1] + 0.5) * scale};
+		});
+		context.getInput().setCursorPos(cursor[0], cursor[1]);
+		context.waitTicks(2);
+		context.getInput().pressMouse(InputConstants.MOUSE_BUTTON_LEFT);
+		context.waitTicks(6);
 	}
 
 	private static void fit(ClientGameTestContext context, boolean put, int which) {
@@ -430,6 +445,8 @@ public class TabletTest implements FabricClientGameTest {
 		context.takeScreenshot("fairtrade_module_bell");
 
 		// Far from every bell: the compass knows the way to a village that knows the player.
+		server.runCommand("forceload add 0 2760");
+		context.waitTicks(20);
 		server.runCommand("setblock 0 205 2760 minecraft:barrier");
 		server.runCommand("tp @a 0.5 206 2760.5 180 10");
 		context.waitTicks(60);
@@ -441,6 +458,23 @@ public class TabletTest implements FabricClientGameTest {
 		context.waitTicks(10);
 		require(context.computeOnClient(mc -> mc.gui.screen() == null), "a tablet far from every bell opened");
 		context.takeScreenshot("fairtrade_module_compass_way");
+
+		// The antenna: a tablet read at the village hears its bell from 160 blocks off, and opens on it.
+		server.runOnServer(s -> {
+			ItemStack tablet = player(s).getMainHandItem();
+			require(TabletModules.putOn(tablet, FairTradeContent.tabletModule(TabletModule.LINK)), "the antenna didn't go on");
+			TabletModules.link(tablet, s.overworld(), BELL);
+		});
+		context.waitTicks(40);
+		UnionGlancePayload heard = context.computeOnClient(mc -> TabletInHand.glance());
+		require(!heard.blank(), "the antenna did not hear the village's bell from afar: " + heard);
+		context.takeScreenshot("fairtrade_module_antenna");
+		require(BELL.equals(server.computeOnServer(s -> UnionTablet.readsBell(player(s)))), "the antenna's tablet doesn't read the village's bell");
+		context.waitTicks(20);
+		use(context);
+		context.waitTicks(20);
+		context.takeScreenshot("fairtrade_module_antenna_open");
+		context.runOnClient(mc -> mc.gui.setScreen(null));
 	}
 
 	private void use(ClientGameTestContext context) {

@@ -324,8 +324,11 @@ public class CraftingTest implements FabricClientGameTest {
 			require(goods.getDamageValue() > 0, "the sword made without hardening is as good as new");
 			String lore = String.valueOf(goods.get(DataComponents.LORE));
 			require(lore.contains("not_hardened"), "the sword made without hardening doesn't say so: " + lore);
-			// A restock brings a proper one, and the water is back for the next.
+			// A restock that brings goods back (the morning's) brings a proper one, and the water is back for the next.
+			boolean restocksGoods = ConfigManager.get().crafting.workstationRestocksGoods;
+			ConfigManager.get().crafting.workstationRestocksGoods = true;
 			villager.restock();
+			ConfigManager.get().crafting.workstationRestocksGoods = restocksGoods;
 			require(goods.getDamageValue() == 0 && goods.get(DataComponents.LORE) == null,
 				"the restocked sword is still worn: " + goods.getDamageValue() + ", " + goods.get(DataComponents.LORE));
 			s.overworld().setBlockAndUpdate(WATER, water);

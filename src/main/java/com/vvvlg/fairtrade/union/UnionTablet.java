@@ -4,6 +4,7 @@ import com.vvvlg.fairtrade.advancement.FairTradeAdvancements;
 import com.vvvlg.fairtrade.config.ConfigManager;
 import com.vvvlg.fairtrade.config.FairTradeConfig;
 import com.vvvlg.fairtrade.content.FairTradeContent;
+import com.vvvlg.fairtrade.content.TabletFitting;
 import com.vvvlg.fairtrade.content.TabletModule;
 import com.vvvlg.fairtrade.content.TabletModules;
 import com.vvvlg.fairtrade.content.TabletSheets;
@@ -11,6 +12,7 @@ import com.vvvlg.fairtrade.core.TrustMath;
 import com.vvvlg.fairtrade.laws.FatigueState;
 import com.vvvlg.fairtrade.laws.Laws;
 import com.vvvlg.fairtrade.network.PlayerCooldown;
+import com.vvvlg.fairtrade.network.TabletMapPayload;
 import com.vvvlg.fairtrade.network.UnionGlancePayload;
 import com.vvvlg.fairtrade.network.UnionJournalPayload;
 import com.vvvlg.fairtrade.network.UnionJournalRequestPayload;
@@ -165,8 +167,8 @@ public final class UnionTablet {
 			return;
 		}
 
-		Optional<BlockPos> found = level.getPoiManager().findClosest(type -> type.is(PoiTypes.MEETING), player.blockPosition(), BELL_RADIUS,
-			PoiManager.Occupancy.ANY);
+		ItemStack tablet = TabletFitting.held(player);
+		Optional<BlockPos> found = Optional.ofNullable(bellFor(level, player, tablet));
 		UnionState state = found.map(bell -> Union.at(level, bell)).orElse(null);
 		if (found.isEmpty() || state == null) {
 			BlockPos known = holdsWith(player, TabletModule.COMPASS) ? nearestKnown(level, player) : null;
@@ -177,15 +179,26 @@ public final class UnionTablet {
 				return;
 			}
 
-			player.sendOverlayMessage(ServerText.tr("fairtrade.tablet.no_bell", BELL_RADIUS).withStyle(ChatFormatting.GRAY));
+			player.sendOverlayMessage(ServerText.tr(TabletModules.has(tablet, TabletModule.LINK) ? "fairtrade.tablet.link.none" : "fairtrade.tablet.no_bell",
+				BELL_RADIUS).withStyle(ChatFormatting.GRAY));
 			return;
 		}
 
 		BlockPos bell = found.get();
+		if (!bell.closerThan(player.blockPosition(), BELL_RADIUS)) {
+			// Heard over the antenna: from afar the tablet knows the village's affairs, not who stands where.
+			player.sendOverlayMessage(ServerText.tr("fairtrade.tablet.link.far", (int) Math.round(distance(player, bell))).withStyle(ChatFormatting.AQUA));
+		}
 		boolean exact = player.isCreative();
 		Component village = ServerText.tr("fairtrade.tablet.village", bell.getX(), bell.getZ());
 		if (Platform.INSTANCE.canSend(player, UnionTabletPayload.TYPE)) {
-			Platform.INSTANCE.send(player, payload(level, bell, state, player, village, exact));
+			UnionTabletPayload payload = payload(level, bell, state, player, village, exact);
+			// The map's page: the village from above, sent first so that the page has it when it opens.
+			if (!payload.places().isEmpty() && Platform.INSTANCE.canSend(player, TabletMapPayload.TYPE)) {
+				Platform.INSTANCE.send(player, TabletMap.of(level, bell, sites(level, bell)));
+			}
+
+			Platform.INSTANCE.send(player, payload);
 			return;
 		}
 
@@ -230,7 +243,8 @@ public final class UnionTablet {
 
 	/** The bell on a tablet in the inventory rings when the village the player is in has got worse: grumbling, a rally, a boycott. */
 	private static void ring(ServerPlayer player) {
-		BlockPos bell = player.isSpectator() || TabletModules.find(player.getInventory(), TabletModule.BELL).isEmpty() ? null : nearestBell(player.level(), player);
+		ItemStack ringing = TabletModules.find(player.getInventory(), TabletModule.BELL);
+		BlockPos bell = player.isSpectator() || ringing.isEmpty() ? null : bellFor(player.level(), player, ringing);
 		UnionState state = bell != null ? Union.at(player.level(), bell) : null;
 		if (state == null) {
 			HEARD.remove(player);
@@ -250,6 +264,30 @@ public final class UnionTablet {
 		Optional<UnionState.Rally> rally = state.rally().filter(r -> r.culprit().equals(player.getUUID()));
 		return TabletWords.mood(g.points(), ConfigManager.get().rallies.threshold, rally.isPresent(), rally.filter(UnionState.Rally::active).isPresent(),
 			g.boycotted(state.day()));
+	}
+
+	/**
+	 * The bell a tablet reads: the nearest one (an antenna on the tablet remembers its village), or away from every
+	 * bell the one its antenna remembers, within {@code rallies.tablet_link_range} blocks (0: anywhere in this world).
+	 */
+	private static @Nullable BlockPos bellFor(ServerLevel level, ServerPlayer player, ItemStack tablet) {
+		BlockPos near = nearestBell(level, player);
+		if (near != null) {
+			if (!tablet.isEmpty() && Union.at(level, near) != null) {
+				TabletModules.link(tablet, level, near);
+			}
+
+			return near;
+		}
+
+		BlockPos linked = tablet.isEmpty() ? null : TabletModules.linked(tablet, level);
+		int range = ConfigManager.get().rallies.tabletLinkRange;
+		return linked != null && (range <= 0 || linked.closerThan(player.blockPosition(), range)) && Union.at(level, linked) != null ? linked : null;
+	}
+
+	/** For tests: the bell the tablet in the player's hand reads now. */
+	public static @Nullable BlockPos readsBell(ServerPlayer player) {
+		return bellFor(player.level(), player, TabletFitting.held(player));
 	}
 
 	private static @Nullable BlockPos nearestBell(ServerLevel level, ServerPlayer player) {
@@ -326,7 +364,7 @@ public final class UnionTablet {
 
 	/** The week, the player's step, the mood and the rally of the nearest bell's village; blank with no bell near. */
 	static UnionGlancePayload glance(ServerLevel level, ServerPlayer player) {
-		BlockPos bell = nearestBell(level, player);
+		BlockPos bell = bellFor(level, player, TabletFitting.held(player));
 		UnionState state = bell != null ? Union.at(level, bell) : null;
 		Optional<BlockPos> compass = !holdsWith(player, TabletModule.COMPASS) ? Optional.empty()
 			: Optional.ofNullable(state != null ? bell : nearestKnown(level, player));
@@ -388,6 +426,17 @@ public final class UnionTablet {
 
 		// The map is there without shops too: the bell and the player.
 		return places.isEmpty() ? List.of(new UnionTabletPayload.Place(0, 0, "")) : places;
+	}
+
+	/** The workstations of the village's villagers, in the order of {@link #places}: their houses are outlined on the map. */
+	private static List<BlockPos> sites(ServerLevel level, BlockPos bell) {
+		List<BlockPos> sites = new ArrayList<>();
+		for (Villager villager : Union.villagersOf(level, bell)) {
+			villager.getBrain().getMemory(MemoryModuleType.JOB_SITE).filter(site -> site.dimension() == level.dimension())
+				.ifPresent(site -> sites.add(site.pos()));
+		}
+
+		return sites;
 	}
 
 	/** Whether the player has a tablet with this module in a hand. */
@@ -469,7 +518,8 @@ public final class UnionTablet {
 	public static void sendJournal(ServerPlayer player, UnionJournalRequestPayload request) {
 		ServerLevel level = player.level();
 		BlockPos bell = request.bell();
-		if (!enabled() || !bell.closerThan(player.blockPosition(), BELL_RADIUS * 2.0) || !Platform.INSTANCE.canSend(player, UnionJournalPayload.TYPE)) {
+		boolean heard = bell.closerThan(player.blockPosition(), BELL_RADIUS * 2.0) || bell.equals(TabletModules.linked(TabletFitting.held(player), level));
+		if (!enabled() || !heard || !Platform.INSTANCE.canSend(player, UnionJournalPayload.TYPE)) {
 			return;
 		}
 

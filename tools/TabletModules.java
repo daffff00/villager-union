@@ -18,9 +18,11 @@ import javax.imageio.ImageIO;
 public class TabletModules {
 	private static final Path ASSETS = Path.of("src/main/resources/assets/fairtrade");
 	private static final int BRASS = 0, IRON = 1, GLOW = 2, LIT = 3, UNLIT = 4, WOOD = 5, PAPER = 6, LEATHER = 7, RED = 8, GOLD = 9, STEEL = 10,
-		GREEN = 11, INK = 12, WHITE = 13, BLACK = 14, COPPER = 15;
+		GREEN = 11, INK = 12, WHITE = 13, BLACK = 14, COPPER = 15, PEARL = 16, PEARL_DARK = 17, AMETHYST = 18, MAP_GREEN = 19,
+		MAP_BLUE = 20, OBSIDIAN = 21, AMETHYST_LIGHT = 22, CREAM = 23;
 	private static final int[] COLORS = {0xB08D3C, 0x9AA0A6, 0xFFD877, 0xFFF3C4, 0x6B4A2B, 0x7A5230, 0xE9DFC3, 0x5B3420, 0xB3261E, 0xF2C43D, 0x5C636B,
-		0x2FA36B, 0x2C3E66, 0xF1EFE6, 0x26262B, 0xC0704A};
+		0x2FA36B, 0x2C3E66, 0xF1EFE6, 0x26262B, 0xC0704A, 0x2A9A86, 0x0E4F45, 0x8A55C2, 0x7FA650, 0x4A78C2, 0x22142E, 0xC9A2EE, 0xD9CBA0,
+		0, 0, 0, 0, 0, 0, 0, 0};
 
 	/** A box of the tablet model's pixels: the clip is towards +x, the reader looks down on +y. */
 	private record Box(double x0, double y0, double z0, double x1, double y1, double z1, int color, int light) {
@@ -40,11 +42,19 @@ public class TabletModules {
 			box(15.7, 0.8, 4.8, 16.1, 1.4, 5.2, STEEL), box(13.95, 0.8, 4.8, 14.2, 1.3, 5.2, BLACK)));
 		modules.put("compass", List.of(box(13.6, 0.2, 0.2, 16.2, 0.9, 2.8, BRASS), box(13.9, 0.9, 0.5, 15.9, 0.95, 2.5, WHITE),
 			box(15.6, 0.95, 1.4, 15.85, 1.0, 1.6, BLACK)));
-		modules.put("map", List.of(box(-1.6, 0.1, 6.0, -0.4, 1.2, 9.8, PAPER), box(-1.7, 0.0, 7.7, -0.3, 1.3, 8.1, RED),
-			box(-0.5, 0.45, 7.4, 0.4, 0.7, 8.4, COPPER)));
+		// A map rolled up along the bottom edge: cream paper, a green and a blue patch of land and sea on it, a red
+		// ribbon round the middle and copper caps at the ends, so that it reads as a map at a glance.
+		modules.put("map", List.of(box(-2.4, 0.1, 3.6, -0.2, 2.1, 12.4, CREAM), box(-2.45, 0.6, 4.4, -1.4, 1.6, 6.6, MAP_GREEN),
+			box(-2.45, 0.5, 9.0, -1.2, 1.7, 11.4, MAP_BLUE), box(-2.5, 0.0, 7.6, -0.1, 2.2, 8.4, RED),
+			box(-2.3, 0.2, 3.1, -0.3, 2.0, 3.6, COPPER), box(-2.3, 0.2, 12.4, -0.3, 2.0, 12.9, COPPER),
+			box(-0.2, 0.7, 7.5, 0.5, 1.5, 8.5, COPPER)));
 		modules.put("clip", List.of(box(0.2, 0.5, 3.0, 1.9, 0.9, 7.0, IRON), box(-0.5, 0.9, 4.0, 0.9, 1.3, 6.0, STEEL)));
-		modules.put("stamp", List.of(box(-0.6, 0.1, 0.3, -0.1, 1.4, 2.3, GREEN), box(-1.8, 0.4, 0.9, -0.6, 1.1, 1.7, WOOD),
-			box(-0.4, 0.5, 0.9, 0.4, 0.75, 1.7, LEATHER)));
+		// The ender seal: an obsidian block at the corner with an ender pearl set in it, its dark eye looking out.
+		modules.put("stamp", List.of(box(-1.2, 0.1, 0.1, 0.6, 1.7, 2.7, OBSIDIAN), box(-2.4, 0.2, 0.4, -1.2, 1.6, 2.4, PEARL),
+			box(-2.5, 0.6, 1.0, -2.4, 1.2, 1.8, PEARL_DARK), box(-1.3, 1.7, 0.6, 0.1, 1.9, 2.2, AMETHYST)));
+		// The bell antenna: a copper rod off the top corner with an amethyst at its tip, that hears the village's bell.
+		modules.put("link", List.of(box(13.6, 0.3, 13.2, 15.4, 1.1, 15.4, COPPER), box(15.4, 0.5, 14.1, 19.4, 0.9, 14.5, COPPER),
+			box(19.4, 0.3, 13.9, 20.6, 1.1, 14.7, AMETHYST), box(19.6, 0.4, 13.95, 20.4, 1.0, 14.15, AMETHYST_LIGHT)));
 		return modules;
 	}
 
@@ -119,11 +129,12 @@ public class TabletModules {
 			}
 
 			out.append("\t\t\t\"faces\": {\n");
-			int u = b.color % 4 * 4;
-			int v = b.color / 4 * 4;
+			// 8 colors a row in a texture 32 wide: a square is 2 by 4 of the model's 16ths.
+			int u = b.color % 8 * 2;
+			int v = b.color / 8 * 4;
 			String[] sides = {"north", "east", "south", "west", "up", "down"};
 			for (int side = 0; side < sides.length; side++) {
-				out.append("\t\t\t\t\"").append(sides[side]).append("\": { \"uv\": [").append(u).append(", ").append(v).append(", ").append(u + 4).append(", ")
+				out.append("\t\t\t\t\"").append(sides[side]).append("\": { \"uv\": [").append(u).append(", ").append(v).append(", ").append(u + 2).append(", ")
 					.append(v + 4).append("], \"texture\": \"#m\" }").append(side < 5 ? ",\n" : "\n");
 			}
 
@@ -139,10 +150,10 @@ public class TabletModules {
 
 	/** Each color a square of 4 by 4: lighter at the top left, darker at the bottom right, as a worn edge. */
 	private static void texture() throws IOException {
-		BufferedImage image = new BufferedImage(16, 16, BufferedImage.TYPE_INT_ARGB);
+		BufferedImage image = new BufferedImage(32, 16, BufferedImage.TYPE_INT_ARGB);
 		for (int y = 0; y < 16; y++) {
-			for (int x = 0; x < 16; x++) {
-				int color = COLORS[y / 4 * 4 + x / 4];
+			for (int x = 0; x < 32; x++) {
+				int color = COLORS[y / 4 * 8 + x / 4];
 				double shade = x % 4 + y % 4 <= 1 ? 1.14 : x % 4 == 3 || y % 4 == 3 ? 0.84 : 1.0;
 				image.setRGB(x, y, 0xFF000000 | shade(color >> 16, shade) << 16 | shade(color >> 8, shade) << 8 | shade(color, shade));
 			}

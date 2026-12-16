@@ -4,6 +4,7 @@ import com.mojang.blaze3d.platform.InputConstants;
 import com.vvvlg.fairtrade.client.platform.ClientPlatform;
 import com.vvvlg.fairtrade.core.HandMath;
 import com.vvvlg.fairtrade.core.TrustMath;
+import com.vvvlg.fairtrade.network.TabletMapPayload;
 import com.vvvlg.fairtrade.network.UnionTabletPayload.Known;
 import com.vvvlg.fairtrade.network.UnionTabletPayload.Place;
 import com.vvvlg.fairtrade.network.UnionJournalPayload;
@@ -863,6 +864,17 @@ public class UnionTabletScreen extends Screen {
 		double scale = MAP_NEAREST;
 		for (Place place : this.data.places()) {
 			scale = Math.min(scale, Math.min((width / 2.0 - half - 3) / Math.max(1, Math.abs(place.x())), (height / 2.0 - half - 3) / Math.max(1, Math.abs(place.z()))));
+		}
+
+		// As a vanilla map draws it, when the village came from above (TabletMapView): the shops' houses outlined in gold.
+		TabletMapPayload map = TabletMapView.of(this.data.bell());
+		if (map != null) {
+			int room = Math.min(width, height) - 2;
+			int cell = Math.max(1, room / map.size());
+			int side = cell > 1 ? map.size() : room;
+			int shown = side * cell;
+			sketch.image(TabletMapView.pixels(map, side), side, middleX - shown / 2, middleY - shown / 2, cell);
+			scale = shown / (double) map.size();
 		}
 
 		sketch.box(x, top, width, height, PaperBoard.PENCIL);

@@ -140,7 +140,7 @@ public abstract class VillagerMixin {
 	)
 	private void fairtrade$keepWhatIsBeingMade(MerchantOffer offer, Operation<Void> original) {
 		Villager villager = (Villager) (Object) this;
-		if (!Crafting.beingMade(villager, offer) && !Orders.isOrderOffer(offer)) {
+		if (!Crafting.beingMade(villager, offer) && !Orders.isOrderOffer(offer) && !Crafting.madeNotRestocked(villager, offer)) {
 			original.call(offer);
 			// Restocked goods are as they should be, whatever the villager last made of them.
 			Crafting.restocked(villager, offer);
@@ -152,6 +152,7 @@ public abstract class VillagerMixin {
 		at = @At(value = "INVOKE", target = "Lnet/minecraft/world/item/trading/MerchantOffer;needsRestock()Z")
 	)
 	private boolean fairtrade$noRestockForWhatIsBeingMade(MerchantOffer offer, Operation<Boolean> original) {
-		return original.call(offer) && !Crafting.beingMade((Villager) (Object) this, offer) && !Orders.isOrderOffer(offer);
+		Villager villager = (Villager) (Object) this;
+		return original.call(offer) && !Crafting.beingMade(villager, offer) && !Orders.isOrderOffer(offer) && !Crafting.madeNotRestocked(villager, offer);
 	}
 }

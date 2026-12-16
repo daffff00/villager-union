@@ -12,6 +12,7 @@ import java.util.List;
 import java.util.Map;
 
 import net.minecraft.resources.Identifier;
+import net.minecraft.util.RandomSource;
 
 import org.jspecify.annotations.Nullable;
 
@@ -31,9 +32,11 @@ import org.jspecify.annotations.Nullable;
  *                   "keeper"); a step without one gets the next step's below it, once a holiday a player
  * @param fair       what the traders of the holiday's fair sell, one offer each (see {@link HolidayFair})
  * @param garland    the item that hangs over the shops (drawn by the client only), "" for none (see {@link HolidayGarlands})
+ * @param snowyGreetings greeting lines about the cold ({@code <name>.snowy_greeting.1} and on), said only by villagers
+ *                   of snowy and taiga villages, besides the others
  */
 public record Holiday(String name, MonthDay from, MonthDay to, double discount, int greetings, boolean fireworks, List<Integer> colors, String hat,
-	Map<TrustMath.Step, Identifier> gifts, List<HolidayFair.Offer> fair, String garland) {
+	Map<TrustMath.Step, Identifier> gifts, List<HolidayFair.Offer> fair, String garland, int snowyGreetings) {
 	/** Red, green, gold and white. */
 	public static final List<Integer> FESTIVE = List.of(0xB3312C, 0x3B511A, 0xDECF2A, 0xF0F0F0);
 
@@ -68,7 +71,8 @@ public record Holiday(String name, MonthDay from, MonthDay to, double discount, 
 		Codec.STRING.optionalFieldOf("hat", "").forGetter(Holiday::hat),
 		Codec.unboundedMap(STEP, Identifier.CODEC).optionalFieldOf("gifts", Map.of()).forGetter(Holiday::gifts),
 		HolidayFair.Offer.CODEC.listOf().optionalFieldOf("fair", List.of()).forGetter(Holiday::fair),
-		Codec.STRING.optionalFieldOf("garland", "").forGetter(Holiday::garland)
+		Codec.STRING.optionalFieldOf("garland", "").forGetter(Holiday::garland),
+		Codec.intRange(0, 64).optionalFieldOf("snowy_greetings", 0).forGetter(Holiday::snowyGreetings)
 	).apply(i, Holiday::new));
 
 	public HolidayMath.Window window() {
@@ -83,5 +87,14 @@ public record Holiday(String name, MonthDay from, MonthDay to, double discount, 
 	/** Its greeting lines, or null to greet with the usual ones. */
 	public SpeechLines.@Nullable Family greetingLines() {
 		return this.greetings > 0 ? new SpeechLines.Family(this.name + ".greeting.", this.greetings) : null;
+	}
+
+	/** Its greeting lines for a villager: in a snowy or taiga village the lines about the cold may come up as well. */
+	public SpeechLines.@Nullable Family greetingLines(boolean snowy, RandomSource random) {
+		if (snowy && this.snowyGreetings > 0 && random.nextInt(this.greetings + this.snowyGreetings) >= this.greetings) {
+			return new SpeechLines.Family(this.name + ".snowy_greeting.", this.snowyGreetings);
+		}
+
+		return this.greetingLines();
 	}
 }

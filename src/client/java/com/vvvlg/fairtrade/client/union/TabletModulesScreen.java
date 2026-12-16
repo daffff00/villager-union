@@ -1,5 +1,6 @@
 package com.vvvlg.fairtrade.client.union;
 
+import com.mojang.blaze3d.platform.InputConstants;
 import com.vvvlg.fairtrade.client.blueprint.GhostKeys;
 import com.vvvlg.fairtrade.client.platform.ClientPlatform;
 import com.vvvlg.fairtrade.config.ConfigManager;
@@ -46,8 +47,8 @@ public class TabletModulesScreen extends Screen {
 	private static final int RIM_W = 228;
 	private static final int RIM_H = 168;
 	private static final int CARD_W = 104;
-	private static final int CARD_H = 36;
-	private static final int CARD_GAP = 8;
+	private static final int CARD_H = 32;
+	private static final int CARD_GAP = 5;
 	private static final int TOP = 34;
 	private static final int SIDE = 8;
 	private static final int SLOT = 20;
@@ -72,9 +73,10 @@ public class TabletModulesScreen extends Screen {
 		COMPASS(true, 14, 14, TabletModule.COMPASS),
 		LIGHT(true, 55, 9, TabletModule.GLOW_LAMP, TabletModule.LAMP),
 		CLIP(true, 17, 84, TabletModule.CLIP),
-		MAP(false, 116, 82, TabletModule.MAP),
+		LINK(false, 183, 6, TabletModule.LINK),
+		MAP(false, 116, 158, TabletModule.MAP),
 		BELL(false, 230, 112, TabletModule.BELL),
-		STAMP(false, 214, 154, TabletModule.STAMP);
+		STAMP(false, 214, 155, TabletModule.STAMP);
 
 		final boolean left;
 		final int rimX;
@@ -135,13 +137,22 @@ public class TabletModulesScreen extends Screen {
 	}
 
 	private int cardY(Socket socket) {
-		return TOP + (socket.ordinal() % 3) * (CARD_H + CARD_GAP);
+		int row = 0;
+		for (Socket before : Socket.values()) {
+			if (before == socket) {
+				break;
+			}
+
+			row += before.left == socket.left ? 1 : 0;
+		}
+
+		return TOP + row * (CARD_H + CARD_GAP);
 	}
 
-	/** The description's panel, under the right column. */
+	/** The description's panel, under the left column (the right one has four sockets). */
 	private int[] about() {
 		int y = TOP + 3 * (CARD_H + CARD_GAP);
-		return new int[] {this.width - SIDE - CARD_W, y, CARD_W, Math.max(40, this.stripY() - 6 - y)};
+		return new int[] {SIDE, y, CARD_W, Math.max(40, this.stripY() - 6 - y)};
 	}
 
 	private int stripY() {
@@ -312,25 +323,25 @@ public class TabletModulesScreen extends Screen {
 
 		// The icon's well, the module in it, or a dim one of what goes in.
 		int wellX = socket.left ? x + 6 : x + CARD_W - 26;
-		graphics.fill(wellX, y + 8, wellX + 20, y + 28, 0xFF0C0A08);
-		graphics.outline(wellX, y + 8, 20, 20, module != null ? BRASS : DIM);
-		graphics.item(FairTradeContent.tabletModule(module != null ? module : socket.takes.getFirst()), wellX + 2, y + 10);
+		graphics.fill(wellX, y + 6, wellX + 20, y + 26, 0xFF0C0A08);
+		graphics.outline(wellX, y + 6, 20, 20, module != null ? BRASS : DIM);
+		graphics.item(FairTradeContent.tabletModule(module != null ? module : socket.takes.getFirst()), wellX + 2, y + 8);
 		if (module == null) {
-			graphics.fill(wellX + 1, y + 9, wellX + 19, y + 27, 0xB00C0A08);
+			graphics.fill(wellX + 1, y + 7, wellX + 19, y + 25, 0xB00C0A08);
 		}
 
 		int textX = socket.left ? x + 31 : x + 6;
-		graphics.text(this.font, Component.translatable(socket.key()), textX, y + 8, module != null ? TEXT : MUTED, false);
+		graphics.text(this.font, Component.translatable(socket.key()), textX, y + 6, module != null ? TEXT : MUTED, false);
 		if (socket == Socket.LIGHT && module == TabletModule.LAMP) {
 			FairTradeConfig.Rallies config = ConfigManager.get().rallies;
 			int most = Math.max(1, config.tabletLampDust * config.tabletLampMinutes * 60);
 			int charge = TabletModules.charge(tablet);
-			graphics.fill(textX, y + 22, textX + 66, y + 26, 0xFF2A241C);
-			graphics.fill(textX, y + 22, textX + (int) Math.round(66.0 * Math.min(charge, most) / most), y + 26, charge > 0 ? CHARGE : DIM);
+			graphics.fill(textX, y + 19, textX + 66, y + 23, 0xFF2A241C);
+			graphics.fill(textX, y + 19, textX + (int) Math.round(66.0 * Math.min(charge, most) / most), y + 26, charge > 0 ? CHARGE : DIM);
 			return;
 		}
 
-		graphics.text(this.font, this.state(tablet, socket, module), textX, y + 20, module != null ? MUTED : DIM, false);
+		graphics.text(this.font, this.state(tablet, socket, module), textX, y + 18, module != null ? MUTED : DIM, false);
 	}
 
 	/** The card's second line. */
@@ -492,13 +503,25 @@ public class TabletModulesScreen extends Screen {
 		}
 
 		if (on.contains(TabletModule.STAMP)) {
-			this.rect(graphics, p, 205, 145, 224, 164, 0xFFB26740);
-			this.rect(graphics, p, 208, 148, 221, 161, 0xFF267350);
+			// The ender seal: an obsidian block with a pearl in it.
+			this.rect(graphics, p, 204, 144, 226, 166, 0xFF22142E);
+			this.rect(graphics, p, 209, 149, 221, 161, 0xFF2A9A86);
+			this.rect(graphics, p, 213, 153, 217, 157, 0xFF0E4F45);
 		}
 
 		if (on.contains(TabletModule.MAP)) {
-			this.rect(graphics, p, 150, 96, 196, 140, 0xFFD8CBA2);
-			this.rect(graphics, p, 156, 102, 190, 134, 0xFF8FAE6B);
+			// A map rolled up along the bottom edge: land, sea and a red ribbon.
+			this.rect(graphics, p, 40, 154, 192, 168, 0xFFD9CBA0);
+			this.rect(graphics, p, 52, 157, 86, 165, 0xFF7FA650);
+			this.rect(graphics, p, 140, 157, 178, 165, 0xFF4A78C2);
+			this.rect(graphics, p, 112, 152, 120, 170, 0xFFB3261E);
+		}
+
+		if (on.contains(TabletModule.LINK)) {
+			// The antenna on the top of the frame: a copper base and an amethyst on it.
+			this.rect(graphics, p, 171, 10, 195, 14, 0xFFC0704A);
+			this.rect(graphics, p, 181, 1, 185, 9, 0xFF8A55C2);
+			this.rect(graphics, p, 182, 2, 183, 7, 0xFFC9A2EE);
 		}
 
 		if (on.contains(TabletModule.BELL)) {
@@ -518,7 +541,7 @@ public class TabletModulesScreen extends Screen {
 	@Override
 	public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
 		ItemStack tablet = tablet(this.minecraft);
-		if (event.button() != 0 || tablet.isEmpty()) {
+		if (event.button() != InputConstants.MOUSE_BUTTON_LEFT || tablet.isEmpty()) {
 			return super.mouseClicked(event, doubleClick);
 		}
 
@@ -572,6 +595,18 @@ public class TabletModulesScreen extends Screen {
 	public int[] socketCenter(TabletModule module) {
 		Socket socket = Socket.of(module);
 		return new int[] {this.cardX(socket) + CARD_W / 2, this.cardY(socket) + CARD_H / 2};
+	}
+
+	/** For tests: the middle of this inventory slot on the strip, or null where it isn't offered. */
+	public int @Nullable [] slotCenter(int inventorySlot) {
+		List<Integer> offered = this.offered(tablet(this.minecraft));
+		int index = offered.indexOf(inventorySlot);
+		if (index < 0) {
+			return null;
+		}
+
+		int[] strip = this.stripRect(offered.size());
+		return new int[] {this.slotX(strip, index) + SLOT / 2, strip[1] + 6 + SLOT / 2};
 	}
 
 	/** For tests: puts on what is in this inventory slot, or takes this module off, as the mouse would. */

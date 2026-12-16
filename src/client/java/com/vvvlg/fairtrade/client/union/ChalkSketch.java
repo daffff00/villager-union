@@ -101,6 +101,11 @@ final class ChalkSketch {
 		}
 	}
 
+	/** A picture in its own colors, side by side pixels of cell screen pixels each (the map), drawn row by row. */
+	void image(int[] argb, int side, int x, int y, int cell) {
+		this.marks.add(new Mark(side * 3, (chalk, progress) -> chalk.image(argb, side, x, y, cell, progress)));
+	}
+
 	/** A straighter stroke: a hand drawing a box takes more care. */
 	void line(int x0, int y0, int x1, int y1, int rgb) {
 		long seed = this.seed();

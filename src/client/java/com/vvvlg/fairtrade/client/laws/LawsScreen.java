@@ -23,6 +23,7 @@ import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.Style;
 
 import org.jspecify.annotations.Nullable;
 
@@ -58,6 +59,8 @@ public class LawsScreen extends Screen {
 	private boolean calendar;
 	private @Nullable Button calendarButton;
 	private boolean councilPage;
+	/** Where the reason the bell can't be taken is cut short (its whole text on hover); null where it fits. */
+	private int @Nullable [] locked;
 	private final List<Button> brushes = new ArrayList<>();
 	/** Days to fill the screen with, in turn: vanilla's, with lunch, two shifts, night; a villager also its village's. */
 	/** A day copied with Ctrl+C, for Ctrl+V on another bell's or villager's screen (this game only). */
@@ -585,9 +588,32 @@ public class LawsScreen extends Screen {
 
 		if (!this.data.rights().canEdit()) {
 			// A free village bell the player may not take yet says why; an owned one, who keeps it.
+			// Wrapped to as many lines as fit above the buttons (a bell has no fatigue line, so a line more), the whole of it
+			// on hover where even that is not enough: one long line ran off both sides of the screen.
 			Component line = this.data.rights().locked().isEmpty() ? Component.translatable("fairtrade.laws.read_only", this.ruler())
 				: Component.literal(this.data.rights().locked());
-			graphics.centeredText(this.font, line, this.width / 2, infoY + 36, RED);
+			int y = infoY + (this.data.isBell() ? 24 : 36);
+			int room = Math.max(1, (this.top() + BUTTONS_TOP - 1 - y) / 10);
+			int wide = Math.min(this.width - 16, PANEL_WIDTH + 80);
+			List<String> lines = new ArrayList<>();
+			this.font.getSplitter().splitLines(line, wide, Style.EMPTY).forEach(part -> lines.add(part.getString()));
+			if (lines.size() > room) {
+				String rest = String.join(" ", lines.subList(room - 1, lines.size()));
+				lines.subList(room - 1, lines.size()).clear();
+				lines.add(this.font.plainSubstrByWidth(rest, wide - this.font.width("...")) + "...");
+				this.locked = new int[] {(this.width - wide) / 2, y, wide, room * 10};
+			} else {
+				this.locked = null;
+			}
+
+			for (int i = 0; i < lines.size(); i++) {
+				graphics.centeredText(this.font, Component.literal(lines.get(i)), this.width / 2, y + i * 10, RED);
+			}
+
+			if (this.locked != null && mouseX >= this.locked[0] && mouseX < this.locked[0] + this.locked[2] && mouseY >= this.locked[1]
+				&& mouseY < this.locked[1] + this.locked[3]) {
+				graphics.setComponentTooltipForNextFrame(this.font, List.of(line), mouseX, mouseY);
+			}
 		}
 	}
 

@@ -8,10 +8,12 @@ import java.util.List;
 import java.util.function.Predicate;
 
 import net.minecraft.ChatFormatting;
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.player.Inventory;
@@ -19,6 +21,8 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.component.CustomData;
+
+import org.jspecify.annotations.Nullable;
 
 /**
  * The modules on a union tablet: put on and taken off in the inventory as papers are ({@link TabletItem}), kept in the
@@ -76,6 +80,36 @@ public final class TabletModules {
 		}
 
 		return modules.contains(TabletModule.GLOW_LAMP) ? config.tabletGlowLight : 0;
+	}
+
+	// ---- The antenna's bell ------------------------------------------------------------------------------------------
+
+	private static final String LINKED = "fairtrade_linked_bell";
+
+	/** The antenna remembers this bell (the tablet was read at it); nothing without an antenna, or if it is the same. */
+	public static void link(ItemStack tablet, ServerLevel level, BlockPos bell) {
+		if (!has(tablet, TabletModule.LINK) || bell.equals(linked(tablet, level))) {
+			return;
+		}
+
+		CustomData.update(DataComponents.CUSTOM_DATA, tablet, tag -> {
+			CompoundTag data = new CompoundTag();
+			data.putLong("pos", bell.asLong());
+			data.putString("world", level.dimension().identifier().toString());
+			tag.put(LINKED, data);
+		});
+	}
+
+	/** The bell the antenna remembers, if it is in this world; null without an antenna or one. */
+	public static @Nullable BlockPos linked(ItemStack tablet, ServerLevel level) {
+		CustomData custom = tablet.get(DataComponents.CUSTOM_DATA);
+		if (custom == null || !has(tablet, TabletModule.LINK)) {
+			return null;
+		}
+
+		CompoundTag data = custom.copyTag().getCompoundOrEmpty(LINKED);
+		return data.contains("pos") && data.getStringOr("world", "").equals(level.dimension().identifier().toString())
+			? BlockPos.of(data.getLongOr("pos", 0L)) : null;
 	}
 
 	/** The first tablet with this module in the inventory; EMPTY if there is none. The stack itself. */
@@ -184,15 +218,21 @@ public final class TabletModules {
 
 	// ---- What the model and the tooltip show -----------------------------------------------------------------------------
 
-	/** The flags the tablet's model reads: each module in its order, and last whether the lamp is lit. */
+	/**
+	 * The flags the tablet's model reads: the first seven modules in their order, whether the lamp is lit, then the
+	 * antenna (it came later: the lamp's flag keeps its place for tablets saved before).
+	 */
 	static List<Boolean> flags(ItemStack tablet) {
 		List<TabletModule> modules = on(tablet);
 		List<Boolean> flags = new ArrayList<>();
 		for (TabletModule module : TabletModule.values()) {
-			flags.add(modules.contains(module));
+			if (module != TabletModule.LINK) {
+				flags.add(modules.contains(module));
+			}
 		}
 
 		flags.add(modules.contains(TabletModule.LAMP) && charge(tablet) > 0);
+		flags.add(modules.contains(TabletModule.LINK));
 		return modules.isEmpty() ? List.of() : flags;
 	}
 

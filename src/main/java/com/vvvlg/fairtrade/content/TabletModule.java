@@ -25,8 +25,10 @@ public enum TabletModule {
 	MAP("map"),
 	/** Holds more papers. */
 	CLIP("clip"),
-	/** A petition comes onto the tablet, and is signed from anywhere. */
-	STAMP("stamp");
+	/** The ender seal: a petition comes onto the tablet, and is signed from anywhere. */
+	STAMP("stamp"),
+	/** The bell antenna: away from every bell the tablet still hears the bell of the village it was last read at. */
+	LINK("link");
 
 	private final String key;
 	private final ResourceKey<Item> item;
