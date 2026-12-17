@@ -839,6 +839,10 @@ public final class FairTradeConfig {
 		public int stockingDays = 3;
 		/** How bright a fir with lights or a star on it is, as a block light (15 a lantern); 0: it gives no light. */
 		public int firLight = 12;
+		/** A rich village puts up its huge fir by the bell on a holiday that has one ("village_fir"), and takes it down after. */
+		public boolean villageFir = true;
+		/** How far from the bell, in blocks, the village looks for a free, level place for it. */
+		public int villageFirRadius = 12;
 	}
 
 	/** Sounds and particles. */
@@ -1113,6 +1117,7 @@ public final class FairTradeConfig {
 		this.holidays.garlandReach = Math.clamp(this.holidays.garlandReach, 0, 8);
 		this.holidays.stockingDays = Math.clamp(this.holidays.stockingDays, 0, 365);
 		this.holidays.firLight = Math.clamp(this.holidays.firLight, 0, 15);
+		this.holidays.villageFirRadius = Math.clamp(this.holidays.villageFirRadius, 4, 32);
 		// The game's day starts at 6:00: the fair keeps to it, up to midnight.
 		this.holidays.fairFrom = Math.clamp(this.holidays.fairFrom, 6, 23);
 		this.holidays.fairUntil = Math.clamp(this.holidays.fairUntil, this.holidays.fairFrom + 1, 24);

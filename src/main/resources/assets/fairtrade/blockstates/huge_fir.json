@@ -1,0 +1,12 @@
+{
+	"variants": {
+		"part=0": { "model": "fairtrade:block/huge_fir" },
+		"part=1": { "model": "fairtrade:block/huge_fir_upper" },
+		"part=2": { "model": "fairtrade:block/huge_fir_2" },
+		"part=3": { "model": "fairtrade:block/huge_fir_3" },
+		"part=4": { "model": "fairtrade:block/huge_fir_4" },
+		"part=5": { "model": "fairtrade:block/huge_fir_5" },
+		"part=6": { "model": "fairtrade:block/huge_fir_6" },
+		"part=7": { "model": "fairtrade:block/empty" }
+	}
+}

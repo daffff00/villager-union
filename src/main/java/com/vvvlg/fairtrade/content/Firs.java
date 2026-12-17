@@ -6,6 +6,7 @@ import com.vvvlg.fairtrade.platform.Platform;
 
 import java.util.Arrays;
 import java.util.Map;
+import java.util.Set;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
@@ -44,9 +45,10 @@ public final class Firs {
 	private static FirPayload payload(ServerLevel level, BlockPos foot, int height) {
 		byte[] hung = new byte[Ornaments.places(height)];
 		Arrays.fill(hung, (byte) -1);
+		Set<Integer> locked = Ornaments.locked(level, foot, height);
 		for (Map.Entry<Integer, Ornaments.Kind> entry : Ornaments.hung(level, foot, height).entrySet()) {
 			if (entry.getKey() >= 0 && entry.getKey() < hung.length) {
-				hung[entry.getKey()] = (byte) entry.getValue().ordinal();
+				hung[entry.getKey()] = (byte) (entry.getValue().ordinal() + (locked.contains(entry.getKey()) ? FirPayload.VILLAGE : 0));
 			}
 		}
 

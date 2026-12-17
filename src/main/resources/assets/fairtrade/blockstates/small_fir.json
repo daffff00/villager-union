@@ -2,6 +2,11 @@
 	"variants": {
 		"part=0": { "model": "fairtrade:block/small_fir" },
 		"part=1": { "model": "fairtrade:block/empty" },
-		"part=2": { "model": "fairtrade:block/empty" }
+		"part=2": { "model": "fairtrade:block/empty" },
+		"part=3": { "model": "fairtrade:block/empty" },
+		"part=4": { "model": "fairtrade:block/empty" },
+		"part=5": { "model": "fairtrade:block/empty" },
+		"part=6": { "model": "fairtrade:block/empty" },
+		"part=7": { "model": "fairtrade:block/empty" }
 	}
 }

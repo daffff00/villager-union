@@ -27,18 +27,27 @@ public class FirModels {
 	private static final double[] BRANCH_SNOW = {0, 0}, BRANCH = {4, 0}, UNDER = {8, 0}, CORE = {12, 0}, BARK = {0, 4}, WOOD = {4, 4},
 		POT = {8, 4}, SOIL = {12, 4}, LEADER = {0, 8};
 
-	/** An element: a box, its faces' uv squares (null leaves a face out), and its turn round an origin (degrees). */
+	/**
+	 * An element: a box, its faces' uv squares (null leaves a face out), and its turn round an origin (degrees). A standing
+	 * one is a plank along y, flat across z, its north face showing up's square and its south face down's: a long
+	 * branch drawn upright and laid down by its turn, since a model's boxes reach 48 pixels up but only 24 out.
+	 */
 	private record Part(double x0, double y0, double z0, double x1, double y1, double z1, double[] up, double[] down, double[] sides,
-		double rx, double ry, double rz, double ox, double oy, double oz, String texture) {
+		double rx, double ry, double rz, double ox, double oy, double oz, String texture, boolean standing) {
+		Part(double x0, double y0, double z0, double x1, double y1, double z1, double[] up, double[] down, double[] sides, double rx, double ry,
+			double rz, double ox, double oy, double oz, String texture) {
+			this(x0, y0, z0, x1, y1, z1, up, down, sides, rx, ry, rz, ox, oy, oz, texture, false);
+		}
+
 		Part scaled(double f, double cy) {
 			return new Part(8 + (this.x0 - 8) * f, cy + (this.y0 - cy) * f, 8 + (this.z0 - 8) * f, 8 + (this.x1 - 8) * f, cy + (this.y1 - cy) * f,
 				8 + (this.z1 - 8) * f, this.up, this.down, this.sides, this.rx, this.ry, this.rz, 8 + (this.ox - 8) * f, cy + (this.oy - cy) * f,
-				8 + (this.oz - 8) * f, this.texture);
+				8 + (this.oz - 8) * f, this.texture, this.standing);
 		}
 
 		Part shifted(double dy) {
 			return new Part(this.x0, this.y0 + dy, this.z0, this.x1, this.y1 + dy, this.z1, this.up, this.down, this.sides, this.rx, this.ry, this.rz,
-				this.ox, this.oy + dy, this.oz, this.texture);
+				this.ox, this.oy + dy, this.oz, this.texture, this.standing);
 		}
 
 		/** How high it reaches: its branches only hang down from where they are fastened. */
@@ -67,8 +76,14 @@ public class FirModels {
 	}
 
 	static double widest(int height) {
-		return height == 1 ? 7.0 : height == 2 ? 10.5 : 13.5;
+		return height == 1 ? 7.0 : height == 2 ? 10.5 : height == 4 ? 17.0 : 26.0;
 	}
+
+	/** The firs: their names and heights in blocks. */
+	private static final String[] NAMES = {"small_fir", "fir", "big_fir", "huge_fir"};
+	private static final int[] HEIGHTS = {1, 2, 4, 8};
+	/** As many parts as the tallest fir has blocks (FirBlock.PART). */
+	private static final int PARTS = 8;
 
 	/** How far the tips reach from the trunk at this share of the crown's height, 0 at the bottom, 1 at the top. */
 	static double reach(int height, double share) {
@@ -83,15 +98,21 @@ public class FirModels {
 			parts.add(box(5, 0, 5, 11, 3.5, 11, POT));
 			parts.add(box(4.5, 3.5, 4.5, 11.5, 4.5, 11.5, POT));
 			parts.add(new Part(5.5, 4.5, 5.5, 10.5, 4.6, 10.5, SOIL, SOIL, SOIL, 0, 0, 0, 8, 8, 8, "f"));
-		} else {
+		} else if (height <= 2) {
 			parts.add(box(1.5, 0, 7, 14.5, 1.5, 9, WOOD));
 			parts.add(box(7, 0, 1.5, 9, 1.5, 14.5, WOOD));
 			parts.add(box(6.5, 1.5, 6.5, 9.5, 2.5, 9.5, WOOD));
+		} else {
+			// A broader, heavier cross under a tall fir.
+			double arm = height == 4 ? 7.5 : 11.0;
+			parts.add(box(8 - arm, 0, 6.5, 8 + arm, 2, 9.5, WOOD));
+			parts.add(box(6.5, 0, 8 - arm, 9.5, 2, 8 + arm, WOOD));
+			parts.add(box(5.5, 2, 5.5, 10.5, 3, 10.5, WOOD));
 		}
 
-		double trunk = height == 3 ? 1.25 : 1.0;
-		parts.add(box(8 - trunk, height == 1 ? 4.5 : 1.5, 8 - trunk, 8 + trunk, top - 9, 8 + trunk, BARK));
-		int tiers = height == 1 ? 5 : height == 2 ? 8 : 11;
+		double trunk = height == 1 || height == 2 ? 1.0 : height == 4 ? 1.5 : 2.5;
+		parts.addAll(column(8 - trunk, height == 1 ? 4.5 : 1.5, 8 - trunk, 8 + trunk, top - 9, 8 + trunk, BARK));
+		int tiers = height == 1 ? 5 : height == 2 ? 8 : height == 4 ? 14 : 22;
 		double spike = height == 1 ? 1.5 : 2.0;
 		double droop = Math.toRadians(DROOP);
 		for (int i = 0; i < tiers; i++) {
@@ -123,33 +144,76 @@ public class FirModels {
 		return parts;
 	}
 
-	/** One branch fastened to the trunk at this height, pointing out at this angle round it and drooping. */
+	/**
+	 * One branch fastened to the trunk at this height, pointing out at this angle round it and drooping. One too long to
+	 * lie out from the trunk in a model's 24 pixels (a huge fir's lowest) stands up from where it is fastened and is laid
+	 * down by its turn instead.
+	 */
 	private static Part branch(double attach, double length, double droop, double yaw, double[] top) {
 		double base = 0.6;
 		double width = Math.max(2.6, length * 1.05);
+		if (8 + base + length > 32) {
+			return new Part(8 - width / 2, attach + base, 8, 8 + width / 2, attach + base + length, 8, top, UNDER, null, 90 + droop, yaw, 0, 8, attach, 8,
+				"f", true);
+		}
+
 		return new Part(8 - width / 2, attach, 8 + base, 8 + width / 2, attach, 8 + base + length, top, UNDER, null, droop, yaw, 0, 8, attach, 8, "f");
+	}
+
+	/** An upright box, in pieces a block tall when it is too tall for one model. */
+	private static List<Part> column(double x0, double y0, double z0, double x1, double y1, double z1, double[] all) {
+		if (block(y0, y1) >= 0) {
+			return List.of(box(x0, y0, z0, x1, y1, z1, all));
+		}
+
+		List<Part> pieces = new ArrayList<>();
+		for (double from = y0; from < y1; from = Math.floor(from / 16) * 16 + 16) {
+			pieces.add(box(x0, from, z0, x1, Math.min(y1, Math.floor(from / 16) * 16 + 16), z1, all));
+		}
+
+		return pieces;
+	}
+
+	/**
+	 * The fir's block whose model holds a box from y0 to y1 (pixels over the foot): a model reaches from a block under
+	 * its own to two over, so the lowest that reaches its top; -1 if none holds it all.
+	 */
+	private static int block(double y0, double y1) {
+		int block = Math.max(0, (int) Math.ceil((y1 - 32.0) / 16.0 - 1.0E-6));
+		return y0 - 16.0 * block >= -16.0 - 1.0E-6 ? block : -1;
 	}
 
 	public static void main(String[] args) throws IOException {
 		textures();
-		String[] names = {"small_fir", "fir", "big_fir"};
-		for (int height = 1; height <= 3; height++) {
+		for (int fir = 0; fir < NAMES.length; fir++) {
+			int height = HEIGHTS[fir];
 			List<Part> all = fir(height);
-			String name = names[height - 1];
-			// A model reaches up to 32: the first block holds what is wholly under that, the second the rest, a block lower.
-			List<Part> lower = new ArrayList<>();
-			List<Part> upper = new ArrayList<>();
-			for (Part part : all) {
-				if (part.top() <= 32.0 && part.y1 <= 32.0) {
-					lower.add(part);
-				} else {
-					upper.add(part.shifted(-16));
-				}
+			String name = NAMES[fir];
+			// A model reaches from a block under its own to two over: each box goes to the lowest block of the fir that
+			// holds it, moved down by that block's height.
+			List<List<Part>> blocks = new ArrayList<>();
+			for (int part = 0; part < height; part++) {
+				blocks.add(new ArrayList<>());
 			}
 
-			write(ASSETS.resolve("models/block/" + name + ".json"), model(lower, ""));
-			if (!upper.isEmpty()) {
-				write(ASSETS.resolve("models/block/" + name + "_upper.json"), model(upper, ""));
+			for (Part part : all) {
+				int block = block(part.y0, part.top());
+				if (block < 0 || block >= height) {
+					throw new IllegalStateException(name + ": a box from " + part.y0 + " to " + part.top() + " fits no block");
+				}
+
+				blocks.get(block).add(part.shifted(-16.0 * block));
+			}
+
+			String[] models = new String[PARTS];
+			for (int part = 0; part < PARTS; part++) {
+				String model = part == 0 ? name : part == 1 ? name + "_upper" : name + "_" + part;
+				if (part < height && !blocks.get(part).isEmpty()) {
+					write(ASSETS.resolve("models/block/" + model + ".json"), model(blocks.get(part), ""));
+					models[part] = model;
+				} else {
+					models[part] = "empty";
+				}
 			}
 
 			// The item: the whole fir, made small enough to fit.
@@ -162,10 +226,9 @@ public class FirModels {
 			write(ASSETS.resolve("models/item/" + name + ".json"), model(item, DISPLAY));
 			write(ASSETS.resolve("items/" + name + ".json"), "{\n\t\"model\": { \"type\": \"minecraft:model\", \"model\": \"fairtrade:item/" + name + "\" }\n}\n");
 			StringBuilder states = new StringBuilder("{\n\t\"variants\": {\n");
-			for (int part = 0; part < 3; part++) {
-				String model = part == 0 ? name : part == 1 && !upper.isEmpty() ? name + "_upper" : "empty";
-				states.append("\t\t\"part=").append(part).append("\": { \"model\": \"fairtrade:block/").append(model).append("\" }")
-					.append(part < 2 ? ",\n" : "\n");
+			for (int part = 0; part < PARTS; part++) {
+				states.append("\t\t\"part=").append(part).append("\": { \"model\": \"fairtrade:block/").append(models[part]).append("\" }")
+					.append(part < PARTS - 1 ? ",\n" : "\n");
 			}
 
 			write(ASSETS.resolve("blockstates/" + name + ".json"), states.append("\t}\n}\n").toString());
@@ -446,11 +509,16 @@ public class FirModels {
 			}
 
 			List<String> faces = new ArrayList<>();
-			if (p.up != null) {
+			if (p.standing) {
+				// Laid down by its turn, the north face looks up: its picture turned round so that it runs from the trunk
+				// out as an up face's does.
+				faces.add("\"north\": " + face(p.up, p.texture).replace(", \"texture\"", ", \"rotation\": 180, \"texture\""));
+				faces.add("\"south\": " + face(flipped(p.down), p.texture));
+			} else if (p.up != null) {
 				faces.add("\"up\": " + face(p.up, p.texture));
 			}
 
-			if (p.down != null) {
+			if (!p.standing && p.down != null) {
 				faces.add("\"down\": " + face(flipped(p.down), p.texture));
 			}
 

@@ -6,9 +6,11 @@ import com.vvvlg.fairtrade.version.VersionBridge;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.Registries;
@@ -34,6 +36,8 @@ import org.jspecify.annotations.Nullable;
  * spots), then a place for lights round each ring, up towards the next (index spots + ring), then one for tinsel round
  * each ring, lower (index spots + rings + ring). A garland is a strand item displayed between each two of its points,
  * all tagged with its place.
+ *
+ * <p>What a village hangs on its own fir (VillageFir) is tagged the village's too: it stays on, and goes with the fir.
  */
 public final class Ornaments {
 	/** The ornaments, in the order of their items. New kinds go at the end: the ordinals travel in the fir's payloads. */
@@ -74,6 +78,8 @@ public final class Ornaments {
 	}
 
 	private static final String TAG = "fairtrade_ornament";
+	/** On what a village hung: nobody takes it off. */
+	private static final String VILLAGE_TAG = "fairtrade_ornament_village";
 	/** How big a hung ball or cane is: their models are half a block across at 1. */
 	private static final float HUNG = 0.26F;
 	private static final float STAR_SIZE = 0.45F;
@@ -100,12 +106,22 @@ public final class Ornaments {
 
 	/** How far the branches' tips reach from the trunk at this share of the crown's height, in blocks. */
 	private static double reach(int height, double share) {
-		double widest = height == 1 ? 7.0 : height == 2 ? 10.5 : 13.5;
+		double widest = widest(height);
 		return (0.8 + (widest - 0.8) * (1.0 - Math.clamp(share, 0.0, 1.0))) / 16.0;
 	}
 
+	/** How far the lowest branches reach, in pixels. */
+	private static double widest(int height) {
+		return height == 1 ? 7.0 : height == 2 ? 10.5 : height == 4 ? 17.0 : 26.0;
+	}
+
 	private static int[] rings(int height) {
-		return height == 1 ? new int[] {4, 3} : height == 2 ? new int[] {5, 5, 4, 3} : new int[] {6, 6, 5, 5, 4, 3};
+		return switch (height) {
+			case 1 -> new int[] {4, 3};
+			case 2 -> new int[] {5, 5, 4, 3};
+			case 4 -> new int[] {7, 7, 6, 6, 5, 5, 4, 3};
+			default -> new int[] {10, 10, 9, 9, 8, 8, 7, 7, 6, 6, 5, 5, 4, 3};
+		};
 	}
 
 	private static double ringShare(int height, int ring) {
@@ -197,7 +213,8 @@ public final class Ornaments {
 
 	private static List<Display.ItemDisplay> displays(ServerLevel level, BlockPos foot, int height) {
 		String prefix = TAG + "_" + foot.asLong() + "_";
-		return level.getEntitiesOfClass(Display.ItemDisplay.class, new AABB(foot).inflate(1.5, height + 1.0, 1.5),
+		double out = widest(height) / 16.0 + 0.6;
+		return level.getEntitiesOfClass(Display.ItemDisplay.class, new AABB(foot).inflate(out, height + 1.0, out),
 			display -> display.entityTags().stream().anyMatch(tag -> tag.startsWith(prefix)));
 	}
 
@@ -233,6 +250,11 @@ public final class Ornaments {
 
 	/** Hangs an ornament at a place of the fir, or a garland round its ring. */
 	public static void hang(ServerLevel level, BlockPos foot, int height, int index, Kind kind) {
+		hang(level, foot, height, index, kind, false);
+	}
+
+	/** Hangs it; the village's stays on (see {@link #locked}). */
+	public static void hang(ServerLevel level, BlockPos foot, int height, int index, Kind kind, boolean village) {
 		if (kind.garland()) {
 			List<Spot> points = garlandPoints(height, index);
 			for (int i = 0; i < points.size(); i++) {
@@ -245,7 +267,7 @@ public final class Ornaments {
 				float yaw = (float) Math.atan2(-(to.z - from.z), to.x - from.x);
 				VersionBridge.dressStrand(display, strand, yaw, (float) from.distanceTo(to), kind == Kind.LIGHTS);
 				Vec3 middle = from.add(to).scale(0.5);
-				put(level, display, middle, foot, index);
+				put(level, display, middle, foot, index, village);
 			}
 		} else if (kind == Kind.STAR) {
 			// Twice, crossed: a star from every side, and lit.
@@ -253,7 +275,7 @@ public final class Ornaments {
 			for (float yaw : new float[] {0.0F, (float) Math.PI / 2.0F}) {
 				Display.ItemDisplay display = new Display.ItemDisplay(EntityTypes.ITEM_DISPLAY, level);
 				VersionBridge.dressOrnament(display, new ItemStack(FairTradeContent.ornament(kind)), STAR_SIZE, yaw, true);
-				put(level, display, at, foot, index);
+				put(level, display, at, foot, index, village);
 			}
 		} else {
 			Spot spot = spots(height).get(index);
@@ -262,17 +284,35 @@ public final class Ornaments {
 			Display.ItemDisplay display = new Display.ItemDisplay(EntityTypes.ITEM_DISPLAY, level);
 			// Its face out from the trunk: a cane shows its crook.
 			VersionBridge.dressOrnament(display, stack, HUNG, (float) spot.angle(), false);
-			put(level, display, spot.at(foot), foot, index);
+			put(level, display, spot.at(foot), foot, index, village);
 		}
 
 		lightUp(level, foot, height);
 	}
 
-	private static void put(ServerLevel level, Display.ItemDisplay display, Vec3 at, BlockPos foot, int index) {
+	private static void put(ServerLevel level, Display.ItemDisplay display, Vec3 at, BlockPos foot, int index, boolean village) {
 		display.setPos(at.x, at.y, at.z);
 		display.addTag(TAG);
+		if (village) {
+			display.addTag(VILLAGE_TAG);
+		}
+
 		display.addTag(tag(foot, index));
 		level.addFreshEntity(display);
+	}
+
+	/** The places where the village's own ornaments hang: they can't be taken off. */
+	public static Set<Integer> locked(ServerLevel level, BlockPos foot, int height) {
+		String prefix = TAG + "_" + foot.asLong() + "_";
+		Set<Integer> locked = new HashSet<>();
+		for (Display.ItemDisplay display : displays(level, foot, height)) {
+			int place = place(display, prefix);
+			if (place >= 0 && display.entityTags().contains(VILLAGE_TAG)) {
+				locked.add(place);
+			}
+		}
+
+		return locked;
 	}
 
 	/** Lights or the star on the fir light it up; without either it gives no light. */
@@ -281,8 +321,12 @@ public final class Ornaments {
 		FirBlock.light(level, foot, height, on.contains(Kind.LIGHTS) || on.contains(Kind.STAR));
 	}
 
-	/** Takes the ornament or garland off a place: what it was, or null if nothing hung there. */
+	/** Takes the ornament or garland off a place: what it was, or null if nothing hung there (or the village's did). */
 	public static @Nullable Kind takeOff(ServerLevel level, BlockPos foot, int height, int index) {
+		if (locked(level, foot, height).contains(index)) {
+			return null;
+		}
+
 		String wanted = tag(foot, index);
 		Kind taken = null;
 		for (Display.ItemDisplay display : displays(level, foot, height)) {
@@ -300,14 +344,14 @@ public final class Ornaments {
 		return taken;
 	}
 
-	/** Takes every ornament off (the fir is gone): what they were, a garland once. */
+	/** Takes every ornament off (the fir is gone): what they were, a garland once; the village's go with it. */
 	public static List<Kind> takeAll(ServerLevel level, BlockPos foot, int height) {
 		String prefix = TAG + "_" + foot.asLong() + "_";
 		Map<Integer, Kind> taken = new LinkedHashMap<>();
 		for (Display.ItemDisplay display : displays(level, foot, height)) {
 			Kind kind = kind(display.getSlot(0).get());
 			int place = place(display, prefix);
-			if (kind != null) {
+			if (kind != null && !display.entityTags().contains(VILLAGE_TAG)) {
 				taken.putIfAbsent(place < 0 ? -1 - taken.size() : place, kind);
 			}
 

@@ -32,13 +32,14 @@ import net.minecraft.world.phys.shapes.VoxelShape;
 import org.jspecify.annotations.Nullable;
 
 /**
- * A fir to dress for the holidays, one, two or three blocks tall: right-click opens it (see {@link Firs}), and the
+ * A fir to dress for the holidays, one, two, four or eight blocks tall: right-click opens it (see {@link Firs}), and the
  * ornaments found in stockings and gifts hang on it ({@link Ornaments}). Its upper blocks are parts of it, as a door's:
  * any of them broken, the whole fir goes, its ornaments dropping.
- * With lights or the star on it, every block of it gives light (LIGHT, config {@code holidays.firLight}).
+ * With lights or the star on it, every block of it gives light (LIGHT, config {@code holidays.firLight}). The huge one (eight
+ * blocks) is a rich village's on the holidays (see VillageFir): it can't be broken but in creative.
  */
 public class FirBlock extends Block {
-	public static final IntegerProperty PART = IntegerProperty.create("part", 0, 2);
+	public static final IntegerProperty PART = IntegerProperty.create("part", 0, 7);
 	/** The light it gives, 0 for none. */
 	public static final IntegerProperty LIGHT = IntegerProperty.create("light", 0, 15);
 	private static final VoxelShape SMALL = Block.box(3, 0, 3, 13, 16, 13);

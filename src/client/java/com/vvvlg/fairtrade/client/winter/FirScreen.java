@@ -245,8 +245,14 @@ public class FirScreen extends Screen {
 	}
 
 	private Ornaments.@Nullable Kind hungAt(int index) {
-		byte kind = index < this.fir.hung().length ? this.fir.hung()[index] : -1;
+		int kind = index < this.fir.hung().length ? this.fir.hung()[index] : -1;
+		kind = kind < 0 ? kind : kind & ~FirPayload.VILLAGE;
 		return kind >= 0 && kind < Ornaments.Kind.values().length ? Ornaments.Kind.values()[kind] : null;
+	}
+
+	/** The village hung it: it stays on. */
+	private boolean villageAt(int index) {
+		return index < this.fir.hung().length && this.fir.hung()[index] >= 0 && (this.fir.hung()[index] & FirPayload.VILLAGE) != 0;
 	}
 
 	private boolean fits(int index) {
@@ -393,6 +399,10 @@ public class FirScreen extends Screen {
 			return new ItemStack(FairTradeContent.ornament(overStrip)).getHoverName();
 		}
 
+		if (hovered >= 0 && this.villageAt(hovered)) {
+			return Component.translatable("fairtrade.fir.hint.village");
+		}
+
 		if (hovered >= 0 && this.hungAt(hovered) != null) {
 			return Component.translatable("fairtrade.fir.hint.take");
 		}
@@ -469,6 +479,10 @@ public class FirScreen extends Screen {
 
 	/** A click on a place: take back what hangs there, or hang the picked ornament (the star goes on top by itself). */
 	private void act(int place) {
+		if (this.villageAt(place)) {
+			return;
+		}
+
 		if (this.hungAt(place) != null) {
 			send(new FirHangPayload(this.fir.foot(), place, -1));
 		} else if (place == 0 && count(this.minecraft, Ornaments.Kind.STAR) > 0) {

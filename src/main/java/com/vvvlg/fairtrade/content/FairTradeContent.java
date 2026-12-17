@@ -81,7 +81,7 @@ public final class FairTradeContent {
 	private static @Nullable Item placard;
 	private static @Nullable Item unionTablet;
 	private static final Map<TabletModule, Item> tabletModules = new EnumMap<>(TabletModule.class);
-	/** The winter decorations: the firs (one, two and three blocks tall), the stocking and the ornaments. */
+	/** The winter decorations: the firs (one, two, four and eight blocks tall), the stocking and the ornaments. */
 	private static final List<Block> firs = new ArrayList<>();
 	private static @Nullable Block stocking;
 	private static final List<Item> winterItems = new ArrayList<>();
@@ -127,17 +127,21 @@ public final class FairTradeContent {
 			.noOcclusion()
 			.ignitedByLava());
 		registry.accept(SHOWCASE_BLOCK, counter);
-		String[] firNames = {"small_fir", "fir", "big_fir"};
-		for (int height = 1; height <= 3; height++) {
-			ResourceKey<Block> key = ResourceKey.create(Registries.BLOCK, FairTrade.id(firNames[height - 1]));
-			Block fir = new FirBlock(height, BlockBehaviour.Properties.of()
+		String[] firNames = {"small_fir", "fir", "big_fir", "huge_fir"};
+		int[] firHeights = {1, 2, 4, 8};
+		for (int i = 0; i < firNames.length; i++) {
+			int height = firHeights[i];
+			ResourceKey<Block> key = ResourceKey.create(Registries.BLOCK, FairTrade.id(firNames[i]));
+			// The huge fir is a village's: only creative breaks it (and so no piston moves it).
+			BlockBehaviour.Properties properties = BlockBehaviour.Properties.of()
 				.setId(key)
 				.mapColor(MapColor.PLANT)
-				.strength(0.6F)
+				.strength(height == 8 ? -1.0F : 0.6F, height == 8 ? 3600000.0F : 0.6F)
 				.sound(SoundType.GRASS)
 				.lightLevel(state -> state.getValue(FirBlock.LIGHT))
 				.noOcclusion()
-				.ignitedByLava());
+				.ignitedByLava();
+			Block fir = new FirBlock(height, properties);
 			registry.accept(key, fir);
 			firs.add(fir);
 			winterKeys.add(key);
