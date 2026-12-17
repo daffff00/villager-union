@@ -135,6 +135,7 @@ public final class FairTradeContent {
 				.mapColor(MapColor.PLANT)
 				.strength(0.6F)
 				.sound(SoundType.GRASS)
+				.lightLevel(state -> state.getValue(FirBlock.LIGHT))
 				.noOcclusion()
 				.ignitedByLava());
 			registry.accept(key, fir);

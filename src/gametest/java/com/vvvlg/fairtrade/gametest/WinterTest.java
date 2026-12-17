@@ -5,6 +5,7 @@ import static com.vvvlg.fairtrade.gametest.Arena.require;
 
 import com.mojang.blaze3d.platform.InputConstants;
 import com.vvvlg.fairtrade.client.winter.FirScreen;
+import com.vvvlg.fairtrade.config.ConfigManager;
 import com.vvvlg.fairtrade.content.FairTradeContent;
 import com.vvvlg.fairtrade.content.FirBlock;
 import com.vvvlg.fairtrade.content.Firs;
@@ -26,6 +27,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Display;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.LightLayer;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
@@ -68,6 +70,7 @@ public class WinterTest implements FabricClientGameTest {
 			server.runCommand("give @a fairtrade:ornament_red 3");
 			server.runCommand("give @a fairtrade:tree_star 1");
 			server.runCommand("give @a fairtrade:fir_lights 1");
+			server.runCommand("give @a fairtrade:tinsel 1");
 			context.waitTicks(10);
 			this.dress(context, server);
 			this.world(context, server);
@@ -100,6 +103,8 @@ public class WinterTest implements FabricClientGameTest {
 		require(server.computeOnServer(s -> Ornaments.hung(s.overworld(), BIG, 3).size()) == 2, "the bauble and the star didn't go on the fir");
 		require(server.computeOnServer(s -> count(player(s), Ornaments.Kind.RED)) == 2, "hanging the bauble didn't take it from the inventory");
 		require(server.computeOnServer(s -> count(player(s), Ornaments.Kind.STAR)) == 0, "hanging the star didn't take it from the inventory");
+		// The star lights the fir up, every block of it.
+		require(server.computeOnServer(s -> s.overworld().getBlockState(BIG.above(2)).getValue(FirBlock.LIGHT)) > 0, "the star didn't light the fir up");
 		click(context, mc -> ((FirScreen) mc.gui.screen()).spotCenter(seen[1]));
 		click(context, mc -> ((FirScreen) mc.gui.screen()).spotCenter(seen[2]));
 
@@ -111,6 +116,14 @@ public class WinterTest implements FabricClientGameTest {
 		context.waitTicks(5);
 		require(server.computeOnServer(s -> Ornaments.hung(s.overworld(), BIG, 3).get(ring)) == Ornaments.Kind.LIGHTS, "the lights didn't go round the tier");
 		require(server.computeOnServer(s -> count(player(s), Ornaments.Kind.LIGHTS)) == 0, "hanging the lights didn't take them from the inventory");
+		// The tinsel round the same tier, besides the lights: its own place there.
+		click(context, mc -> ((FirScreen) mc.gui.screen()).kindCenter(Ornaments.Kind.TINSEL));
+		int tinsel = Ornaments.spots(3).size() + Ornaments.garlands(3) + 1;
+		require(Ornaments.garlandKind(3, tinsel) == Ornaments.Kind.TINSEL && !Ornaments.fits(3, ring, Ornaments.Kind.TINSEL), "tinsel would go on the lights' place");
+		click(context, mc -> ((FirScreen) mc.gui.screen()).spotCenter(tinsel));
+		context.waitTicks(5);
+		require(server.computeOnServer(s -> Ornaments.hung(s.overworld(), BIG, 3).get(tinsel)) == Ornaments.Kind.TINSEL, "the tinsel didn't go round the tier with the lights");
+		require(server.computeOnServer(s -> Ornaments.hung(s.overworld(), BIG, 3).get(ring)) == Ornaments.Kind.LIGHTS, "the tinsel took the lights' place");
 		context.takeScreenshot("fairtrade_fir_screen_dressed");
 
 		// Walked round to the other side by dragging, nearer with the wheel.
@@ -163,8 +176,8 @@ public class WinterTest implements FabricClientGameTest {
 				int spots = Ornaments.spots(height).size();
 				for (int spot = 0; spot < Ornaments.places(height); spot++) {
 					if (!Ornaments.hung(level, foot, height).containsKey(spot)) {
-						// Lights and tinsel round the rings in turn.
-						Ornaments.Kind kind = spot >= spots ? (spot % 2 == 0 ? Ornaments.Kind.LIGHTS : Ornaments.Kind.TINSEL)
+						// Lights and tinsel round every ring.
+						Ornaments.Kind kind = spot >= spots ? Ornaments.garlandKind(height, spot)
 							: spot == 0 ? Ornaments.Kind.STAR : kinds[spot % kinds.length];
 						Ornaments.hang(level, foot, height, spot, kind);
 					}
@@ -181,6 +194,9 @@ public class WinterTest implements FabricClientGameTest {
 		server.runCommand("time set 18000");
 		context.waitTicks(10);
 		context.takeScreenshot("fairtrade_fir_night");
+		// The dressed fir lights the ground round it.
+		int lit = server.computeOnServer(s -> s.overworld().getBrightness(LightLayer.BLOCK, BIG.east()));
+		require(lit >= ConfigManager.get().holidays.firLight - 2, "the dressed fir gives no light round it: " + lit);
 		server.runCommand("time set 6000");
 
 		int hung = server.computeOnServer(s -> Ornaments.hung(s.overworld(), BIG, 3).size());

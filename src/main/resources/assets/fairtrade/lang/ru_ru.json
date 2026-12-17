@@ -1250,6 +1250,8 @@
 	"fairtrade.config.holidays.garland_reach.tooltip": "На сколько блоков в каждую сторону от вывески гирлянда идёт вдоль стены. Обрывается раньше у угла, окна или двери. 0: гирлянда висит внутри, над рабочим местом.",
 	"fairtrade.config.holidays.stocking_days": "Дней между подарками в носке",
 	"fairtrade.config.holidays.stocking_days.tooltip": "Носок на стене получает один маленький подарок примерно раз в столько дней. В любое время года. 0: носки остаются пустыми.",
+	"fairtrade.config.holidays.fir_light": "Свет наряженной ёлки",
+	"fairtrade.config.holidays.fir_light.tooltip": "Как ярко ёлка с огоньками или звездой освещает комнату вокруг. 15: как фонарь. 0: не светит. Меняется, когда на ёлку что-то повесят или снимут.",
 	"block.fairtrade.small_fir": "Ёлочка в горшке",
 	"block.fairtrade.small_fir.hint": "Высотой в блок. ПКМ или Shift+ПКМ, чтобы нарядить игрушками и гирляндами.",
 	"block.fairtrade.fir": "Ёлка",

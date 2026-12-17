@@ -94,8 +94,13 @@ For Minecraft **26.2**, **26.3** and **1.21.1**, on Fabric and NeoForge. Worlds 
   lit place to hang it; click it again to take it back; the star goes on the top. Drag the mouse to walk round the
   fir, the wheel brings it nearer, Esc brings the camera back. The ornaments hang round the fir in the world, seen
   by everyone, and drop when it is broken. Ornaments (red, gold, blue and silver baubles, a candy cane, the star)
-  and two garlands, fir lights that shine in the dark and gold tinsel, each wrapping a whole tier, are found, not
-  crafted: in stockings and in the elder's holiday gifts.
+  are solid and hang still: a round bauble looks round from every side, the cane shows its crook, the star is a
+  star from wherever you look. Two garlands, fir lights that shine in the dark and gold tinsel, each wrap a whole
+  tier, and both can go round the same tier, the lights above the tinsel. A fir with lights or the star on it lights
+  up the room like a lamp (`holidays.fir_light`, 12; 0 for no light). Ornaments are found, not crafted: in
+  stockings and in the elder's holiday gifts, the star and the garlands more often among those who are one of the
+  village. On the New Year about every other wandering trader also sells a couple of them for emeralds, at the top
+  of its list (the holiday file's `wares`).
 - **Holiday stockings.** A stocking (red and white wool, string) hangs on a wall. About every 3 days
   (`holidays.stocking_days`, 0 for never), all year, a small gift turns up in it: sweets, berries, fireworks,
   snowballs, candles, a lantern, an emerald or two, now and then a name tag or a cake, or an ornament for the fir.
@@ -105,7 +110,8 @@ For Minecraft **26.2**, **26.3** and **1.21.1**, on Fabric and NeoForge. Worlds 
 - **The union tablet's pages are paper now**, drawn in pencil and ink under the clip instead of a green chalk board. With
   `client.hand_animations` off they open as a screen. The elder's slate stays chalk.
 - **Holidays are datapack files** (`data/<namespace>/fairtrade/holidays/<name>.json`): name, days, discount, greeting
-  lines, fireworks and their colors, gifts, the fair, the garland. A new holiday needs no code.
+  lines, fireworks and their colors, gifts, the fair, the garland, wares for wandering traders. A new holiday needs no
+  code.
 - Settings under `holidays`: on or off, a holiday every day (to try it out), the noon bell and fireworks, the news on
   joining, gifts, the fair. Operators: `/fairtrade debug holiday` (`date 12-24`, `clear`, `noon`, `gift_reset` so everyone gets
   a gift again, and `lineup`: a row of villagers of every profession and village type and two children, standing

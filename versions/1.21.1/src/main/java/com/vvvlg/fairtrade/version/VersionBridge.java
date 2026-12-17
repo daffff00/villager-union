@@ -40,11 +40,13 @@ public final class VersionBridge {
 
 	/**
 	 * 1.21.1 has no item model component (1.21.2+): the item keeps the model of its kind (paper). Only a garland's strand
-	 * (a model named ..._strand) is shown, by custom model data its item's model switches on.
+	 * (a model named ..._strand) and a hung ornament (..._hung) are shown, by custom model data their item's model switches on.
 	 */
 	public static void itemModel(ItemStack stack, ResourceLocation model) {
 		if (model.getPath().endsWith("_strand")) {
 			stack.set(DataComponents.CUSTOM_MODEL_DATA, new CustomModelData(STRAND));
+		} else if (model.getPath().endsWith("_hung")) {
+			stack.set(DataComponents.CUSTOM_MODEL_DATA, new CustomModelData(HUNG));
 		}
 	}
 
@@ -76,16 +78,16 @@ public final class VersionBridge {
 	}
 
 	/**
-	 * Dresses an item display as an ornament of a fir: the item, flat to the eye, this big, lit as by day if bright. 1.21.1
+	 * Dresses an item display as an ornament of a fir: the item, held still and turned round the upright by yaw (radians), this big, lit as by day if bright. 1.21.1
 	 * keeps the display's setters private: it is read from the save data a summon command would give it. Before its place.
 	 */
-	public static void dressOrnament(net.minecraft.world.entity.Display.ItemDisplay display, net.minecraft.world.item.ItemStack stack, float size, boolean bright) {
+	public static void dressOrnament(net.minecraft.world.entity.Display.ItemDisplay display, net.minecraft.world.item.ItemStack stack, float size, float yaw, boolean bright) {
 		net.minecraft.nbt.CompoundTag tag = new net.minecraft.nbt.CompoundTag();
 		tag.put("item", stack.save(display.registryAccess()));
 		tag.putString("item_display", "fixed");
-		tag.putString("billboard", "center");
+		tag.putString("billboard", "fixed");
 		com.mojang.math.Transformation.EXTENDED_CODEC.encodeStart(net.minecraft.nbt.NbtOps.INSTANCE, new com.mojang.math.Transformation(new org.joml.Vector3f(),
-			new org.joml.Quaternionf(), new org.joml.Vector3f(size, size, size), new org.joml.Quaternionf())).result().ifPresent(value -> tag.put("transformation", value));
+			new org.joml.Quaternionf().rotationY(yaw), new org.joml.Vector3f(size, size, size), new org.joml.Quaternionf())).result().ifPresent(value -> tag.put("transformation", value));
 		if (bright) {
 			net.minecraft.util.Brightness.CODEC.encodeStart(net.minecraft.nbt.NbtOps.INSTANCE, net.minecraft.util.Brightness.FULL_BRIGHT).result()
 				.ifPresent(value -> tag.put("brightness", value));
@@ -115,4 +117,7 @@ public final class VersionBridge {
 
 	/** The custom model data a garland's strand is shown by (1.21.1 has no item model component): fir_lights.json and tinsel.json here switch on it. */
 	public static final int STRAND = 73_101;
+
+	/** The custom model data an ornament hung on a fir is shown by: ornament_*.json here switch on it to the ..._hung model. */
+	public static final int HUNG = 73_102;
 }

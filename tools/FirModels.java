@@ -178,8 +178,9 @@ public class FirModels {
 
 	/** Colours of garland.png, squares of 4 by 4. */
 	private static final int WIRE = 0, BULB_RED = 1, BULB_YELLOW = 2, BULB_BLUE = 3, BULB_GREEN = 4, TINSEL_GOLD = 5, TINSEL_LIGHT = 6,
-		TINSEL_SILVER = 7, CAP = 8;
-	private static final int[] GARLAND = {0x1E3A24, 0xFF4A3C, 0xFFD54A, 0x4A8CFF, 0x5CE07A, 0xD9A82E, 0xFFE58A, 0xD8DEE6, 0x9A9AA0, 0, 0, 0, 0, 0, 0, 0};
+		TINSEL_SILVER = 7, CAP = 8, BALL_RED = 9, BALL_GOLD = 10, BALL_BLUE = 11, BALL_SILVER = 12, CANE_WHITE = 13, CANE_RED = 14, BALL_CAP = 15;
+	private static final int[] GARLAND = {0x1E3A24, 0xFF4A3C, 0xFFD54A, 0x4A8CFF, 0x5CE07A, 0xD9A82E, 0xFFE58A, 0xD8DEE6, 0x9A9AA0, 0xC42E28,
+		0xE6B03A, 0x386BCB, 0xC6CBD3, 0xF1EFE6, 0xC8302A, 0xF2C43D};
 
 	/**
 	 * A strand from x 0 to 16 (the item display stretches it to the gap between two places), its ends at the middle's
@@ -226,6 +227,58 @@ public class FirModels {
 
 		icon("fir_lights", true);
 		icon("tinsel", false);
+		ornaments();
+	}
+
+	/**
+	 * The ornaments as they hang on a fir, solid and still (an item display shows each, ..._hung, its middle at 8, 8, 8):
+	 * a round ball of five layers, each an octagon of two crossed boxes, a glint on each side, a gold cap and a loop; a
+	 * striped cane.
+	 */
+	private static void ornaments() throws IOException {
+		String[] names = {"red", "gold", "blue", "silver"};
+		int[] colors = {BALL_RED, BALL_GOLD, BALL_BLUE, BALL_SILVER};
+		// The layers from the bottom up: where each starts and ends, and how far out it reaches.
+		double[][] layers = {{4.0, 5.0, 2.0}, {5.0, 6.0, 3.2}, {6.0, 10.0, 4.0}, {10.0, 11.0, 3.2}, {11.0, 12.0, 2.0}};
+		double r = 4.0;
+		double cut = 0.6;
+		for (int i = 0; i < names.length; i++) {
+			int color = colors[i];
+			List<Part> ball = new ArrayList<>();
+			for (double[] layer : layers) {
+				double h = layer[2];
+				ball.add(pal(8 - h, layer[0], 8 - h * cut, 8 + h, layer[1], 8 + h * cut, color));
+				ball.add(pal(8 - h * cut, layer[0], 8 - h, 8 + h * cut, layer[1], 8 + h, color));
+			}
+
+			// A glint up and to one side on each face of the middle, a hair out of it.
+			ball.add(pal(6.0, 8.6, 8 - r - 0.06, 7.0, 9.6, 8 - r, CANE_WHITE));
+			ball.add(pal(9.0, 8.6, 8 + r, 10.0, 9.6, 8 + r + 0.06, CANE_WHITE));
+			ball.add(pal(8 - r - 0.06, 8.6, 9.0, 8 - r, 9.6, 10.0, CANE_WHITE));
+			ball.add(pal(8 + r, 8.6, 6.0, 8 + r + 0.06, 9.6, 7.0, CANE_WHITE));
+			ball.add(pal(6.9, 11.8, 6.9, 9.1, 12.8, 9.1, BALL_CAP));
+			ball.add(pal(7.7, 12.8, 7.9, 8.3, 14.0, 8.1, CAP));
+			hung("ornament_" + names[i], ball);
+		}
+
+		// The cane: a stick of white and red bands, its crook over the top and down the other side.
+		List<Part> cane = new ArrayList<>();
+		double w = 0.7;
+		double x = 6.5;
+		for (int k = 0; k < 6; k++) {
+			cane.add(pal(x - w, 2 + k * 1.5, 8 - w, x + w, 3.5 + k * 1.5, 8 + w, k % 2 == 0 ? CANE_WHITE : CANE_RED));
+		}
+
+		cane.add(pal(x - w, 11, 8 - w, x + w, 12.4, 8 + w, CANE_WHITE));
+		cane.add(pal(x + w - 0.1, 11.7, 8 - w, x + w + 1.5, 13.1, 8 + w, CANE_RED));
+		cane.add(pal(x + w + 1.4, 11, 8 - w, x + w + 2.8, 12.4, 8 + w, CANE_WHITE));
+		cane.add(pal(x + w + 1.4, 9.8, 8 - w, x + w + 2.8, 11, 8 + w, CANE_RED));
+		hung("ornament_cane", cane);
+	}
+
+	private static void hung(String name, List<Part> parts) throws IOException {
+		write(ASSETS.resolve("models/item/" + name + "_hung.json"), model(parts, STRAND));
+		write(ASSETS.resolve("items/" + name + "_hung.json"), "{\n\t\"model\": { \"type\": \"minecraft:model\", \"model\": \"fairtrade:item/" + name + "_hung\" }\n}\n");
 	}
 
 	private static double sag(double along, double depth) {

@@ -1,0 +1,7 @@
+{
+	"parent": "minecraft:item/generated",
+	"textures": { "layer0": "fairtrade:item/ornament_cane" },
+	"overrides": [
+		{ "predicate": { "custom_model_data": 73102 }, "model": "fairtrade:item/ornament_cane_hung" }
+	]
+}

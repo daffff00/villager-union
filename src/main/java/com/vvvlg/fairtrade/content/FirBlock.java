@@ -1,6 +1,7 @@
 package com.vvvlg.fairtrade.content;
 
 import com.mojang.serialization.MapCodec;
+import com.vvvlg.fairtrade.config.ConfigManager;
 import com.vvvlg.fairtrade.version.VersionBridge;
 
 import net.minecraft.core.BlockPos;
@@ -34,9 +35,12 @@ import org.jspecify.annotations.Nullable;
  * A fir to dress for the holidays, one, two or three blocks tall: right-click opens it (see {@link Firs}), and the
  * ornaments found in stockings and gifts hang on it ({@link Ornaments}). Its upper blocks are parts of it, as a door's:
  * any of them broken, the whole fir goes, its ornaments dropping.
+ * With lights or the star on it, every block of it gives light (LIGHT, config {@code holidays.firLight}).
  */
 public class FirBlock extends Block {
 	public static final IntegerProperty PART = IntegerProperty.create("part", 0, 2);
+	/** The light it gives, 0 for none. */
+	public static final IntegerProperty LIGHT = IntegerProperty.create("light", 0, 15);
 	private static final VoxelShape SMALL = Block.box(3, 0, 3, 13, 16, 13);
 	private static final VoxelShape TRUNK = Block.box(2, 0, 2, 14, 16, 14);
 	private final int height;
@@ -44,7 +48,7 @@ public class FirBlock extends Block {
 	public FirBlock(int height, BlockBehaviour.Properties properties) {
 		super(properties);
 		this.height = height;
-		this.registerDefaultState(this.stateDefinition.any().setValue(PART, 0));
+		this.registerDefaultState(this.stateDefinition.any().setValue(PART, 0).setValue(LIGHT, 0));
 	}
 
 	/** Minecraft 26.2 asks every block for a codec of its type; in 26.3 this overrides nothing. */
@@ -59,7 +63,19 @@ public class FirBlock extends Block {
 
 	@Override
 	protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
-		builder.add(PART);
+		builder.add(PART, LIGHT);
+	}
+
+	/** Lights the fir up (lights or the star hang on it) or puts it out: every block of it, as bright as the config says. */
+	public static void light(ServerLevel level, BlockPos foot, int height, boolean lit) {
+		int light = lit ? ConfigManager.get().holidays.firLight : 0;
+		for (int part = 0; part < height; part++) {
+			BlockPos pos = foot.above(part);
+			BlockState state = level.getBlockState(pos);
+			if (state.getBlock() instanceof FirBlock && state.getValue(LIGHT) != light) {
+				level.setBlock(pos, state.setValue(LIGHT, light), Block.UPDATE_ALL);
+			}
+		}
 	}
 
 	/** The fir's foot, from any of its blocks. */

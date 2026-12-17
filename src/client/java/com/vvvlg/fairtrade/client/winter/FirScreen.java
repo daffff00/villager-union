@@ -113,12 +113,25 @@ public class FirScreen extends Screen {
 		return new double[] {at[0], at[1], Math.max(3.0, 0.13 / (at[2] * half) * this.height / 2.0)};
 	}
 
-	/** The place (a spot, or a garland's ring) the mouse is over, or -1. */
+	/** The place (a spot, or a garland's ring) the mouse is over, or -1; with a garland picked, first a ring it would go round. */
 	private int placeUnder(double x, double y) {
 		if (!FirView.settled() || this.kindUnder(x, y) != null) {
 			return -1;
 		}
 
+		if (this.picked != null && this.picked.garland()) {
+			int ring = this.ringUnder(x, y);
+			if (ring >= 0 && this.fits(ring)) {
+				return ring;
+			}
+		}
+
+		int spot = this.spotUnder(x, y);
+		return spot >= 0 ? spot : this.ringUnder(x, y);
+	}
+
+	/** The spot for one ornament the mouse is over, or -1. */
+	private int spotUnder(double x, double y) {
 		List<Ornaments.Spot> spots = Ornaments.spots(this.fir.height());
 		int best = -1;
 		double bestDistance = Double.MAX_VALUE;
@@ -133,28 +146,39 @@ public class FirScreen extends Screen {
 			}
 		}
 
-		if (best >= 0) {
-			return best;
-		}
+		return best;
+	}
 
-		// A garland's ring: the mouse near the line round it, where it faces the camera.
-		for (int ring = 0; ring < Ornaments.garlands(this.fir.height()); ring++) {
-			List<double[]> line = this.ringOnScreen(ring);
+	/** The garland place the mouse is over, or -1. */
+	private int ringUnder(double x, double y) {
+		List<Ornaments.Spot> spots = Ornaments.spots(this.fir.height());
+		// A garland's ring: the nearest line round it to the mouse, where it faces the camera. Lights and tinsel go round each
+		// ring: with a garland picked, the other kind's empty place is no place to hover.
+		int nearest = -1;
+		double nearestDistance = 5.0;
+		for (int index = spots.size(); index < Ornaments.places(this.fir.height()); index++) {
+			if (this.picked != null && this.picked.garland() && Ornaments.garlandKind(this.fir.height(), index) != this.picked && this.hungAt(index) == null) {
+				continue;
+			}
+
+			List<double[]> line = this.ringOnScreen(index);
 			for (int i = 0; i + 1 < line.size(); i++) {
 				double[] a = line.get(i);
 				double[] b = line.get(i + 1);
-				if (a != null && b != null && toSegment(x, y, a, b) < 5.0) {
-					return spots.size() + ring;
+				double distance = a != null && b != null ? toSegment(x, y, a, b) : Double.MAX_VALUE;
+				if (distance < nearestDistance) {
+					nearest = index;
+					nearestDistance = distance;
 				}
 			}
 		}
 
-		return -1;
+		return nearest;
 	}
 
-	/** A ring's points on the screen, a null where the fir hides it; closed (the first again at the end). */
-	private List<double[]> ringOnScreen(int ring) {
-		List<Ornaments.Spot> points = Ornaments.garlandPoints(this.fir.height(), ring);
+	/** A garland place's points round its ring on the screen, a null where the fir hides it; closed (the first again at the end). */
+	private List<double[]> ringOnScreen(int index) {
+		List<Ornaments.Spot> points = Ornaments.garlandPoints(this.fir.height(), index);
 		java.util.ArrayList<double[]> line = new java.util.ArrayList<>();
 		for (int i = 0; i <= points.size(); i++) {
 			Ornaments.Spot point = points.get(i % points.size());
@@ -180,7 +204,7 @@ public class FirScreen extends Screen {
 		}
 
 		double[] nearest = null;
-		for (double[] point : this.ringOnScreen(index - spots.size())) {
+		for (double[] point : this.ringOnScreen(index)) {
 			if (point != null && (nearest == null || point[2] < nearest[2])) {
 				nearest = point;
 			}
@@ -289,14 +313,13 @@ public class FirScreen extends Screen {
 			}
 		}
 
-		for (int ring = 0; ring < Ornaments.garlands(this.fir.height()); ring++) {
-			int index = spots.size() + ring;
+		for (int index = spots.size(); index < Ornaments.places(this.fir.height()); index++) {
 			int color = index == hovered ? GOLD : garland && this.fits(index) ? (int) (pulse * 255) << 24 | 0xFFFFFF : 0;
 			if (color == 0) {
 				continue;
 			}
 
-			List<double[]> line = this.ringOnScreen(ring);
+			List<double[]> line = this.ringOnScreen(index);
 			for (int i = 0; i + 1 < line.size(); i++) {
 				double[] a = line.get(i);
 				double[] b = line.get(i + 1);

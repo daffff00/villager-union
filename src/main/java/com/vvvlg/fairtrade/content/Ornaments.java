@@ -4,6 +4,7 @@ import com.vvvlg.fairtrade.FairTrade;
 import com.vvvlg.fairtrade.version.VersionBridge;
 
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -24,12 +25,15 @@ import org.jspecify.annotations.Nullable;
 
 /**
  * The ornaments of the firs ({@link FirBlock}): balls, a candy cane, the star and two garlands, found in stockings and
- * gifts. Hung on a fir they are vanilla item displays round it, each tagged with the fir and its place on it: no block
- * entity, and every loader and version draws them alike.
+ * gifts and sold by wandering traders on the holiday. Hung on a fir they are vanilla item displays round it, each tagged
+ * with the fir and its place on it: no block entity, and every loader and version draws them alike. They are solid and
+ * hold still (a ball's or a cane's own model, ..._hung; the star twice, crossed), and lights or the star on a fir light
+ * it up ({@link FirBlock#light}).
  *
  * <p>The places, by index: first the star on top, then rings of places for an ornament each from the bottom up (the
- * spots), then one place for a garland round each ring, between it and the next (index spots + ring). A garland is a
- * strand item displayed between each two of its points, all tagged with its place.
+ * spots), then a place for lights round each ring, up towards the next (index spots + ring), then one for tinsel round
+ * each ring, lower (index spots + rings + ring). A garland is a strand item displayed between each two of its points,
+ * all tagged with its place.
  */
 public final class Ornaments {
 	/** The ornaments, in the order of their items. New kinds go at the end: the ordinals travel in the fir's payloads. */
@@ -43,9 +47,11 @@ public final class Ornaments {
 		LIGHTS("fir_lights"),
 		TINSEL("tinsel");
 
+		private final String key;
 		private final ResourceKey<Item> item;
 
 		Kind(String key) {
+			this.key = key;
 			this.item = ResourceKey.create(Registries.ITEM, FairTrade.id(key));
 		}
 
@@ -68,10 +74,14 @@ public final class Ornaments {
 	}
 
 	private static final String TAG = "fairtrade_ornament";
-	private static final float BALL = 0.24F;
+	/** How big a hung ball or cane is: their models are half a block across at 1. */
+	private static final float HUNG = 0.26F;
 	private static final float STAR_SIZE = 0.45F;
 	/** Points round a garland's ring: as many strands. */
 	private static final int GARLAND_POINTS = 8;
+	/** How far up from its ring towards the next a garland goes round: the lights over the tinsel. */
+	private static final double LIGHTS_UP = 0.62;
+	private static final double TINSEL_UP = 0.18;
 
 	private Ornaments() {
 	}
@@ -123,14 +133,14 @@ public final class Ornaments {
 		return spots;
 	}
 
-	/** How many garlands a fir can wear: one a ring. */
+	/** How many rings a fir has to go round: as many places for lights, and as many for tinsel. */
 	public static int garlands(int height) {
 		return rings(height).length;
 	}
 
-	/** Every place on the fir, spots and garlands. */
+	/** Every place on the fir: the spots, then lights and tinsel round every ring. */
 	public static int places(int height) {
-		return spots(height).size() + garlands(height);
+		return spots(height).size() + 2 * garlands(height);
 	}
 
 	/** Whether this place is for a garland (else for one ornament). */
@@ -138,10 +148,19 @@ public final class Ornaments {
 		return index >= spots(height).size() && index < places(height);
 	}
 
-	/** The points a garland at this ring goes round, halfway up to the next ring, just over the tips. */
-	public static List<Spot> garlandPoints(int height, int ring) {
+	/** The garland that goes on this garland place: lights, or tinsel. */
+	public static Kind garlandKind(int height, int index) {
+		return index - spots(height).size() < garlands(height) ? Kind.LIGHTS : Kind.TINSEL;
+	}
+
+	/**
+	 * The points the garland on this place (one garlandPlace says is) goes round, just over the tips: lights a good way up
+	 * towards the next ring, tinsel lower and so a little farther out, sagging alike.
+	 */
+	public static List<Spot> garlandPoints(int height, int index) {
+		int ring = (index - spots(height).size()) % garlands(height);
 		double step = 0.78 / rings(height).length;
-		double share = ringShare(height, ring) + step * 0.5;
+		double share = ringShare(height, ring) + step * (garlandKind(height, index) == Kind.LIGHTS ? LIGHTS_UP : TINSEL_UP);
 		double y = bottom(height) + (top(height) - bottom(height)) * share;
 		double radius = reach(height, share) + 0.025;
 		List<Spot> points = new ArrayList<>(GARLAND_POINTS);
@@ -162,13 +181,14 @@ public final class Ornaments {
 		return null;
 	}
 
-	/** Whether an ornament of this kind may go on this place: the star only on top, a garland only round a ring. */
+	/** Whether an ornament of this kind may go on this place: the star only on top, a garland only round a ring, on its own place. */
 	public static boolean fits(int height, int index, Kind kind) {
 		if (index < 0 || index >= places(height)) {
 			return false;
 		}
 
-		return kind.garland() ? garlandPlace(height, index) : !garlandPlace(height, index) && (kind == Kind.STAR) == (index == 0);
+		return kind.garland() ? garlandPlace(height, index) && garlandKind(height, index) == kind
+			: !garlandPlace(height, index) && (kind == Kind.STAR) == (index == 0);
 	}
 
 	private static String tag(BlockPos foot, int spot) {
@@ -214,7 +234,7 @@ public final class Ornaments {
 	/** Hangs an ornament at a place of the fir, or a garland round its ring. */
 	public static void hang(ServerLevel level, BlockPos foot, int height, int index, Kind kind) {
 		if (kind.garland()) {
-			List<Spot> points = garlandPoints(height, index - spots(height).size());
+			List<Spot> points = garlandPoints(height, index);
 			for (int i = 0; i < points.size(); i++) {
 				Vec3 from = points.get(i).at(foot);
 				Vec3 to = points.get((i + 1) % points.size()).at(foot);
@@ -225,23 +245,40 @@ public final class Ornaments {
 				float yaw = (float) Math.atan2(-(to.z - from.z), to.x - from.x);
 				VersionBridge.dressStrand(display, strand, yaw, (float) from.distanceTo(to), kind == Kind.LIGHTS);
 				Vec3 middle = from.add(to).scale(0.5);
-				display.setPos(middle.x, middle.y, middle.z);
-				display.addTag(TAG);
-				display.addTag(tag(foot, index));
-				level.addFreshEntity(display);
+				put(level, display, middle, foot, index);
 			}
-
-			return;
+		} else if (kind == Kind.STAR) {
+			// Twice, crossed: a star from every side, and lit.
+			Vec3 at = spots(height).get(index).at(foot);
+			for (float yaw : new float[] {0.0F, (float) Math.PI / 2.0F}) {
+				Display.ItemDisplay display = new Display.ItemDisplay(EntityTypes.ITEM_DISPLAY, level);
+				VersionBridge.dressOrnament(display, new ItemStack(FairTradeContent.ornament(kind)), STAR_SIZE, yaw, true);
+				put(level, display, at, foot, index);
+			}
+		} else {
+			Spot spot = spots(height).get(index);
+			ItemStack stack = new ItemStack(FairTradeContent.ornament(kind));
+			VersionBridge.itemModel(stack, FairTrade.id(kind.key + "_hung"));
+			Display.ItemDisplay display = new Display.ItemDisplay(EntityTypes.ITEM_DISPLAY, level);
+			// Its face out from the trunk: a cane shows its crook.
+			VersionBridge.dressOrnament(display, stack, HUNG, (float) spot.angle(), false);
+			put(level, display, spot.at(foot), foot, index);
 		}
 
-		Spot spot = spots(height).get(index);
-		Display.ItemDisplay display = new Display.ItemDisplay(EntityTypes.ITEM_DISPLAY, level);
-		VersionBridge.dressOrnament(display, new ItemStack(FairTradeContent.ornament(kind)), kind == Kind.STAR ? STAR_SIZE : BALL, kind == Kind.STAR);
-		Vec3 at = spot.at(foot);
+		lightUp(level, foot, height);
+	}
+
+	private static void put(ServerLevel level, Display.ItemDisplay display, Vec3 at, BlockPos foot, int index) {
 		display.setPos(at.x, at.y, at.z);
 		display.addTag(TAG);
 		display.addTag(tag(foot, index));
 		level.addFreshEntity(display);
+	}
+
+	/** Lights or the star on the fir light it up; without either it gives no light. */
+	private static void lightUp(ServerLevel level, BlockPos foot, int height) {
+		Collection<Kind> on = hung(level, foot, height).values();
+		FirBlock.light(level, foot, height, on.contains(Kind.LIGHTS) || on.contains(Kind.STAR));
 	}
 
 	/** Takes the ornament or garland off a place: what it was, or null if nothing hung there. */
@@ -254,6 +291,10 @@ public final class Ornaments {
 				taken = taken == null ? kind : taken;
 				display.discard();
 			}
+		}
+
+		if (taken != null) {
+			lightUp(level, foot, height);
 		}
 
 		return taken;

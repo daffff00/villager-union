@@ -1250,6 +1250,8 @@
 	"fairtrade.config.holidays.garland_reach.tooltip": "How many blocks each way from the shop sign the garland runs along the wall. It stops sooner at a corner, a window or a door. 0: the garland hangs inside, over the workstation.",
 	"fairtrade.config.holidays.stocking_days": "Days between stocking gifts",
 	"fairtrade.config.holidays.stocking_days.tooltip": "A stocking on a wall gets one small gift about this often, on average. Any time of year. 0: stockings stay empty.",
+	"fairtrade.config.holidays.fir_light": "Light of a dressed fir",
+	"fairtrade.config.holidays.fir_light.tooltip": "How brightly a fir with lights or a star on it lights the room around it. 15 is as bright as a lantern. 0: no light. Takes effect when something is next hung on or taken off the fir.",
 	"block.fairtrade.small_fir": "Little Fir in a Pot",
 	"block.fairtrade.small_fir.hint": "One block tall. Right-click or Shift+right-click to dress it with ornaments and garlands.",
 	"block.fairtrade.fir": "Fir",
