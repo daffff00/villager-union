@@ -13,8 +13,8 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 /**
- * Model elements turned as 26.x turns them, for the frames of the ledger and the tablet in the hand (models/item/ledger,
- * models/item/tablet). 1.21.1 reads an element's rotation only about one axis, in steps of 22.5 degrees, and fails the
+ * Model elements turned as 26.x turns them: the frames of the ledger and the tablet in the hand (models/item/ledger,
+ * models/item/tablet), the market board's flyers, the calendars and the garland in the hand. 1.21.1 reads an element's rotation only about one axis, in steps of 22.5 degrees, and fails the
  * model otherwise. Any angle: baking turns an element by any angle already, only the reading is let through. About all
  * three axes ("x", "y", "z" instead of "axis" and "angle"): see ModelRotations. The reader doesn't know which model it
  * reads, so this holds for every model (one the game refused before loads now).

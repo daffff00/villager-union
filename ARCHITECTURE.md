@@ -1170,7 +1170,8 @@ Mod Menu / Cloth Config — пока не сделано, опционально
   `ModelEvent.RegisterAdditional`), а `ItemRendererMixin` рисует выбранные вместо модели предмета. Не нашлась модель:
   рисуется обычная. Модели 26.x поворачивают элементы на любой угол и по трём осям сразу (`"rotation": {"x","y","z"}`):
   `BlockModelAngleMixin` разрешает любой угол, а тройной поворот превращает в матрицу (`ModelRotations`), которую
-  `FaceBakeryMixin` применяет к углам элемента. Руку и предмет рисует `TabletInHandMixin` версии (вызов `renderItem`
+  `FaceBakeryMixin` применяет к углам элемента. Это действует на все модели, поэтому доска рынка, календари и гирлянда
+  в руке берут общие модели 26.x с наклоном (своих плоских копий у 1.21.1 больше нет). Руку и предмет рисует `TabletInHandMixin` версии (вызов `renderItem`
   в `ItemInHandRenderer.renderArmWithItem`), интерфейс прячет `TabletHudMixin` версии (`Gui.render`).
 - Игровые тесты (`src/gametest`) и дымовой тест NeoForge: у Fabric API 0.116 нет клиентских GameTest'ов (они с
   1.21.4), а серверные GameTest'ы требуют принять EULA за пользователя (см. §3.13) и переписать тесты под другой API.

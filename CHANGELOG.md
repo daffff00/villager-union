@@ -118,6 +118,8 @@ For Minecraft **26.2**, **26.3** and **1.21.1**, on Fabric and NeoForge. Worlds 
   still, to look over the hats).
 
 ### Fixed
+- 1.21.1: the flyers on the market board and the calendars hang at a slight tilt, as on 26.x, instead of flat, and
+  the garland in the hand curves as smoothly.
 - The modules screen (U) ignored clicks on 26.3: modules couldn't be put on or taken off with the mouse.
 - A villager could refill everything it sells just by touching its workstation, skipping the work of making it
   again. Now only the day's first restock (the morning one) refills all; after it a workstation refills only what the
