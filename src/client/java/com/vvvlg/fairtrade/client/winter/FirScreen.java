@@ -16,28 +16,33 @@ import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.phys.Vec3;
 
 import org.jspecify.annotations.Nullable;
 
 /**
- * Dressing a fir: the fir drawn flat on the left with a ring at each place an ornament can hang, the player's ornaments
- * on the right. Pick an ornament, then click a place to hang it; click an ornament on the fir to take it back. The star
- * goes only on the top. The server does it all ({@link FirHangPayload}) and sends the fir back as it is now.
+ * Dressing a fir in the world: the camera flies from the eyes to stand before the fir ({@link FirView}), the interface
+ * goes, and the places on its branches light up. The player's ornaments lie in a strip below: pick one (or drag it) and
+ * click a lit place to hang it; a garland goes round a lit ring instead. A click on what hangs takes it back. Dragging
+ * the mouse elsewhere walks the camera round the fir, the wheel brings it nearer. The server does the hanging
+ * ({@link FirHangPayload}) and sends the fir back as it is now.
  */
 public class FirScreen extends Screen {
-	private static final int PANEL = 0xEE10201A;
+	private static final int PANEL = 0xD010201A;
 	private static final int BORDER = 0xFFC9A54A;
 	private static final int GOLD = 0xFFFFD86A;
 	private static final int TEXT = 0xFFF1EFE6;
-	private static final int MUTED = 0xFFA9B8A2;
-	private static final int DIM = 0xFF56665A;
-	private static final int[] NEEDLES = {0xFF1F4D2A, 0xFF2E6B3A, 0xFF3F8A4A};
-	private static final int TREE_W = 150;
-	private static final int TREE_H = 176;
-	private static final int LIST_W = 112;
-	private static final int ROW = 22;
+	private static final int MUTED = 0xFFC9D4C2;
+	private static final int DIM = 0xFF6F7F72;
+	private static final int SLOT = 22;
+	/** How near the mouse must come to a place's middle, at the least, in screen pixels. */
+	private static final double NEAR = 7.0;
 	private FirPayload fir;
 	private Ornaments.@Nullable Kind picked;
+	/** Pressed on the strip, a kind is carried: let go over a place, it hangs there. */
+	private boolean carrying;
+	private boolean dragged;
+	private boolean turning;
 
 	public FirScreen(FirPayload fir) {
 		super(Component.translatable("fairtrade.fir.title"));
@@ -57,43 +62,35 @@ public class FirScreen extends Screen {
 		}
 	}
 
+	@Override
+	protected void init() {
+		super.init();
+		if (this.minecraft.player != null) {
+			FirView.start(this.fir.foot(), this.fir.height(), this.minecraft.player.getEyePosition());
+		}
+	}
+
+	@Override
+	public void removed() {
+		FirView.stop();
+		super.removed();
+	}
+
 	// ---- Where things are --------------------------------------------------------------------------------------------
 
-	private int left() {
-		return (this.width - TREE_W - LIST_W - 24) / 2;
+	private int stripX() {
+		return (this.width - Ornaments.Kind.values().length * (SLOT + 2)) / 2;
 	}
 
-	private int top() {
-		return (this.height - TREE_H - 34) / 2 + 22;
-	}
-
-	private int listX() {
-		return this.left() + TREE_W + 16;
-	}
-
-	/** A place's middle on the screen. */
-	private int[] spotAt(int index) {
-		Ornaments.Spot spot = Ornaments.spots(this.fir.height()).get(index);
-		return new int[] {this.left() + (int) Math.round(spot.screenX() * TREE_W), this.top() + 8 + (int) Math.round(spot.screenY() * (TREE_H - 34))};
-	}
-
-	private int spotUnder(double x, double y) {
-		int count = Ornaments.spots(this.fir.height()).size();
-		for (int i = 0; i < count; i++) {
-			int[] at = this.spotAt(i);
-			if (Math.abs(x - at[0]) <= 8 && Math.abs(y - at[1]) <= 8) {
-				return i;
-			}
-		}
-
-		return -1;
+	private int stripY() {
+		return this.height - SLOT - 8;
 	}
 
 	private Ornaments.@Nullable Kind kindUnder(double x, double y) {
 		Ornaments.Kind[] kinds = Ornaments.Kind.values();
 		for (int i = 0; i < kinds.length; i++) {
-			int rowY = this.top() + 14 + i * ROW;
-			if (x >= this.listX() && x < this.listX() + LIST_W && y >= rowY && y < rowY + ROW - 2) {
+			int slotX = this.stripX() + i * (SLOT + 2);
+			if (x >= slotX && x < slotX + SLOT && y >= this.stripY() && y < this.stripY() + SLOT) {
 				return kinds[i];
 			}
 		}
@@ -101,14 +98,105 @@ public class FirScreen extends Screen {
 		return null;
 	}
 
-	/** For tests: a place's middle on the screen. */
-	public int[] spotCenter(int index) {
-		return this.spotAt(index);
+	/** A place's middle on the screen and its size there (radius, pixels), or null where it can't be seen. */
+	private double @Nullable [] onScreen(Ornaments.Spot spot) {
+		if (!spot.top() && !FirView.facing(spot.angle())) {
+			return null;
+		}
+
+		double[] at = FirView.project(spot.at(this.fir.foot()), this.width, this.height);
+		if (at == null) {
+			return null;
+		}
+
+		double half = Math.tan(Math.toRadians(this.minecraft.options.fov().get()) / 2.0);
+		return new double[] {at[0], at[1], Math.max(3.0, 0.13 / (at[2] * half) * this.height / 2.0)};
 	}
 
-	/** For tests: an ornament's row on the right. */
+	/** The place (a spot, or a garland's ring) the mouse is over, or -1. */
+	private int placeUnder(double x, double y) {
+		if (!FirView.settled() || this.kindUnder(x, y) != null) {
+			return -1;
+		}
+
+		List<Ornaments.Spot> spots = Ornaments.spots(this.fir.height());
+		int best = -1;
+		double bestDistance = Double.MAX_VALUE;
+		for (int i = 0; i < spots.size(); i++) {
+			double[] at = this.onScreen(spots.get(i));
+			if (at != null) {
+				double distance = Math.hypot(x - at[0], y - at[1]);
+				if (distance <= Math.max(NEAR, at[2] * 1.4) && distance < bestDistance) {
+					best = i;
+					bestDistance = distance;
+				}
+			}
+		}
+
+		if (best >= 0) {
+			return best;
+		}
+
+		// A garland's ring: the mouse near the line round it, where it faces the camera.
+		for (int ring = 0; ring < Ornaments.garlands(this.fir.height()); ring++) {
+			List<double[]> line = this.ringOnScreen(ring);
+			for (int i = 0; i + 1 < line.size(); i++) {
+				double[] a = line.get(i);
+				double[] b = line.get(i + 1);
+				if (a != null && b != null && toSegment(x, y, a, b) < 5.0) {
+					return spots.size() + ring;
+				}
+			}
+		}
+
+		return -1;
+	}
+
+	/** A ring's points on the screen, a null where the fir hides it; closed (the first again at the end). */
+	private List<double[]> ringOnScreen(int ring) {
+		List<Ornaments.Spot> points = Ornaments.garlandPoints(this.fir.height(), ring);
+		java.util.ArrayList<double[]> line = new java.util.ArrayList<>();
+		for (int i = 0; i <= points.size(); i++) {
+			Ornaments.Spot point = points.get(i % points.size());
+			line.add(FirView.facing(point.angle()) ? FirView.project(point.at(this.fir.foot()), this.width, this.height) : null);
+		}
+
+		return line;
+	}
+
+	private static double toSegment(double x, double y, double[] a, double[] b) {
+		double dx = b[0] - a[0];
+		double dy = b[1] - a[1];
+		double along = Math.clamp(((x - a[0]) * dx + (y - a[1]) * dy) / Math.max(1e-6, dx * dx + dy * dy), 0.0, 1.0);
+		return Math.hypot(x - (a[0] + dx * along), y - (a[1] + dy * along));
+	}
+
+	/** For tests: a place's middle on the screen (a garland's: the point of its ring nearest the camera), or null unseen. */
+	public int @Nullable [] spotCenter(int index) {
+		List<Ornaments.Spot> spots = Ornaments.spots(this.fir.height());
+		if (index < spots.size()) {
+			double[] at = this.onScreen(spots.get(index));
+			return at == null ? null : new int[] {(int) Math.round(at[0]), (int) Math.round(at[1])};
+		}
+
+		double[] nearest = null;
+		for (double[] point : this.ringOnScreen(index - spots.size())) {
+			if (point != null && (nearest == null || point[2] < nearest[2])) {
+				nearest = point;
+			}
+		}
+
+		return nearest == null ? null : new int[] {(int) Math.round(nearest[0]), (int) Math.round(nearest[1])};
+	}
+
+	/** For tests: an ornament's slot in the strip. */
 	public int[] kindCenter(Ornaments.Kind kind) {
-		return new int[] {this.listX() + LIST_W / 2, this.top() + 14 + kind.ordinal() * ROW + ROW / 2 - 1};
+		return new int[] {this.stripX() + kind.ordinal() * (SLOT + 2) + SLOT / 2, this.stripY() + SLOT / 2};
+	}
+
+	/** For tests: whether the camera stands before the fir. */
+	public boolean settled() {
+		return FirView.settled();
 	}
 
 	private static int count(Minecraft minecraft, Ornaments.Kind kind) {
@@ -137,99 +225,151 @@ public class FirScreen extends Screen {
 		return kind >= 0 && kind < Ornaments.Kind.values().length ? Ornaments.Kind.values()[kind] : null;
 	}
 
+	private boolean fits(int index) {
+		return this.picked != null && this.hungAt(index) == null && Ornaments.fits(this.fir.height(), index, this.picked);
+	}
+
 	// ---- Drawing -------------------------------------------------------------------------------------------------------
 
+	/** The world stays as it is round the fir: nothing over it. */
 	@Override
 	public void extractBackground(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float a) {
-		graphics.fill(0, 0, this.width, this.height, 0x70000000);
 	}
 
 	@Override
 	public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float a) {
 		super.extractRenderState(graphics, mouseX, mouseY, a);
-		int left = this.left();
-		int top = this.top();
-		panel(graphics, left - 8, top - 26, TREE_W + LIST_W + 40, TREE_H + 44);
+		int places = Ornaments.places(this.fir.height());
 		int hungCount = 0;
-		List<Ornaments.Spot> spots = Ornaments.spots(this.fir.height());
-		for (int i = 0; i < spots.size(); i++) {
+		for (int i = 0; i < places; i++) {
 			hungCount += this.hungAt(i) != null ? 1 : 0;
 		}
 
-		graphics.centeredText(this.font, this.title.copy().append("  ").append(Component.translatable("fairtrade.fir.count", hungCount, spots.size())),
-			left + (TREE_W + LIST_W + 24) / 2, top - 18, GOLD);
-		this.tree(graphics);
-		int hovered = this.spotUnder(mouseX, mouseY);
+		Component title = this.title.copy().append("  ").append(Component.translatable("fairtrade.fir.count", hungCount, places));
+		int titleW = Math.max(this.font.width(title), this.font.width(Component.translatable("fairtrade.fir.controls"))) + 16;
+		panel(graphics, (this.width - titleW) / 2, 4, titleW, 26);
+		graphics.centeredText(this.font, title, this.width / 2, 8, GOLD);
+		graphics.centeredText(this.font, Component.translatable("fairtrade.fir.controls"), this.width / 2, 19, MUTED);
+		int hovered = this.placeUnder(mouseX, mouseY);
+		if (FirView.settled()) {
+			this.places(graphics, hovered);
+		}
+
+		this.strip(graphics, mouseX, mouseY);
+		Component hint = this.hint(hovered, this.kindUnder(mouseX, mouseY));
+		int hintW = this.font.width(hint) + 12;
+		graphics.fill((this.width - hintW) / 2, this.stripY() - 16, (this.width + hintW) / 2, this.stripY() - 4, 0xA0000000);
+		graphics.centeredText(this.font, hint, this.width / 2, this.stripY() - 14, TEXT);
+		if (this.picked != null && (this.carrying || this.kindUnder(mouseX, mouseY) == null)) {
+			graphics.item(new ItemStack(FairTradeContent.ornament(this.picked)), mouseX - 8, mouseY - 8);
+		}
+	}
+
+	/** The places on the fir: lit where the picked ornament can go, faint where nothing is picked, a ring round the hovered one. */
+	private void places(GuiGraphicsExtractor graphics, int hovered) {
+		long now = System.currentTimeMillis();
+		float pulse = 0.65F + 0.35F * (float) Math.sin(now / 180.0);
+		List<Ornaments.Spot> spots = Ornaments.spots(this.fir.height());
+		boolean garland = this.picked != null && this.picked.garland();
 		for (int i = 0; i < spots.size(); i++) {
-			int[] at = this.spotAt(i);
-			Ornaments.Kind hung = this.hungAt(i);
-			boolean fits = this.picked != null && hung == null && (this.picked == Ornaments.Kind.STAR) == (i == 0);
-			if (hung != null) {
-				graphics.item(new ItemStack(FairTradeContent.ornament(hung)), at[0] - 8, at[1] - 8);
-			} else {
-				ring(graphics, at[0], at[1], i == hovered ? GOLD : fits ? 0xFFF2F6F8 : i == 0 ? 0xC0FFE27A : 0x90F2F6F8);
+			double[] at = this.onScreen(spots.get(i));
+			if (at == null) {
+				continue;
 			}
 
+			int x = (int) Math.round(at[0]);
+			int y = (int) Math.round(at[1]);
+			int r = (int) Math.round(at[2]);
 			if (i == hovered) {
-				graphics.fill(at[0] - 9, at[1] + 8, at[0] + 9, at[1] + 9, GOLD);
+				circle(graphics, x, y, r + 2, GOLD, 2);
+			} else if (this.fits(i)) {
+				circle(graphics, x, y, r, (int) (pulse * 255) << 24 | 0xFFFFFF, 2);
+			} else if (this.picked == null && this.hungAt(i) == null || this.picked != null && !garland && this.hungAt(i) == null && i == 0) {
+				circle(graphics, x, y, Math.max(2, r / 2), 0x90FFFFFF, 1);
 			}
 		}
 
-		this.list(graphics, mouseX, mouseY);
-		Component hint = this.hint(hovered);
-		graphics.centeredText(this.font, hint, left + (TREE_W + LIST_W + 24) / 2, top + TREE_H + 4, MUTED);
-	}
-
-	/** The fir, flat: tiers widening downwards, snow on each, the trunk and its stand. */
-	private void tree(GuiGraphicsExtractor graphics) {
-		int left = this.left();
-		int top = this.top() + 8;
-		int high = TREE_H - 34;
-		int middle = left + TREE_W / 2;
-		int tiers = this.fir.height() == 1 ? 3 : this.fir.height() == 2 ? 5 : 7;
-		for (int row = 0; row <= high; row++) {
-			double y = row / (double) high;
-			double inTier = y * tiers - Math.floor(y * tiers);
-			double half = (0.1 + 0.38 * y) * (0.72 + 0.28 * inTier) * TREE_W;
-			int color = NEEDLES[inTier < 0.18 ? 2 : inTier > 0.8 ? 0 : 1];
-			if (inTier < 0.06 && row > 2) {
-				color = 0xFFE9EEF0;
+		for (int ring = 0; ring < Ornaments.garlands(this.fir.height()); ring++) {
+			int index = spots.size() + ring;
+			int color = index == hovered ? GOLD : garland && this.fits(index) ? (int) (pulse * 255) << 24 | 0xFFFFFF : 0;
+			if (color == 0) {
+				continue;
 			}
 
-			graphics.fill(middle - (int) half, top + row, middle + (int) half + 1, top + row + 1, color);
-		}
+			List<double[]> line = this.ringOnScreen(ring);
+			for (int i = 0; i + 1 < line.size(); i++) {
+				double[] a = line.get(i);
+				double[] b = line.get(i + 1);
+				if (a == null || b == null) {
+					continue;
+				}
 
-		graphics.fill(middle - 5, top + high, middle + 6, top + high + 10, 0xFF6B4A2B);
-		boolean pot = this.fir.height() == 1;
-		graphics.fill(middle - (pot ? 16 : 28), top + high + 10, middle + (pot ? 17 : 29), top + high + 16, pot ? 0xFFA8322B : 0xFF4A3220);
+				int dots = Math.max(3, (int) (Math.hypot(b[0] - a[0], b[1] - a[1]) / 4.0));
+				for (int dot = 0; dot < dots; dot++) {
+					double t = dot / (double) dots;
+					int x = (int) Math.round(a[0] + (b[0] - a[0]) * t);
+					int y = (int) Math.round(a[1] + (b[1] - a[1]) * t);
+					graphics.fill(x + 1, y + 1, x + 3, y + 3, 0x30000000);
+					graphics.fill(x, y, x + 2, y + 2, color);
+				}
+			}
+		}
 	}
 
-	/** The player's ornaments: how many of each, the picked one lit. */
-	private void list(GuiGraphicsExtractor graphics, int mouseX, int mouseY) {
-		int x = this.listX();
-		graphics.text(this.font, Component.translatable("fairtrade.fir.yours"), x, this.top(), MUTED, false);
-		Ornaments.Kind under = this.kindUnder(mouseX, mouseY);
+	/** A ring round a middle, a faint shadow under it so that it shows on snow and sky alike. */
+	private static void circle(GuiGraphicsExtractor graphics, int x, int y, int radius, int color, int size) {
+		int steps = Math.max(16, radius * 6);
+		for (int i = 0; i < steps; i++) {
+			double angle = Math.PI * 2 * i / steps;
+			int px = x + (int) Math.round(Math.cos(angle) * radius);
+			int py = y + (int) Math.round(Math.sin(angle) * radius);
+			graphics.fill(px + 1, py + 1, px + size + 1, py + size + 1, 0x30000000);
+		}
+
+		for (int i = 0; i < steps; i++) {
+			double angle = Math.PI * 2 * i / steps;
+			int px = x + (int) Math.round(Math.cos(angle) * radius);
+			int py = y + (int) Math.round(Math.sin(angle) * radius);
+			graphics.fill(px, py, px + size, py + size, color);
+		}
+	}
+
+	/** The player's ornaments below: how many of each, the picked one lit. */
+	private void strip(GuiGraphicsExtractor graphics, int mouseX, int mouseY) {
 		Ornaments.Kind[] kinds = Ornaments.Kind.values();
+		int x0 = this.stripX();
+		int y = this.stripY();
+		panel(graphics, x0 - 5, y - 4, kinds.length * (SLOT + 2) + 8, SLOT + 8);
+		Ornaments.Kind under = this.kindUnder(mouseX, mouseY);
 		for (int i = 0; i < kinds.length; i++) {
 			Ornaments.Kind kind = kinds[i];
-			int y = this.top() + 14 + i * ROW;
+			int x = x0 + i * (SLOT + 2);
 			int count = count(this.minecraft, kind);
 			boolean picked = kind == this.picked;
-			graphics.fill(x, y, x + LIST_W, y + ROW - 2, picked ? 0xFF3A5A30 : kind == under ? 0xFF22382C : 0xFF16281F);
+			graphics.fill(x, y, x + SLOT, y + SLOT, picked ? 0xFF3A5A30 : kind == under ? 0xFF2A4434 : 0xFF0E1C14);
 			if (picked) {
-				graphics.fill(x, y, x + 2, y + ROW - 2, GOLD);
+				frame(graphics, x - 1, y - 1, SLOT + 2, SLOT + 2, GOLD);
 			}
 
-			ItemStack stack = new ItemStack(FairTradeContent.ornament(kind));
-			graphics.item(stack, x + 4, y + 2);
-			graphics.text(this.font, stack.getHoverName(), x + 24, y + 2, count > 0 ? TEXT : DIM, false);
-			graphics.text(this.font, count == Integer.MAX_VALUE ? Component.literal("∞") : Component.literal("× " + count), x + 24, y + 11,
-				count > 0 ? MUTED : DIM, false);
+			if (!picked || !this.carrying) {
+				graphics.item(new ItemStack(FairTradeContent.ornament(kind)), x + 3, y + 3);
+			}
+
+			if (count <= 0) {
+				graphics.fill(x + 1, y + 1, x + SLOT - 1, y + SLOT - 1, 0xB00E1C14);
+			}
+
+			String label = count == Integer.MAX_VALUE ? "∞" : Integer.toString(count);
+			graphics.text(this.font, Component.literal(label), x + SLOT - 1 - this.font.width(label), y + SLOT - 8, count > 0 ? TEXT : DIM, true);
 		}
 	}
 
-	/** What a click would do now. */
-	private Component hint(int hovered) {
+	/** What a click would do now; over the strip, which ornament that is. */
+	private Component hint(int hovered, Ornaments.@Nullable Kind overStrip) {
+		if (overStrip != null) {
+			return new ItemStack(FairTradeContent.ornament(overStrip)).getHoverName();
+		}
+
 		if (hovered >= 0 && this.hungAt(hovered) != null) {
 			return Component.translatable("fairtrade.fir.hint.take");
 		}
@@ -242,7 +382,12 @@ public class FirScreen extends Screen {
 			return Component.translatable(this.anyOrnament() ? "fairtrade.fir.hint.pick" : "fairtrade.fir.hint.none");
 		}
 
-		return Component.translatable(hovered >= 0 ? "fairtrade.fir.hint.hang" : "fairtrade.fir.hint.place", new ItemStack(FairTradeContent.ornament(this.picked)).getHoverName());
+		Component name = new ItemStack(FairTradeContent.ornament(this.picked)).getHoverName();
+		if (this.picked.garland()) {
+			return Component.translatable(hovered >= 0 ? "fairtrade.fir.hint.wrap" : "fairtrade.fir.hint.garland", name);
+		}
+
+		return Component.translatable(hovered >= 0 ? "fairtrade.fir.hint.hang" : "fairtrade.fir.hint.place", name);
 	}
 
 	private boolean anyOrnament() {
@@ -255,49 +400,96 @@ public class FirScreen extends Screen {
 		return false;
 	}
 
-	private static void ring(GuiGraphicsExtractor graphics, int x, int y, int color) {
-		graphics.fill(x - 3, y - 4, x + 4, y - 3, color);
-		graphics.fill(x - 3, y + 4, x + 4, y + 5, color);
-		graphics.fill(x - 4, y - 3, x - 3, y + 4, color);
-		graphics.fill(x + 4, y - 3, x + 5, y + 4, color);
-	}
-
 	private static void panel(GuiGraphicsExtractor graphics, int x, int y, int width, int height) {
 		graphics.fill(x, y, x + width, y + height, PANEL);
-		graphics.fill(x, y, x + width, y + 1, BORDER);
-		graphics.fill(x, y + height - 1, x + width, y + height, BORDER);
-		graphics.fill(x, y, x + 1, y + height, BORDER);
-		graphics.fill(x + width - 1, y, x + width, y + height, BORDER);
+		frame(graphics, x, y, width, height, BORDER);
+	}
+
+	private static void frame(GuiGraphicsExtractor graphics, int x, int y, int width, int height, int color) {
+		graphics.fill(x, y, x + width, y + 1, color);
+		graphics.fill(x, y + height - 1, x + width, y + height, color);
+		graphics.fill(x, y, x + 1, y + height, color);
+		graphics.fill(x + width - 1, y, x + width, y + height, color);
 	}
 
 	// ---- Input ---------------------------------------------------------------------------------------------------------
 
 	@Override
 	public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
+		if (event.button() == InputConstants.MOUSE_BUTTON_RIGHT) {
+			this.picked = null;
+			return true;
+		}
+
 		if (event.button() != InputConstants.MOUSE_BUTTON_LEFT) {
 			return super.mouseClicked(event, doubleClick);
 		}
 
 		Ornaments.Kind kind = this.kindUnder(event.x(), event.y());
 		if (kind != null) {
-			this.picked = kind == this.picked || count(this.minecraft, kind) <= 0 ? null : kind;
+			boolean have = count(this.minecraft, kind) > 0;
+			this.picked = kind == this.picked || !have ? null : kind;
+			this.carrying = this.picked != null;
+			this.dragged = false;
 			return true;
 		}
 
-		int spot = this.spotUnder(event.x(), event.y());
-		if (spot >= 0) {
-			if (this.hungAt(spot) != null) {
-				send(new FirHangPayload(this.fir.foot(), spot, -1));
-			} else if (spot == 0 && count(this.minecraft, Ornaments.Kind.STAR) > 0) {
-				send(new FirHangPayload(this.fir.foot(), spot, Ornaments.Kind.STAR.ordinal()));
-			} else if (this.picked != null && this.picked != Ornaments.Kind.STAR && spot != 0) {
-				send(new FirHangPayload(this.fir.foot(), spot, this.picked.ordinal()));
+		int place = this.placeUnder(event.x(), event.y());
+		if (place >= 0) {
+			this.act(place);
+			return true;
+		}
+
+		this.turning = true;
+		return true;
+	}
+
+	/** A click on a place: take back what hangs there, or hang the picked ornament (the star goes on top by itself). */
+	private void act(int place) {
+		if (this.hungAt(place) != null) {
+			send(new FirHangPayload(this.fir.foot(), place, -1));
+		} else if (place == 0 && count(this.minecraft, Ornaments.Kind.STAR) > 0) {
+			send(new FirHangPayload(this.fir.foot(), place, Ornaments.Kind.STAR.ordinal()));
+		} else if (this.fits(place)) {
+			send(new FirHangPayload(this.fir.foot(), place, this.picked.ordinal()));
+		}
+	}
+
+	@Override
+	public boolean mouseDragged(MouseButtonEvent event, double dx, double dy) {
+		if (this.carrying) {
+			this.dragged = true;
+			return true;
+		}
+
+		if (this.turning) {
+			FirView.turn(dx, dy);
+			return true;
+		}
+
+		return super.mouseDragged(event, dx, dy);
+	}
+
+	@Override
+	public boolean mouseReleased(MouseButtonEvent event) {
+		boolean was = this.carrying || this.turning;
+		if (this.carrying && this.dragged) {
+			int place = this.placeUnder(event.x(), event.y());
+			if (place >= 0 && this.fits(place)) {
+				this.act(place);
 			}
-
-			return true;
 		}
 
-		return super.mouseClicked(event, doubleClick);
+		this.carrying = false;
+		this.dragged = false;
+		this.turning = false;
+		return was || super.mouseReleased(event);
+	}
+
+	@Override
+	public boolean mouseScrolled(double x, double y, double scrollX, double scrollY) {
+		FirView.zoom(scrollY);
+		return true;
 	}
 
 	private static void send(FirHangPayload payload) {
@@ -308,8 +500,15 @@ public class FirScreen extends Screen {
 
 	@Override
 	public void tick() {
-		if (this.minecraft.player == null || this.minecraft.player.distanceToSqr(net.minecraft.world.phys.Vec3.atCenterOf(this.fir.foot())) > 64.0) {
+		if (this.minecraft.player == null || this.minecraft.player.distanceToSqr(Vec3.atCenterOf(this.fir.foot())) > 64.0) {
 			this.onClose();
+			return;
+		}
+
+		// The last one of the picked kind hung: nothing left in the hand.
+		if (this.picked != null && count(this.minecraft, this.picked) <= 0) {
+			this.picked = null;
+			this.carrying = false;
 		}
 	}
 

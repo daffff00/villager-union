@@ -7,6 +7,8 @@
 		"BellRendererMixin",
 		"BlockModelAngleMixin",
 		"CrossedArmsItemLayerMixin",
+		"FirCameraMixin",
+		"FirHandMixin",
 		"FaceBakeryMixin",
 		"HolidayHatMixin",
 		"ItemRendererMixin",

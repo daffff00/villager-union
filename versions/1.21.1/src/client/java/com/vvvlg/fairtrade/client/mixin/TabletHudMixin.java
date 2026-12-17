@@ -27,7 +27,7 @@ public class TabletHudMixin {
 
 	@Inject(method = "render", at = @At("HEAD"), cancellable = true)
 	private void fairtrade$nothingOverTablet(GuiGraphics graphics, DeltaTracker deltaTracker, CallbackInfo ci) {
-		if (HandAnimations.readsTablet()) {
+		if (HandAnimations.readsTablet() || com.vvvlg.fairtrade.client.winter.FirView.active()) {
 			ci.cancel();
 		}
 	}

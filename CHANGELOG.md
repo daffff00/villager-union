@@ -85,11 +85,14 @@ For Minecraft **26.2**, **26.3** and **1.21.1**, on Fabric and NeoForge. Worlds 
     ink sac; an obsidian seal with a pearl on the frame): a petition comes onto the tablet by itself, and you can sign
     or refuse it from anywhere, even when the village isn't loaded.
 - **Firs to dress.** Three firs: a little one in a pot (one block), a fir (two blocks) and a big fir for the village
-  square (three blocks), crafted from spruce leaves. Right-click one to dress it: the fir drawn flat with a ring at
-  every place, your ornaments beside it. Pick one and click a place to hang it, click it again to take it back; the
-  star goes on the top. The ornaments hang round the fir in the world, seen by everyone, and drop when it is broken.
-  Ornaments (red, gold, blue and silver baubles, a candy cane, the star) are found, not crafted: in stockings and
-  in the elder's holiday gifts.
+  square (three blocks), crafted from spruce leaves: fluffy spruces of drooping branches with snow on them.
+  Right-click one (or Shift+right-click) to dress it: the camera leaves your eyes and comes to stand before the fir,
+  and the places on its branches light up. Your ornaments lie in a strip below: pick one, or drag it, and click a
+  lit place to hang it; click it again to take it back; the star goes on the top. Drag the mouse to walk round the
+  fir, the wheel brings it nearer, Esc brings the camera back. The ornaments hang round the fir in the world, seen
+  by everyone, and drop when it is broken. Ornaments (red, gold, blue and silver baubles, a candy cane, the star)
+  and two garlands, fir lights that shine in the dark and gold tinsel, each wrapping a whole tier, are found, not
+  crafted: in stockings and in the elder's holiday gifts.
 - **Holiday stockings.** A stocking (red and white wool, string) hangs on a wall. About every 3 days
   (`holidays.stocking_days`, 0 for never), all year, a small gift turns up in it: sweets, berries, fireworks,
   snowballs, candles, a lantern, an emerald or two, now and then a name tag or a cake, or an ornament for the fir.

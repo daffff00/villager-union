@@ -7,6 +7,8 @@
 		"BellRendererMixin",
 		"BellRenderStateMixin",
 		"CrossedArmsItemLayerMixin",
+		"FirCameraMixin",
+		"FirHandMixin",
 		"HolidayHatMixin",
 		"MerchantScreenAccessor",
 		"MerchantScreenMixin",

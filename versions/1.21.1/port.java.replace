@@ -247,3 +247,4 @@ import net\.minecraft\.client\.renderer\.item\.properties\.numeric\.RangeSelectI
 {**/TabletInHand.java} \.mulPose\(arm == HumanoidArm\.RIGHT \? RIGHT : LEFT\) => .mulPose(new Matrix4f(arm == HumanoidArm.RIGHT ? RIGHT : LEFT))
 # The book raised from the hand: 26.x draws the subtitles over a screen's dimmed world, 1.21.1 under it as ever
 ^\s*Minecraft\.getInstance\(\)\.gui\.hud\.extractDeferredSubtitles\(\);\r?\n =>
+{**/FirCameraMixin.java} method = "alignWithEntity" => method = "setup"
