@@ -5,6 +5,7 @@ import com.vvvlg.fairtrade.version.VersionBridge;
 
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
@@ -17,24 +18,30 @@ import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.AABB;
-
+import net.minecraft.world.phys.Vec3;
 
 import org.jspecify.annotations.Nullable;
 
 /**
- * The ornaments of the firs ({@link FirBlock}): balls, a candy cane and the star, found in stockings and gifts. Hung on
- * a fir they are vanilla item displays round it, each tagged with the fir and its place on it: no block entity, and
- * every loader and version draws them alike. The places are rings round the cone, the star on top.
+ * The ornaments of the firs ({@link FirBlock}): balls, a candy cane, the star and two garlands, found in stockings and
+ * gifts. Hung on a fir they are vanilla item displays round it, each tagged with the fir and its place on it: no block
+ * entity, and every loader and version draws them alike.
+ *
+ * <p>The places, by index: first the star on top, then rings of places for an ornament each from the bottom up (the
+ * spots), then one place for a garland round each ring, between it and the next (index spots + ring). A garland is a
+ * strand item displayed between each two of its points, all tagged with its place.
  */
 public final class Ornaments {
-	/** The ornaments, in the order of their items. */
+	/** The ornaments, in the order of their items. New kinds go at the end: the ordinals travel in the fir's payloads. */
 	public enum Kind {
 		RED("ornament_red"),
 		GOLD("ornament_gold"),
 		BLUE("ornament_blue"),
 		SILVER("ornament_silver"),
 		CANE("ornament_cane"),
-		STAR("tree_star");
+		STAR("tree_star"),
+		LIGHTS("fir_lights"),
+		TINSEL("tinsel");
 
 		private final ResourceKey<Item> item;
 
@@ -45,43 +52,104 @@ public final class Ornaments {
 		public ResourceKey<Item> item() {
 			return this.item;
 		}
+
+		/** A garland goes round a whole ring, not on one place. */
+		public boolean garland() {
+			return this == LIGHTS || this == TINSEL;
+		}
 	}
 
-	/** A place for an ornament: its height over the fir's foot and its angle round it, and where it shows on the screen. */
-	public record Spot(double y, double angle, double radius, double screenX, double screenY, boolean top) {
+	/** A place for an ornament: its height over the fir's foot, its angle round it and how far out, and whether it is the top. */
+	public record Spot(double y, double angle, double radius, boolean top) {
+		/** Where it is, from the fir's foot block's corner. */
+		public Vec3 at(BlockPos foot) {
+			return new Vec3(foot.getX() + 0.5 + Math.sin(this.angle) * this.radius, foot.getY() + this.y, foot.getZ() + 0.5 + Math.cos(this.angle) * this.radius);
+		}
 	}
 
 	private static final String TAG = "fairtrade_ornament";
-	private static final float BALL = 0.32F;
-	private static final float STAR_SIZE = 0.55F;
+	private static final float BALL = 0.24F;
+	private static final float STAR_SIZE = 0.45F;
+	/** Points round a garland's ring: as many strands. */
+	private static final int GARLAND_POINTS = 8;
 
 	private Ornaments() {
 	}
 
-	/** The places on a fir this many blocks tall: the star's first, then rings from the bottom up. */
+	// ---- The fir's outline (tools/FirModels.java draws it: the same numbers) ----------------------------------------------
+
+	/** Where the crown starts over the foot, in blocks. */
+	private static double bottom(int height) {
+		return (height == 1 ? 4.5 : 3.0) / 16.0;
+	}
+
+	/** Where its top is, in blocks. */
+	private static double top(int height) {
+		return height - 1 / 16.0;
+	}
+
+	/** How far the branches' tips reach from the trunk at this share of the crown's height, in blocks. */
+	private static double reach(int height, double share) {
+		double widest = height == 1 ? 7.0 : height == 2 ? 10.5 : 13.5;
+		return (0.8 + (widest - 0.8) * (1.0 - Math.clamp(share, 0.0, 1.0))) / 16.0;
+	}
+
+	private static int[] rings(int height) {
+		return height == 1 ? new int[] {4, 3} : height == 2 ? new int[] {5, 5, 4, 3} : new int[] {6, 6, 5, 5, 4, 3};
+	}
+
+	private static double ringShare(int height, int ring) {
+		return 0.12 + 0.78 * ring / rings(height).length;
+	}
+
+	/** The places on a fir this many blocks tall for one ornament each: the star's first, then rings from the bottom up. */
 	public static List<Spot> spots(int height) {
-		int[] rings = height == 1 ? new int[] {4, 3} : height == 2 ? new int[] {5, 5, 4, 3} : new int[] {6, 6, 5, 5, 4, 3};
-		double bottom = height == 1 ? 6 / 16.0 : 5 / 16.0;
-		double top = height - 1 / 16.0;
-		double widest = (height == 1 ? 5.0 : height == 2 ? 6.5 : 7.5) / 16.0;
+		int[] rings = rings(height);
+		double bottom = bottom(height);
+		double top = top(height);
 		List<Spot> spots = new ArrayList<>();
-		spots.add(new Spot(top + 0.12, 0, 0, 0.5, 0.0, true));
+		spots.add(new Spot(top + 0.12, 0, 0, true));
 		for (int ring = 0; ring < rings.length; ring++) {
-			double share = 0.12 + 0.78 * ring / rings.length;
+			double share = ringShare(height, ring);
 			double y = bottom + (top - bottom) * share;
-			double half = widest - (widest - 1.5 / 16.0) * share;
 			int count = rings[ring];
 			for (int i = 0; i < count; i++) {
 				double angle = Math.PI * 2 * i / count + ring * 0.6;
-				// On the screen: across the cone's width at that height, front to back flattened.
-				double across = (i + 0.5) / count;
-				double screenY = 1.0 - share;
-				double screenHalf = 0.42 - 0.34 * share;
-				spots.add(new Spot(y, angle, half + 0.05, 0.5 + (across - 0.5) * 2 * screenHalf * 0.85, screenY, false));
+				// Hanging from a branch's tip, a little lower than the tips at that height reach.
+				spots.add(new Spot(y - 0.03, angle, reach(height, share) + 0.035, false));
 			}
 		}
 
 		return spots;
+	}
+
+	/** How many garlands a fir can wear: one a ring. */
+	public static int garlands(int height) {
+		return rings(height).length;
+	}
+
+	/** Every place on the fir, spots and garlands. */
+	public static int places(int height) {
+		return spots(height).size() + garlands(height);
+	}
+
+	/** Whether this place is for a garland (else for one ornament). */
+	public static boolean garlandPlace(int height, int index) {
+		return index >= spots(height).size() && index < places(height);
+	}
+
+	/** The points a garland at this ring goes round, halfway up to the next ring, just over the tips. */
+	public static List<Spot> garlandPoints(int height, int ring) {
+		double step = 0.78 / rings(height).length;
+		double share = ringShare(height, ring) + step * 0.5;
+		double y = bottom(height) + (top(height) - bottom(height)) * share;
+		double radius = reach(height, share) + 0.025;
+		List<Spot> points = new ArrayList<>(GARLAND_POINTS);
+		for (int i = 0; i < GARLAND_POINTS; i++) {
+			points.add(new Spot(y, Math.PI * 2 * i / GARLAND_POINTS + ring * 0.4, radius, false));
+		}
+
+		return points;
 	}
 
 	public static @Nullable Kind kind(ItemStack stack) {
@@ -94,6 +162,15 @@ public final class Ornaments {
 		return null;
 	}
 
+	/** Whether an ornament of this kind may go on this place: the star only on top, a garland only round a ring. */
+	public static boolean fits(int height, int index, Kind kind) {
+		if (index < 0 || index >= places(height)) {
+			return false;
+		}
+
+		return kind.garland() ? garlandPlace(height, index) : !garlandPlace(height, index) && (kind == Kind.STAR) == (index == 0);
+	}
+
 	private static String tag(BlockPos foot, int spot) {
 		return TAG + "_" + foot.asLong() + "_" + spot;
 	}
@@ -104,62 +181,98 @@ public final class Ornaments {
 			display -> display.entityTags().stream().anyMatch(tag -> tag.startsWith(prefix)));
 	}
 
-	/** What hangs on the fir: by place, null where nothing does. */
+	/** The place a display of this fir is tagged with, or -1. */
+	private static int place(Display.ItemDisplay display, String prefix) {
+		for (String tag : display.entityTags()) {
+			if (tag.startsWith(prefix)) {
+				try {
+					return Integer.parseInt(tag.substring(prefix.length()));
+				} catch (NumberFormatException e) {
+					return -1;
+				}
+			}
+		}
+
+		return -1;
+	}
+
+	/** What hangs on the fir: by place, nothing where nothing does. A garland's strands count once. */
 	public static Map<Integer, Kind> hung(ServerLevel level, BlockPos foot, int height) {
 		String prefix = TAG + "_" + foot.asLong() + "_";
 		Map<Integer, Kind> hung = new HashMap<>();
 		for (Display.ItemDisplay display : displays(level, foot, height)) {
-			for (String tag : display.entityTags()) {
-				if (tag.startsWith(prefix)) {
-					Kind kind = kind(display.getSlot(0).get());
-					if (kind != null) {
-						hung.put(Integer.parseInt(tag.substring(prefix.length())), kind);
-					}
-				}
+			int place = place(display, prefix);
+			Kind kind = kind(display.getSlot(0).get());
+			if (place >= 0 && kind != null) {
+				hung.put(place, kind);
 			}
 		}
 
 		return hung;
 	}
 
-	/** Hangs an ornament at a place of the fir. */
+	/** Hangs an ornament at a place of the fir, or a garland round its ring. */
 	public static void hang(ServerLevel level, BlockPos foot, int height, int index, Kind kind) {
+		if (kind.garland()) {
+			List<Spot> points = garlandPoints(height, index - spots(height).size());
+			for (int i = 0; i < points.size(); i++) {
+				Vec3 from = points.get(i).at(foot);
+				Vec3 to = points.get((i + 1) % points.size()).at(foot);
+				Display.ItemDisplay display = new Display.ItemDisplay(EntityTypes.ITEM_DISPLAY, level);
+				ItemStack strand = new ItemStack(FairTradeContent.ornament(kind));
+				VersionBridge.itemModel(strand, FairTrade.id(kind == Kind.LIGHTS ? "fir_lights_strand" : "tinsel_strand"));
+				// The strand's model runs along x: turned to run from this point to the next, as long as the gap.
+				float yaw = (float) Math.atan2(-(to.z - from.z), to.x - from.x);
+				VersionBridge.dressStrand(display, strand, yaw, (float) from.distanceTo(to), kind == Kind.LIGHTS);
+				Vec3 middle = from.add(to).scale(0.5);
+				display.setPos(middle.x, middle.y, middle.z);
+				display.addTag(TAG);
+				display.addTag(tag(foot, index));
+				level.addFreshEntity(display);
+			}
+
+			return;
+		}
+
 		Spot spot = spots(height).get(index);
 		Display.ItemDisplay display = new Display.ItemDisplay(EntityTypes.ITEM_DISPLAY, level);
 		VersionBridge.dressOrnament(display, new ItemStack(FairTradeContent.ornament(kind)), kind == Kind.STAR ? STAR_SIZE : BALL, kind == Kind.STAR);
-		display.setPos(foot.getX() + 0.5 + Math.sin(spot.angle()) * spot.radius(), foot.getY() + spot.y(), foot.getZ() + 0.5 + Math.cos(spot.angle()) * spot.radius());
-
+		Vec3 at = spot.at(foot);
+		display.setPos(at.x, at.y, at.z);
 		display.addTag(TAG);
 		display.addTag(tag(foot, index));
 		level.addFreshEntity(display);
 	}
 
-	/** Takes the ornament off a place: what it was, or null if nothing hung there. */
+	/** Takes the ornament or garland off a place: what it was, or null if nothing hung there. */
 	public static @Nullable Kind takeOff(ServerLevel level, BlockPos foot, int height, int index) {
 		String wanted = tag(foot, index);
+		Kind taken = null;
 		for (Display.ItemDisplay display : displays(level, foot, height)) {
 			if (display.entityTags().contains(wanted)) {
 				Kind kind = kind(display.getSlot(0).get());
+				taken = taken == null ? kind : taken;
 				display.discard();
-				return kind;
 			}
 		}
 
-		return null;
+		return taken;
 	}
 
-	/** Takes every ornament off (the fir is gone): what they were. */
+	/** Takes every ornament off (the fir is gone): what they were, a garland once. */
 	public static List<Kind> takeAll(ServerLevel level, BlockPos foot, int height) {
-		List<Kind> taken = new ArrayList<>();
+		String prefix = TAG + "_" + foot.asLong() + "_";
+		Map<Integer, Kind> taken = new LinkedHashMap<>();
 		for (Display.ItemDisplay display : displays(level, foot, height)) {
 			Kind kind = kind(display.getSlot(0).get());
+			int place = place(display, prefix);
 			if (kind != null) {
-				taken.add(kind);
+				taken.putIfAbsent(place < 0 ? -1 - taken.size() : place, kind);
 			}
 
 			display.discard();
 		}
 
-		return taken;
+		return new ArrayList<>(taken.values());
 	}
 }

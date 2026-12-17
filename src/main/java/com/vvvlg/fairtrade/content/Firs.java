@@ -23,7 +23,8 @@ import org.jspecify.annotations.Nullable;
 /**
  * Dressing a fir: the server's side of its screen. Right-click on a fir sends what hangs on it ({@link FirPayload});
  * the screen asks to hang or take off one ornament at a time ({@link FirHangPayload}), and the server checks the
- * player stands by the fir and has the ornament, then answers with the fir as it is now. The star goes only on the top.
+ * player stands by the fir and has the ornament, then answers with the fir as it is now. The star goes only on the top,
+ * a garland only round a ring (see {@link Ornaments} for the places).
  */
 public final class Firs {
 	/** How far from the fir's foot a player may dress it. */
@@ -41,7 +42,7 @@ public final class Firs {
 	}
 
 	private static FirPayload payload(ServerLevel level, BlockPos foot, int height) {
-		byte[] hung = new byte[Ornaments.spots(height).size()];
+		byte[] hung = new byte[Ornaments.places(height)];
 		Arrays.fill(hung, (byte) -1);
 		for (Map.Entry<Integer, Ornaments.Kind> entry : Ornaments.hung(level, foot, height).entrySet()) {
 			if (entry.getKey() >= 0 && entry.getKey() < hung.length) {
@@ -70,9 +71,8 @@ public final class Firs {
 		}
 
 		int height = fir.height();
-		int spots = Ornaments.spots(height).size();
 		int spot = request.spot();
-		if (spot < 0 || spot >= spots) {
+		if (spot < 0 || spot >= Ornaments.places(height)) {
 			return;
 		}
 
@@ -88,8 +88,7 @@ public final class Firs {
 			}
 		} else if (request.kind() < Ornaments.Kind.values().length) {
 			Ornaments.Kind kind = Ornaments.Kind.values()[request.kind()];
-			boolean top = spot == 0;
-			if ((kind == Ornaments.Kind.STAR) == top && !Ornaments.hung(level, foot, height).containsKey(spot) && take(player, kind)) {
+			if (Ornaments.fits(height, spot, kind) && !Ornaments.hung(level, foot, height).containsKey(spot) && take(player, kind)) {
 				Ornaments.hang(level, foot, height, spot, kind);
 				level.playSound(null, foot, SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.BLOCKS, 0.8F, 1.2F + level.getRandom().nextFloat() * 0.4F);
 			}

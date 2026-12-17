@@ -1,0 +1,7 @@
+{
+	"parent": "minecraft:item/generated",
+	"textures": { "layer0": "fairtrade:item/fir_lights" },
+	"overrides": [
+		{ "predicate": { "custom_model_data": 73101 }, "model": "fairtrade:item/fir_lights_strand" }
+	]
+}

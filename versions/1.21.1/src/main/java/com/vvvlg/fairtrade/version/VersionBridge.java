@@ -38,8 +38,14 @@ public final class VersionBridge {
 		return BlockBehaviour.simpleCodec(factory);
 	}
 
-	/** 1.21.1 has no item model component (1.21.2+): the item keeps the model of its kind (paper). */
+	/**
+	 * 1.21.1 has no item model component (1.21.2+): the item keeps the model of its kind (paper). Only a garland's strand
+	 * (a model named ..._strand) is shown, by custom model data its item's model switches on.
+	 */
 	public static void itemModel(ItemStack stack, ResourceLocation model) {
+		if (model.getPath().endsWith("_strand")) {
+			stack.set(DataComponents.CUSTOM_MODEL_DATA, new CustomModelData(STRAND));
+		}
 	}
 
 	/** The custom model data of a cracked bell: the bell model (assets/minecraft/models/item/bell.json here) switches to the mod's. */
@@ -87,4 +93,26 @@ public final class VersionBridge {
 
 		display.load(tag);
 	}
+
+	/**
+	 * Dresses an item display as a strand of a garland: the item turned round the upright by yaw (radians) and stretched
+	 * along its x to this length, held still (not to the eye), lit as by day if bright. Before its place.
+	 */
+	public static void dressStrand(net.minecraft.world.entity.Display.ItemDisplay display, net.minecraft.world.item.ItemStack stack, float yaw, float length, boolean bright) {
+		net.minecraft.nbt.CompoundTag tag = new net.minecraft.nbt.CompoundTag();
+		tag.put("item", stack.save(display.registryAccess()));
+		tag.putString("item_display", "fixed");
+		tag.putString("billboard", "fixed");
+		com.mojang.math.Transformation.EXTENDED_CODEC.encodeStart(net.minecraft.nbt.NbtOps.INSTANCE, new com.mojang.math.Transformation(new org.joml.Vector3f(),
+			new org.joml.Quaternionf().rotationY(yaw), new org.joml.Vector3f(length, 1.0F, 1.0F), new org.joml.Quaternionf())).result().ifPresent(value -> tag.put("transformation", value));
+		if (bright) {
+			net.minecraft.util.Brightness.CODEC.encodeStart(net.minecraft.nbt.NbtOps.INSTANCE, net.minecraft.util.Brightness.FULL_BRIGHT).result()
+				.ifPresent(value -> tag.put("brightness", value));
+		}
+
+		display.load(tag);
+	}
+
+	/** The custom model data a garland's strand is shown by (1.21.1 has no item model component): fir_lights.json and tinsel.json here switch on it. */
+	public static final int STRAND = 73_101;
 }

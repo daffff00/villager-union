@@ -11,6 +11,8 @@ import com.vvvlg.fairtrade.client.version.ItemFrames;
 import com.vvvlg.fairtrade.content.FairTradeContent;
 import com.vvvlg.fairtrade.neoforge.ClientBridge;
 
+import net.minecraft.client.renderer.ItemBlockRenderTypes;
+import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.inventory.MerchantScreen;
 import net.minecraft.client.resources.model.ModelResourceLocation;
@@ -20,6 +22,7 @@ import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.ModContainer;
 import net.neoforged.fml.common.Mod;
+import net.neoforged.fml.event.lifecycle.FMLClientSetupEvent;
 import net.neoforged.neoforge.client.gui.IConfigScreenFactory;
 import net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
@@ -40,6 +43,14 @@ import net.neoforged.neoforge.common.NeoForge;
 public final class FairTradeNeoForgeClient {
 	public FairTradeNeoForgeClient(IEventBus modBus, ModContainer container) {
 		container.registerExtensionPoint(IConfigScreenFactory.class, (mod, parent) -> new ConfigScreen(parent));
+		// See-through parts (the firs' needles, the sign's chain, the showcase's glass): 1.21.1 draws a block solid unless
+		// it is in the cutout layer, as on Fabric (FairTradeFabricClient).
+		modBus.addListener(FMLClientSetupEvent.class, event -> event.enqueueWork(() -> {
+			java.util.List<net.minecraft.world.level.block.Block> cutout = new java.util.ArrayList<>(FairTradeContent.firs());
+			java.util.stream.Stream.of(FairTradeContent.shopSign(), FairTradeContent.marketBoard(), FairTradeContent.calendar(), FairTradeContent.showcase())
+				.filter(java.util.Objects::nonNull).forEach(cutout::add);
+			cutout.forEach(block -> ItemBlockRenderTypes.setRenderLayer(block, RenderType.cutout()));
+		}));
 		modBus.addListener(EntityRenderersEvent.RegisterRenderers.class, event -> {
 			if (FairTradeContent.showcaseEntity() != null) {
 				event.registerBlockEntityRenderer(FairTradeContent.showcaseEntity(), ShowcaseRenderer::new);

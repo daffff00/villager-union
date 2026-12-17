@@ -48,6 +48,9 @@ public final class FairTradeFabricClient implements ClientModInitializer {
 			BlockRenderLayerMap.INSTANCE.putBlock(FairTradeContent.calendar(), RenderType.cutout());
 		}
 
+		// The firs' needles, cut out of their texture.
+		FairTradeContent.firs().forEach(fir -> BlockRenderLayerMap.INSTANCE.putBlock(fir, RenderType.cutout()));
+
 		// The glass and the bars of the showcases are see-through too.
 		if (FairTradeContent.showcase() != null && FairTradeContent.showcaseEntity() != null) {
 			BlockRenderLayerMap.INSTANCE.putBlock(FairTradeContent.showcase(), RenderType.cutout());

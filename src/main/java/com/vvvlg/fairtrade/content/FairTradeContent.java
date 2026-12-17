@@ -210,7 +210,7 @@ public final class FairTradeContent {
 
 		for (Ornaments.Kind kind : Ornaments.Kind.values()) {
 			ResourceKey<Item> ornamentKey = kind.item();
-			Item item = new Item(hint(new Item.Properties().setId(ornamentKey), "item.fairtrade.ornament.hint"));
+			Item item = new Item(hint(new Item.Properties().setId(ornamentKey), kind.garland() ? "item.fairtrade.garland.hint" : "item.fairtrade.ornament.hint"));
 			registry.accept(kind.item(), item);
 			ornaments.put(kind, item);
 			winterItems.add(item);

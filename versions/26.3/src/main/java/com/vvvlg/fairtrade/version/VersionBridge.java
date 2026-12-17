@@ -100,4 +100,23 @@ public final class VersionBridge {
 
 		display.load(net.minecraft.world.level.storage.TagValueInput.create(net.minecraft.util.ProblemReporter.DISCARDING, display.registryAccess(), tag));
 	}
+
+	/**
+	 * Dresses an item display as a strand of a garland: the item turned round the upright by yaw (radians) and stretched
+	 * along its x to this length, held still (not to the eye), lit as by day if bright. Before its place.
+	 */
+	public static void dressStrand(net.minecraft.world.entity.Display.ItemDisplay display, net.minecraft.world.item.ItemStack stack, float yaw, float length, boolean bright) {
+		net.minecraft.resources.RegistryOps<net.minecraft.nbt.Tag> ops = display.registryAccess().createSerializationContext(net.minecraft.nbt.NbtOps.INSTANCE);
+		net.minecraft.nbt.CompoundTag tag = new net.minecraft.nbt.CompoundTag();
+		net.minecraft.world.item.ItemStack.CODEC.encodeStart(ops, stack).result().ifPresent(value -> tag.put("item", value));
+		tag.putString("item_display", "fixed");
+		tag.putString("billboard", "fixed");
+		com.mojang.math.Transformation.EXTENDED_CODEC.encodeStart(ops, new com.mojang.math.Transformation(new org.joml.Vector3f(), new org.joml.Quaternionf().rotationY(yaw),
+			new org.joml.Vector3f(length, 1.0F, 1.0F), new org.joml.Quaternionf())).result().ifPresent(value -> tag.put("transformation", value));
+		if (bright) {
+			net.minecraft.util.Brightness.CODEC.encodeStart(ops, net.minecraft.util.Brightness.FULL_BRIGHT).result().ifPresent(value -> tag.put("brightness", value));
+		}
+
+		display.load(net.minecraft.world.level.storage.TagValueInput.create(net.minecraft.util.ProblemReporter.DISCARDING, display.registryAccess(), tag));
+	}
 }

@@ -9,7 +9,7 @@ import java.util.Locale;
 import javax.imageio.ImageIO;
 
 /**
- * Draws the winter decorations: the three firs, the stocking (empty and with a gift) and the ornaments. The blocks are
+ * Draws the winter decorations (the firs: FirModels.java): the stocking (empty and with a gift) and the ornaments. The blocks are
  * boxes coloured from one palette texture (winter_decor.png, squares of 4 by 4), the ornaments flat item pictures.
  * Run from the project: {@code java tools/WinterDecor.java}. Drafts, until somebody who can draw redraws them.
  */
@@ -72,38 +72,8 @@ public class WinterDecor {
 	}
 
 	public static void main(String[] args) throws IOException {
+		// The firs are drawn by FirModels.java.
 		palette();
-		String[] names = {"small_fir", "fir", "big_fir"};
-		for (int height = 1; height <= 3; height++) {
-			List<Box> all = fir(height);
-			String name = names[height - 1];
-			// The first block holds what is up to 32 high (a model reaches up to 32); the second the rest, moved down a block.
-			List<Box> lower = new ArrayList<>();
-			List<Box> upper = new ArrayList<>();
-			for (Box b : all) {
-				if (b.y1 <= 32) {
-					lower.add(b);
-				} else {
-					upper.add(b.shifted(-16));
-				}
-			}
-
-			write(ASSETS.resolve("models/block/" + name + ".json"), model(lower, ""));
-			if (!upper.isEmpty()) {
-				write(ASSETS.resolve("models/block/" + name + "_upper.json"), model(upper, ""));
-			}
-			write(ASSETS.resolve("models/item/" + name + ".json"), model(lower, DISPLAY));
-			write(ASSETS.resolve("items/" + name + ".json"), "{\n\t\"model\": { \"type\": \"minecraft:model\", \"model\": \"fairtrade:item/" + name + "\" }\n}\n");
-			StringBuilder states = new StringBuilder("{\n\t\"variants\": {\n");
-			for (int part = 0; part < 3; part++) {
-				String model = part == 0 ? name : part == 1 && !upper.isEmpty() ? name + "_upper" : "fairtrade:block/empty";
-				states.append("\t\t\"part=").append(part).append("\": { \"model\": \"").append(model.contains(":") ? model : "fairtrade:block/" + model).append("\" }")
-					.append(part < 2 ? ",\n" : "\n");
-			}
-
-			write(ASSETS.resolve("blockstates/" + name + ".json"), states.append("\t}\n}\n").toString());
-		}
-
 		write(ASSETS.resolve("models/block/empty.json"), "{\n\t\"textures\": { \"particle\": \"fairtrade:block/winter_decor\" },\n\t\"elements\": []\n}\n");
 		stocking();
 		ornaments();
