@@ -36,7 +36,7 @@ For Minecraft **26.2**, **26.3** and **1.21.1**, on Fabric and NeoForge. Worlds 
 - **New models by martyr_1.** The ledger is a real book in the hand and the union tablet a clipboard with papers. The
   calendar hangs on a wall with one of four pictures, or stands on a floor or a counter. The market board can hang on a
   wall too.
-- **They move in the hand** (26.2 and 26.3). The ledger opens before its screen, turns a page now and then and closes
+- **They move in the hand.** The ledger opens before its screen, turns a page now and then and closes
   after; the tablet's papers flip. Setting `client.hand_animations`; off, the screen opens right away.
 - **The union tablet holds papers.** Right-click a paper onto it in the inventory, as with a bundle: labor contracts, work
   schedules, petitions, order and repair tickets, the note, maps and plain paper (the item tag
@@ -44,7 +44,7 @@ For Minecraft **26.2**, **26.3** and **1.21.1**, on Fabric and NeoForge. Worlds 
   right-click with an empty cursor takes the
   top one off. The top one shows on the tablet and works as if it were in your hand: a contract hires, a schedule opens,
   a petition or a ticket is read. Sneak and right-click to turn it over; the union's sheet is always among the sheets.
-- **The union tablet is alive in your hand** (26.2 and 26.3). Take it up and its sheet is drawn on the item itself: the
+- **The union tablet is alive in your hand.** Take it up and its sheet is drawn on the item itself: the
   week, how you stand with the village, its mood, the day of a rally. It keeps up while you hold it
   (`rallies.tablet_live_seconds`). Right-click: it comes up before your eyes, turns on its side, and you read it and
   click on it right there, in the light of the world; it leans a little after the mouse, and a page turned goes over
@@ -56,17 +56,17 @@ For Minecraft **26.2**, **26.3** and **1.21.1**, on Fabric and NeoForge. Worlds 
   to another layer. The book lives in the hand: it breathes, sways with your steps and dips when the other hand puts a
   block down; now and then, while you stand still, your character lets it sink as the hand tires, brings it closer,
   half shuts it and opens it again, turns it over to the cover, riffles the pages or takes a better grip (setting
-  `client.ledger_fidgets`). Setting `client.blueprint_in_hand`; 26.2 and 26.3 only, like the other hand animations.
+  `client.ledger_fidgets`). Setting `client.blueprint_in_hand`.
 - **The ledger comes up to your eyes.** Opened from the hand, the ledger is lifted before your eyes, opening on the
   way, and its pages come in right over it; the world stays seen round the book, only dimmed, not blurred. A page
   turned goes over from one side of the spine to the other, and when you close the book it goes back down into your
-  hand and shuts there. Setting `client.ledger_raised`; 26.2 and 26.3 only, on 1.21.1 the book is flat as before.
+  hand and shuts there. Setting `client.ledger_raised`.
 - **Modules for the union tablet.** Crafted, and put on and taken off in the inventory with a right-click, as papers are;
   one of each on a tablet. Or in the modules screen: press U with the tablet in your hand (or "Modules" on its sheet).
   The tablet comes up before your eyes with a socket for each kind of module round it and a dotted line to where that
   module sits on the frame; click or drag a module from the strip below to put it on, click a socket to take it off.
   A second lamp takes the first one's place, redstone dropped on the tablet feeds the lamp, and the socket under the
-  mouse says what it does. The key can be changed in Controls. On 26.2 and 26.3 your hand supports the tablet. Its wooden frame holds the lamp, compass,
+  mouse says what it does. The key can be changed in Controls. Your hand supports the tablet. Its wooden frame holds the lamp, compass,
   clip and stamp. The bell is a little 3D bell on a short chain at the frame's edge: it always hangs towards the
   ground, along the frame when you read the tablet and under it when you tilt it, swings a little as you walk, turn
   and move, and settles. The map has its own page.
@@ -96,8 +96,8 @@ For Minecraft **26.2**, **26.3** and **1.21.1**, on Fabric and NeoForge. Worlds 
   Right-click to take it. What can come is the loot table `fairtrade:holiday/stocking`.
 - **The union tablet needs light.** It is as dark as the place you stand in: in a cave you can't read it without a lamp on
   it. Setting `rallies.tablet_needs_light`; the rest of the modules' numbers are beside it.
-- **The union tablet's pages are paper now**, drawn in pencil and ink under the clip instead of a green chalk board. On
-  1.21.1, and with `client.hand_animations` off, they open as a screen. The elder's slate stays chalk.
+- **The union tablet's pages are paper now**, drawn in pencil and ink under the clip instead of a green chalk board. With
+  `client.hand_animations` off they open as a screen. The elder's slate stays chalk.
 - **Holidays are datapack files** (`data/<namespace>/fairtrade/holidays/<name>.json`): name, days, discount, greeting
   lines, fireworks and their colors, gifts, the fair, the garland. A new holiday needs no code.
 - Settings under `holidays`: on or off, a holiday every day (to try it out), the noon bell and fireworks, the news on

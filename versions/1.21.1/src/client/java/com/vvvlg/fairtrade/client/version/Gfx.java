@@ -1,5 +1,6 @@
 package com.vvvlg.fairtrade.client.version;
 
+import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.math.Axis;
 
 import java.util.List;
@@ -108,6 +109,31 @@ public final class Gfx {
 	public void blit(ResourceLocation texture, int x, int y, float u, float v, int width, int height, int textureWidth,
 		int textureHeight) {
 		this.graphics.blit(texture, x, y, u, v, width, height, textureWidth, textureHeight);
+	}
+
+	/** The same, tinted and see-through by an ARGB color (the ledger's paper fading in over the book raised from the hand). */
+	public void blit(ResourceLocation texture, int x, int y, float u, float v, int width, int height, int textureWidth,
+		int textureHeight, int argb) {
+		RenderSystem.enableBlend();
+		this.graphics.setColor((argb >> 16 & 0xFF) / 255.0F, (argb >> 8 & 0xFF) / 255.0F, (argb & 0xFF) / 255.0F, (argb >>> 24) / 255.0F);
+		this.graphics.blit(texture, x, y, u, v, width, height, textureWidth, textureHeight);
+		this.graphics.setColor(1.0F, 1.0F, 1.0F, 1.0F);
+		RenderSystem.disableBlend();
+	}
+
+	/** 26.x's blit of a region stretched over another size: this size on the screen, that much of the texture. */
+	public void blit(ResourceLocation texture, int x, int y, float u, float v, int width, int height, int regionWidth, int regionHeight,
+		int textureWidth, int textureHeight) {
+		this.graphics.blit(texture, x, y, width, height, u, v, regionWidth, regionHeight, textureWidth, textureHeight);
+	}
+
+	public void fillGradient(int x0, int y0, int x1, int y1, int top, int bottom) {
+		this.graphics.fillGradient(x0, y0, x1, y1, top, bottom);
+	}
+
+	/** 26.x draws what follows over what came before: here it is drawn in order, once what is waiting is out. */
+	public void nextStratum() {
+		this.graphics.flush();
 	}
 
 	/** The width of the screen in GUI pixels (the HUD's materials panel sits at its right edge). */

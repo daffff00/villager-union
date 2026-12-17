@@ -5,9 +5,14 @@
 	"client": [
 		"AbstractContainerScreenAccessor",
 		"BellRendererMixin",
+		"BlockModelAngleMixin",
 		"CrossedArmsItemLayerMixin",
+		"FaceBakeryMixin",
 		"HolidayHatMixin",
+		"ItemRendererMixin",
 		"MerchantScreenAccessor",
+		"TabletHudMixin",
+		"TabletInHandMixin",
 		"VillagerBlowMixin",
 		"VillagerModelMixin",
 		"VillagerProfessionLayerMixin"

@@ -190,7 +190,6 @@ getAnalogOutputSignal\(BlockState state, Level level, BlockPos pos, Direction di
 
 # --- The NeoForge smoke test (src/neoforge/smoketest), ported like the mod
 {**/SmokeTest.java} \.interactOn\((\w+), InteractionHand\.MAIN_HAND, \w+\.position\(\)\) => .interactOn($1, InteractionHand.MAIN_HAND)
-{**/SmokeTestClient.java} && tablet\.inHand\(\) => && !tablet.inHand()
 {**/SmokeTestClient.java} \.gui\.screen\(\) => .screen
 {**/SmokeTestClient.java} \.gui\.setScreen\( => .setScreen(
 {**/SmokeTestClient.java} \.teleportTo\(level, (.+), Set\.of\(\), 0\.0F, 20\.0F, true\) => .teleportTo(level, $1, 0.0F, 20.0F)
@@ -217,3 +216,34 @@ new ItemParticleOption\(ParticleTypes\.ITEM, Items\.(\w+)\) => new ItemParticleO
 # The fir's ornaments drop when it goes: 26.x tells a block after it is gone, 1.21.1 as it goes (onRemove)
 {**/FirBlock.java} protected void affectNeighborsAfterRemoval\(BlockState state, ServerLevel level, BlockPos pos, boolean movedByPiston\) \{ => protected void onRemove(BlockState state, Level world, BlockPos pos, BlockState newState, boolean movedByPiston) {\n\t\tif (!(world instanceof ServerLevel level) || newState.is(this)) {\n\t\t\tsuper.onRemove(state, world, pos, newState, movedByPiston);\n\t\t\treturn;\n\t\t}\n
 {**/FirBlock.java} super\.affectNeighborsAfterRemoval\(state, level, pos, movedByPiston\); => super.onRemove(state, world, pos, newState, movedByPiston);
+
+# --- The ledger and the tablet in the hand (HandAnimations, TabletInHand, LedgerInHand, LedgerMotion, SheetInk,
+# TabletFittings, TabletBell): 26.x's submit calls over 1.21.1's buffers (client/version: Submits, LightCoordsUtil,
+# MapRenderState, HandView), its item model property read by ItemFrames (RangeSelectItemModelProperty). The hand's mixin
+# and the HUD's are files of this version.
+import net\.minecraft\.client\.renderer\.SubmitNodeCollector; => import com.vvvlg.fairtrade.client.version.Submits;
+^import net\.minecraft\.client\.renderer\.OrderedSubmitNodeCollector;\r?\n =>
+\b(?:Ordered)?SubmitNodeCollector\b => Submits
+import net\.minecraft\.client\.renderer\.rendertype\.RenderTypes; => import net.minecraft.client.renderer.RenderType;
+\bRenderTypes\.text\( => RenderType.text(
+import net\.minecraft\.util\.LightCoordsUtil; => import com.vvvlg.fairtrade.client.version.LightCoordsUtil;
+import net\.minecraft\.client\.renderer\.state\.MapRenderState; => import com.vvvlg.fairtrade.client.version.MapRenderState;
+minecraft\.getMapRenderer\(\)\.extractRenderState\((\w+), (\w+), (\w+)\); => $3.set($1, $2);
+minecraft\.getMapRenderer\(\)\.render\((\w+), (\w+), (\w+), => $3.map($1, $2,
+minecraft\.gameRenderer\.gameRenderState\(\)\.levelRenderState\.cameraRenderState\.hudFov => com.vvvlg.fairtrade.client.version.HandView.fov(minecraft)
+\.gameRenderer\.mainCamera\(\)\.position\(\) => .gameRenderer.getMainCamera().getPosition()
+\.gameRenderer\.mainCamera\(\) => .gameRenderer.getMainCamera()
+minecraft\.mouseHandler\.getScaledXPos\(minecraft\.getWindow\(\)\) => (minecraft.mouseHandler.xpos() * minecraft.getWindow().getGuiScaledWidth() / minecraft.getWindow().getScreenWidth())
+minecraft\.mouseHandler\.getScaledYPos\(minecraft\.getWindow\(\)\) => (minecraft.mouseHandler.ypos() * minecraft.getWindow().getGuiScaledHeight() / minecraft.getWindow().getScreenHeight())
+\.gui\.hud\.isHidden\(\) => .options.hideGui
+\.gui\.screen\(\) => .screen
+\.gui\.setScreen\( => .setScreen(
+import net\.minecraft\.client\.renderer\.item\.properties\.numeric\.RangeSelectItemModelProperty; => import com.vvvlg.fairtrade.client.version.RangeSelectItemModelProperty;
+{**/HandAnimations.java} import net\.minecraft\.world\.entity\.ItemOwner; => import net.minecraft.world.entity.LivingEntity;
+{**/HandAnimations.java} \bItemOwner\b => LivingEntity
+{**/HandAnimations.java} owner\.asLivingEntity\(\) => owner
+# ItemFrames reads the tablet's modules as 26.x's model reads them from its custom model data
+{**/TabletModules.java} ^\tstatic List<Boolean> flags\( => \tpublic static List<Boolean> flags(
+{**/TabletInHand.java} \.mulPose\(arm == HumanoidArm\.RIGHT \? RIGHT : LEFT\) => .mulPose(new Matrix4f(arm == HumanoidArm.RIGHT ? RIGHT : LEFT))
+# The book raised from the hand: 26.x draws the subtitles over a screen's dimmed world, 1.21.1 under it as ever
+^\s*Minecraft\.getInstance\(\)\.gui\.hud\.extractDeferredSubtitles\(\);\r?\n =>

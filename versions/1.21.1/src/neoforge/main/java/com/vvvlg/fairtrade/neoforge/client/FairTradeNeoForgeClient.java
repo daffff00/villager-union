@@ -7,11 +7,13 @@ import com.vvvlg.fairtrade.client.SpecialOrderButton;
 import com.vvvlg.fairtrade.client.TradeOverlay;
 import com.vvvlg.fairtrade.client.blueprint.GhostKeys;
 import com.vvvlg.fairtrade.client.config.ConfigScreen;
+import com.vvvlg.fairtrade.client.version.ItemFrames;
 import com.vvvlg.fairtrade.content.FairTradeContent;
 import com.vvvlg.fairtrade.neoforge.ClientBridge;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.inventory.MerchantScreen;
+import net.minecraft.client.resources.model.ModelResourceLocation;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 
 import net.neoforged.api.distmarker.Dist;
@@ -22,6 +24,7 @@ import net.neoforged.neoforge.client.gui.IConfigScreenFactory;
 import net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.client.event.EntityRenderersEvent;
+import net.neoforged.neoforge.client.event.ModelEvent;
 import net.neoforged.neoforge.client.event.RegisterGuiLayersEvent;
 import net.neoforged.neoforge.client.event.RegisterKeyMappingsEvent;
 import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
@@ -42,6 +45,10 @@ public final class FairTradeNeoForgeClient {
 				event.registerBlockEntityRenderer(FairTradeContent.showcaseEntity(), ShowcaseRenderer::new);
 			}
 		});
+		// The frames of the ledger and the tablet in the hand and the tablet's modules, the models their 26.x item definitions name (ItemFrames).
+		modBus.addListener(ModelEvent.RegisterAdditional.class, event -> ItemFrames.load(Minecraft.getInstance().getResourceManager())
+			.forEach(id -> event.register(ModelResourceLocation.standalone(id))));
+		ItemFrames.models = id -> Minecraft.getInstance().getModelManager().getModel(ModelResourceLocation.standalone(id));
 		modBus.addListener(RegisterGuiLayersEvent.class, event -> event.registerAboveAll(FairTrade.id("blueprint_materials"), FairTradeClient::drawHud));
 		modBus.addListener(RegisterKeyMappingsEvent.class, event -> GhostKeys.create(FairTradeClient.keyCategory()).forEach(event::register));
 		FairTradeClient.HANDLERS.forEach(FairTradeNeoForgeClient::register);

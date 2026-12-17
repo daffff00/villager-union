@@ -1,6 +1,0 @@
-{
-	"parent": "fairtrade:item/union_tablet",
-	"textures": {
-		"23": "fairtrade:item/tablet_paper_3"
-	}
-}

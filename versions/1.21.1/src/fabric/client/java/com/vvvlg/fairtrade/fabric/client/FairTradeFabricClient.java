@@ -5,10 +5,12 @@ import com.vvvlg.fairtrade.client.ShowcaseRenderer;
 import com.vvvlg.fairtrade.client.SpecialOrderButton;
 import com.vvvlg.fairtrade.client.TradeOverlay;
 import com.vvvlg.fairtrade.client.blueprint.GhostKeys;
+import com.vvvlg.fairtrade.client.version.ItemFrames;
 import com.vvvlg.fairtrade.content.FairTradeContent;
 
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.blockrenderlayer.v1.BlockRenderLayerMap;
+import net.fabricmc.fabric.api.client.model.loading.v1.ModelLoadingPlugin;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
@@ -18,6 +20,7 @@ import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderEvents;
 import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents;
 import net.fabricmc.fabric.api.client.screen.v1.Screens;
 
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.blockentity.BlockEntityRenderers;
 import net.minecraft.client.gui.screens.inventory.MerchantScreen;
@@ -51,6 +54,9 @@ public final class FairTradeFabricClient implements ClientModInitializer {
 			BlockEntityRenderers.register(FairTradeContent.showcaseEntity(), ShowcaseRenderer::new);
 		}
 
+		// The frames of the ledger and the tablet in the hand and the tablet's modules, the models their 26.x item definitions name (ItemFrames).
+		ModelLoadingPlugin.register(context -> context.addModels(ItemFrames.load(Minecraft.getInstance().getResourceManager())));
+		ItemFrames.models = id -> Minecraft.getInstance().getModelManager().getModel(id);
 		FairTradeClient.HANDLERS.forEach(FairTradeFabricClient::register);
 		ClientTickEvents.START_CLIENT_TICK.register(FairTradeClient::tick);
 		WorldRenderEvents.AFTER_ENTITIES.register(context -> FairTradeClient.renderLevel(context.matrixStack(), context.consumers(),

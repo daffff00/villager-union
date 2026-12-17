@@ -56,7 +56,8 @@ import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
  * the market board, the settings, the debug panel and the special order's form and button are there (the screens through
  * client/version's Gfx, PortScreen, PortList and PortContainerList); what villagers say in bubbles drawn after the
  * entities (SpeechBubbles of this version) or in chat; the blueprint ghost (shared, its drawing GhostDrawing of this
- * version) with its keys and HUD panel (see ARCHITECTURE.md, "1.21.1: what differs and what is off").
+ * version) with its keys and HUD panel; the ledger and the tablet alive in the hand, as on 26.x (HandAnimations, drawn
+ * through client/version's Submits and ItemFrames; see ARCHITECTURE.md, "1.21.1: what differs and what is off").
  */
 public final class FairTradeClient {
 	public static final List<Handler<?>> HANDLERS = List.of(
@@ -71,7 +72,7 @@ public final class FairTradeClient {
 		new Handler<>(LawsScreenPayload.TYPE, payload -> Minecraft.getInstance().setScreen(new LawsScreen(payload,
 			Minecraft.getInstance().screen instanceof LawsScreen open && open.showsCouncilOf(payload)))),
 		new Handler<>(OpenConfigPayload.TYPE, payload -> Minecraft.getInstance().setScreen(new ConfigScreen(null))),
-		new Handler<>(LedgerBookPayload.TYPE, payload -> Minecraft.getInstance().setScreen(new LedgerBookScreen(payload))),
+		new Handler<>(LedgerBookPayload.TYPE, payload -> HandAnimations.showLedger(() -> new LedgerBookScreen(payload))),
 		new Handler<>(BlueprintPlanPayload.TYPE, payload -> {
 			if (Minecraft.getInstance().screen instanceof LedgerBookScreen book) {
 				book.acceptPlan(payload);
@@ -84,12 +85,10 @@ public final class FairTradeClient {
 		new Handler<>(OrderQuotePayload.TYPE, SpecialOrderButton::receive),
 		new Handler<>(OrderFormPayload.TYPE, payload -> Minecraft.getInstance().setScreen(new OrderFormScreen(payload))),
 		new Handler<>(RepairFormPayload.TYPE, payload -> Minecraft.getInstance().setScreen(new RepairFormScreen(payload))),
-		// The sheet alive in the hand is 26.x's: here the tablet stays a picture.
 		new Handler<>(com.vvvlg.fairtrade.network.FirPayload.TYPE, com.vvvlg.fairtrade.client.winter.FirScreen::receive),
 		new Handler<>(com.vvvlg.fairtrade.network.TabletMapPayload.TYPE, com.vvvlg.fairtrade.client.union.TabletMapView::receive),
-		new Handler<>(UnionGlancePayload.TYPE, payload -> {
-		}),
-		new Handler<>(UnionTabletPayload.TYPE, payload -> Minecraft.getInstance().setScreen(new UnionTabletScreen(payload))),
+		new Handler<>(UnionTabletPayload.TYPE, payload -> HandAnimations.showTablet(new UnionTabletScreen(payload))),
+		new Handler<>(UnionGlancePayload.TYPE, com.vvvlg.fairtrade.client.union.TabletInHand::receive),
 		new Handler<>(ElderSlatePayload.TYPE, payload -> Minecraft.getInstance().setScreen(new ElderSlateScreen(payload))),
 		new Handler<>(UnionJournalPayload.TYPE, payload -> {
 			if (Minecraft.getInstance().screen instanceof UnionTabletScreen tablet) {
@@ -106,6 +105,11 @@ public final class FairTradeClient {
 		})
 	);
 
+	static {
+		// The modules screen draws its lines to the tablet held up before the eyes.
+		com.vvvlg.fairtrade.client.union.TabletModulesScreen.spots = com.vvvlg.fairtrade.client.union.TabletInHand::rimOnScreen;
+	}
+
 	private FairTradeClient() {
 	}
 
@@ -114,6 +118,7 @@ public final class FairTradeClient {
 		com.vvvlg.fairtrade.client.union.TabletModulesScreen.keys(minecraft);
 		BlueprintGhost.tick(minecraft);
 		VoiceChoice.tick(minecraft);
+		HandAnimations.tick(minecraft);
 	}
 
 	/**
@@ -144,6 +149,7 @@ public final class FairTradeClient {
 		VoiceChoice.disconnected();
 		HolidayHats.clear();
 		Garlands.clear();
+		HandAnimations.clear();
 	}
 
 	/** @param handle  runs on the client thread */
