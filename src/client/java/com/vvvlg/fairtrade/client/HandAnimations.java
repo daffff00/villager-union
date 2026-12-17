@@ -234,9 +234,8 @@ public final class HandAnimations {
 					yield frame;
 				}
 
-				// Open for the plan: a page turns over now and then, and the player may half shut it.
-				int turn = HandMath.tabletFlip(now() - LedgerInHand.turnedAt());
-				yield turn > 0 ? HandMath.LEDGER_OPEN + turn : LedgerInHand.shutFrame();
+				// The curved leaf for a plan is drawn continuously on the open book by LedgerInHand.
+				yield LedgerInHand.shutFrame();
 			}
 			case TABLET_PAPER -> HandMath.FIRST_PAPER;
 			case TABLET_FLIP -> HandMath.tabletFlip(now() - TABLET.turned);

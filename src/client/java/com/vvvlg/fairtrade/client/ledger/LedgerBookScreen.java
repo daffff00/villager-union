@@ -122,6 +122,7 @@ public class LedgerBookScreen extends Screen {
 	private int layer;
 	private int spread;
 	private List<Page> pages = List.of();
+	@Nullable Paper paper;
 	private float scale = 1.0F;
 	private int left;
 	private int top;
@@ -134,6 +135,28 @@ public class LedgerBookScreen extends Screen {
 	/** When a page last went over, and whether back. */
 	private long turnedAt = Long.MIN_VALUE / 2;
 	private boolean turnedBack;
+
+	/** Installed by the hand renderer for a spread that it can print on the model. */
+	interface Paper {
+		void turnBack();
+		int[] pointer(double mouseX, double mouseY);
+		double[] onScreen(int bookX, int bookY);
+		List<Component> tooltip(int x, int y);
+	}
+
+	@Nullable List<Page> librarianPages() {
+		return !onlyBook && this.tab == Tab.PROFESSIONS && this.spread == 0 && this.profession != null
+			&& this.profession.id().equals(Identifier.withDefaultNamespace("librarian")) ? this.pages : null;
+	}
+
+	public boolean printed() {
+		return this.paper != null && this.librarianPages() != null && LedgerBookLift.raised();
+	}
+
+	/** Project a point for the input tests using the pose that was drawn. */
+	public double[] pagePoint(int x, int y) {
+		return this.printed() ? this.paper.onScreen(x, y) : new double[] {this.screenX(x), this.screenY(y)};
+	}
 
 	public LedgerBookScreen(LedgerBookPayload data) {
 		super(Component.translatable("item.fairtrade.ledger"));
@@ -215,7 +238,9 @@ public class LedgerBookScreen extends Screen {
 			return;
 		}
 
-		LedgerBookLift.dim(graphics, this.width, this.height, this.shown());
+		if (!this.printed()) {
+			LedgerBookLift.dim(graphics, this.width, this.height, this.shown());
+		}
 	}
 
 	/** For tests: draws none of the spread, to see the book come up from the hand behind it. */
@@ -288,6 +313,9 @@ public class LedgerBookScreen extends Screen {
 		int next = Math.clamp(this.spread + direction, 0, this.spreadCount() - 1);
 		if (next != this.spread) {
 			this.spread = next;
+			if (next == 0 && this.paper != null) {
+				this.paper.turnBack();
+			}
 			this.playPageSound();
 		}
 	}
@@ -301,6 +329,7 @@ public class LedgerBookScreen extends Screen {
 	}
 
 	private void rebuild() {
+		this.paper = null;
 		Flow flow = new Flow(this.font);
 		switch (this.tab) {
 			case GUIDE -> LedgerPages.guide(this, flow);
@@ -494,6 +523,16 @@ public class LedgerBookScreen extends Screen {
 	@Override
 	public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float a) {
 		super.extractRenderState(graphics, mouseX, mouseY, a);
+		if (this.printed()) {
+			int[] point = this.paper.pointer(mouseX, mouseY);
+			List<Component> tip = this.paper.tooltip(point[0], point[1]);
+			if (!tip.isEmpty()) {
+				graphics.setComponentTooltipForNextFrame(this.font, tip, mouseX, mouseY);
+			}
+			this.shownSpread = 0;
+			this.shownPage = Arrays.asList(this.tab, this.profession.id(), null, null);
+			return;
+		}
 		int bookX = this.bookX(mouseX);
 		int bookY = this.bookY(mouseY);
 		graphics.pose().pushMatrix();
@@ -640,8 +679,9 @@ public class LedgerBookScreen extends Screen {
 
 	@Override
 	public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
-		int bookX = this.bookX(event.x());
-		int bookY = this.bookY(event.y());
+		int[] point = this.printed() ? this.paper.pointer(event.x(), event.y()) : null;
+		int bookX = point == null ? this.bookX(event.x()) : point[0];
+		int bookY = point == null ? this.bookY(event.y()) : point[1];
 		for (Tab candidate : Tab.values()) {
 			if (this.overTab(candidate, bookX, bookY)) {
 				if (candidate != this.tab) {
@@ -732,7 +772,7 @@ public class LedgerBookScreen extends Screen {
 		return null;
 	}
 
-	private boolean overTab(Tab candidate, int bookX, int bookY) {
+	boolean overTab(Tab candidate, int bookX, int bookY) {
 		int x = TAB_LEFT + candidate.ordinal() * TAB_STEP;
 		int y = -TAB_RISE - (candidate == this.tab ? 3 : 0);
 		return this.over(bookX, bookY, x, y, TAB_W, TAB_RISE + 3);

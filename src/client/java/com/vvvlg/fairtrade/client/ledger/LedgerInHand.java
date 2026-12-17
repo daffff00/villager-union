@@ -54,11 +54,11 @@ public final class LedgerInHand {
 	private static final Quaternionfc FACING_EYES = new Matrix3f(0.0F, 1.0F, 0.0F, 0.0F, 0.0F, 1.0F, 1.0F, 0.0F, 0.0F)
 		.getNormalizedRotation(new Quaternionf());
 	/** Where it is held, before the eyes (x to the right, y up, -z ahead) and how big. */
-	private static final float AT_SIDE = 0.2F;
+	private static final float AT_SIDE = 0.245F;
 	private static final float AT_HEIGHT = -0.11F;
 	private static final float AWAY = 0.62F;
 	private static final float SCALE = 0.33F;
-	private static final float TILT = (float) Math.toRadians(48.0);
+	private static final float TILT = (float) Math.toRadians(40.0);
 	private static final float TURN_IN = (float) Math.toRadians(14.0);
 	/** The first-person displays of the frames up to open (closed, opening_1 to 3, open), as the game applies them. */
 	private static final float[] RIGHT_UP = {5.0F, 5.22F, 5.48F, 5.76F, 6.0F};
@@ -86,7 +86,7 @@ public final class LedgerInHand {
 	private static final float ARM_TOWARDS = 0.6F;
 	private static final float ARM_SCALE = 0.55F;
 	/** The arm's size with the book up before the eyes for its screen, where the hand is nearer. */
-	private static final float READ_ARM_SCALE = 0.85F;
+	private static final float READ_ARM_SCALE = 0.69F;
 	/**
 	 * The open model's outline as the eyes see it lying open (open.json, in its pixels): up the spine, and across from
 	 * the left page's outer edge to the right one's, its thin loose sheets with them. Brought up for the screen, it is
@@ -111,6 +111,9 @@ public final class LedgerInHand {
 	private static boolean raising;
 	private static long raisedSince = Long.MIN_VALUE / 2;
 	private static double raisedBefore;
+	private static float lookAcross;
+	private static float lookDown;
+	private static long lookedAt;
 
 	/** The book as placed last, before the eyes, and by which arm. */
 	private static final Matrix4f HELD = new Matrix4f();
@@ -120,8 +123,20 @@ public final class LedgerInHand {
 	private static @Nullable Identifier shownGhost;
 	private static int shownLayer = -1;
 	private static long turnedAt = Long.MIN_VALUE / 2;
+	private static boolean backwards;
 
 	private LedgerInHand() {
+	}
+
+	/** Map a 198 by 200 half-spread onto the corresponding tilted face of open.json. */
+	static Matrix4f pageFrame(boolean right) {
+		Matrix4f frame = new Matrix4f();
+		(right ? RIGHT_PAGE : LEFT_PAGE).frame(0, 0, frame);
+		return frame.scale(PAGE_W / 198.0F, PAGE_H / 200.0F, 1.0F);
+	}
+
+	static Matrix4f modelToEye() {
+		return new Matrix4f(HELD).translate(-0.5F, -0.5F, -0.5F).scale(1.0F / 16);
 	}
 
 	/** A page of the open model: where its pixel x, y is, lying on its tilted face. */
@@ -188,6 +203,7 @@ public final class LedgerInHand {
 		Identifier id = ghost == null ? null : ghost.id();
 		int layer = ghost == null ? -1 : ghost.layer();
 		if (id != null && id.equals(shownGhost) && layer != shownLayer && HandAnimations.ledgerPlan()) {
+			backwards = layer < shownLayer;
 			turnedAt = now();
 		}
 
@@ -199,10 +215,11 @@ public final class LedgerInHand {
 
 	/** A page turns over, with no other layer: the player riffles them. */
 	static void turnPage() {
+		backwards = false;
 		turnedAt = now();
 	}
 
-	/** Starts one of the player's movements with the book now (tired, closer, shut, cover, riffle, regrip), for tests. */
+	/** Starts one of the player's movements with the book now, for tests. */
 	public static void fidget(String name) {
 		LedgerMotion.start(LedgerMotion.Fidget.valueOf(name.toUpperCase(java.util.Locale.ROOT)));
 	}
@@ -227,7 +244,7 @@ public final class LedgerInHand {
 	}
 
 	/** The ledger in this arm's hand is the one held open, for the plan or the screen. */
-	private static boolean moves(HumanoidArm arm, ItemStack stack) {
+	static boolean moves(HumanoidArm arm, ItemStack stack) {
 		Player player = Minecraft.getInstance().player;
 		if (player == null || !FairTradeContent.isLedger(stack)) {
 			return false;
@@ -236,7 +253,7 @@ public final class LedgerInHand {
 		return FairTradeContent.isLedger(player.getMainHandItem()) == (arm == player.getMainArm());
 	}
 
-	private static Matrix4f display(HumanoidArm arm, int frame) {
+	static Matrix4f display(HumanoidArm arm, int frame) {
 		int at = Math.clamp(frame, 0, HandMath.LEDGER_OPEN);
 		if (arm == HumanoidArm.RIGHT) {
 			return turned(0.0F, RIGHT_UP[at], 0.0F, -28.0F, 65.0F, 84.0F);
@@ -285,8 +302,17 @@ public final class LedgerInHand {
 			// Up before the eyes for the screen, its spread lying where the screen's is.
 			Vector3f readSize = new Vector3f();
 			position.lerp(reading(minecraft, readSize), read);
-			// Lying back on its way up, lit from above, it stands up only once there, under the screen's spread.
-			rotation.slerp(new Quaternionf().rotationX(-READ_LEAN * (1.0F - read)).mul(READ_FACING), read);
+			// Lift from below in an arc, letting the far edge follow the wrist.
+			float arc = (float) Math.sin(Math.PI * read);
+			position.add(side * 0.016F * arc, -0.024F * arc, -0.038F * arc);
+			rotation.slerp(new Quaternionf().rotationZ(-side * 0.11F * arc)
+				.rotateX(-READ_LEAN * (1.0F - read)).mul(READ_FACING), read);
+			if (minecraft.gui.screen() instanceof LedgerBookScreen book && book.printed()) {
+				followEyes(minecraft, rotation, position);
+			} else {
+				lookAcross = lookDown = 0;
+				lookedAt = now();
+			}
 			size.lerp(readSize, read);
 			spin *= 1.0F - read;
 		}
@@ -296,6 +322,21 @@ public final class LedgerInHand {
 		poseStack.mulPose(new Matrix4f(poseStack.last().pose()).invert().mul(camera).mul(held).mul(new Matrix4f(display).invert()));
 		HELD.set(held);
 		heldBy = arm;
+	}
+
+	/** Follow the reader from one margin to the other without chasing the pointer. */
+	private static void followEyes(Minecraft minecraft, Quaternionf rotation, Vector3f position) {
+		var window = minecraft.getWindow();
+		long time = now();
+		float step = (float) (1 - Math.exp(-Math.clamp(time - lookedAt, 0L, 80L) / 180.0));
+		lookedAt = time;
+		double x = minecraft.mouseHandler.getScaledXPos(window) * 2 / Math.max(1, window.getGuiScaledWidth()) - 1;
+		double y = minecraft.mouseHandler.getScaledYPos(window) * 2 / Math.max(1, window.getGuiScaledHeight()) - 1;
+		lookAcross += ((float) Math.clamp(x, -1, 1) - lookAcross) * step;
+		lookDown += ((float) Math.clamp(y, -1, 1) - lookDown) * step;
+		double phase = time * 2 * Math.PI / 5100.0;
+		rotation.rotateLocalZ((float) Math.sin(phase) * 0.004F).rotateLocalY(-lookAcross * 0.059F).rotateLocalX(-lookDown * 0.033F);
+		position.y += (float) Math.cos(phase) * 0.0016F;
 	}
 
 	/**
@@ -337,7 +378,7 @@ public final class LedgerInHand {
 		}
 
 		float side = arm == HumanoidArm.RIGHT ? 1.0F : -1.0F;
-		Vector3f hand = HELD.transformPosition(new Vector3f(GRIP_UP / 16.0F - 0.5F, GRIP_BEHIND / 16.0F - 0.5F,
+		Vector3f hand = HELD.transformPosition(new Vector3f((GRIP_UP - 1.6F * read) / 16.0F - 0.5F, GRIP_BEHIND / 16.0F - 0.5F,
 			SPINE / 16.0F - 0.5F));
 		Vector3f face = HELD.transformDirection(new Vector3f(0.0F, 1.0F, 0.0F)).normalize();
 		// The arm's own y runs from the shoulder to the hand; its z is turned to the book's face.
@@ -375,9 +416,9 @@ public final class LedgerInHand {
 		}
 
 		int layer = Math.clamp(ghost.layer(), 0, ghost.height() - 1);
-		SheetInk plan = new SheetInk(1.0);
+		SheetInk plan = SheetInk.blank(PAGE_W, PAGE_H);
 		drawPlan(minecraft, ghost, layer, plan);
-		SheetInk needs = new SheetInk(1.0);
+		SheetInk needs = SheetInk.blank(PAGE_W, PAGE_H);
 		drawNeeds(minecraft.font, ghost, layer, needs);
 		poseStack.pushPose();
 		poseStack.mulPose(display(arm, frame));
@@ -388,7 +429,40 @@ public final class LedgerInHand {
 		plan.letters().submit(poseStack, collector, LEFT_PAGE, 2, (x, z) -> light);
 		needs.flattened(PAGE_W, PAGE_H, true).submit(poseStack, collector, RIGHT_PAGE, 1, (x, z) -> light);
 		needs.letters().submit(poseStack, collector, RIGHT_PAGE, 2, (x, z) -> light);
+		double turned = (now() - turnedAt) / 390.0;
+		if (turned >= 0 && turned < 1) {
+			leaf(poseStack, collector, backwards ? 1 - turned : turned, light);
+		}
 		poseStack.popPose();
+	}
+
+	/** A flexible leaf around the spine. Its tip lags behind the base and catches up on landing. */
+	static void leaf(PoseStack pose, SubmitNodeCollector nodes, double t, int light) {
+		float lift = (float) Math.sin(Math.PI * t);
+		float angle = (float) Math.toRadians(17.5 + 142.5 * HandMath.smooth(t));
+		float[] height = new float[PAGE_W + 1];
+		float[] across = new float[PAGE_W + 1];
+		height[0] = 1.32F;
+		across[0] = 7.4F;
+		SheetInk front = new SheetInk(Math.min(1, lift * 4));
+		SheetInk back = new SheetInk(Math.min(1, lift * 4));
+		for (int x = 0; x < PAGE_W; x++) {
+			float bend = angle + lift * (0.32F - 0.77F * x / PAGE_W);
+			height[x + 1] = height[x] + PIXEL * (float) Math.sin(bend);
+			across[x + 1] = across[x] + PIXEL * (float) Math.cos(bend);
+			int shade = Math.round(44 * lift * (1 - 0.7F * x / PAGE_W));
+			int paper = 0xFFFFEFCE - shade * 0x010101;
+			front.fill(x, 0, x + 1, PAGE_H, paper);
+			back.fill(PAGE_W - x - 1, 0, PAGE_W - x, PAGE_H, paper);
+		}
+		for (int side : new int[] {1, -1}) {
+			SheetInk.Surface curved = (u, v, frame) -> {
+				int i = side == 1 ? (int) u : PAGE_W - (int) u;
+				frame.set(0, 0, side * PIXEL, 0, -PIXEL, 0, 0, 0, 0, 1, 0, 0,
+					PAGE_TOP - v * PIXEL, height[i], across[i], 1);
+			};
+			(side == 1 ? front : back).submit(pose, nodes, curved, 5, (x, z) -> light);
+		}
 	}
 
 	// ---- The pages -------------------------------------------------------------------------------------------------------
@@ -504,7 +578,7 @@ public final class LedgerInHand {
 		}
 	}
 
-	private static Component sequence(FormattedCharSequence line) {
+	static Component sequence(FormattedCharSequence line) {
 		StringBuilder text = new StringBuilder();
 		line.accept((index, style, codePoint) -> {
 			text.appendCodePoint(codePoint);

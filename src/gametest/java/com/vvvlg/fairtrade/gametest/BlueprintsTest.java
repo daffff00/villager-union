@@ -306,7 +306,7 @@ public class BlueprintsTest implements FabricClientGameTest {
 
 		context.runOnClient(mc -> mc.gui.hud.getChat().clearMessages(false));
 		context.waitTicks(120);
-		for (String fidget : List.of("tired", "closer", "shut", "cover", "riffle", "regrip")) {
+		for (String fidget : List.of("tired", "closer", "shut", "cover", "riffle", "regrip", "compare", "square", "light")) {
 			context.runOnClient(mc -> LedgerInHand.fidget(fidget));
 			context.waitTicks(100);
 		}
@@ -453,14 +453,15 @@ public class BlueprintsTest implements FabricClientGameTest {
 			"the player's off hand does not hold the open ledger");
 		context.takeScreenshot("fairtrade_ledger_plan_off_hand");
 		// Now and then the player does something with the book: each caught halfway.
-		for (String[] fidget : new String[][] {{"tired", "19"}, {"closer", "22"}, {"shut", "18"}, {"cover", "24"}, {"regrip", "17"}}) {
+		for (String[] fidget : new String[][] {{"tired", "19"}, {"closer", "22"}, {"shut", "18"}, {"cover", "24"}, {"regrip", "17"},
+			{"compare", "21"}, {"square", "8"}, {"light", "20"}, {"riffle", "4"}}) {
 			context.runOnClient(mc -> LedgerInHand.fidget(fidget[0]));
 			context.waitTicks(Integer.parseInt(fidget[1]));
 			require(fidget[0].equals(context.computeOnClient(mc -> LedgerInHand.fidget())), "the ledger in the hand is not doing " + fidget[0]);
 			require(!fidget[0].equals("shut") || context.computeOnClient(mc -> HandAnimations.frame(HandAnimations.Track.LEDGER)) < HandMath.LEDGER_OPEN,
 				"the ledger in the hand did not half shut");
 			context.takeScreenshot("fairtrade_ledger_fidget_" + fidget[0]);
-			context.waitTicks(30);
+			context.waitTicks(40);
 		}
 
 		showBook(context, server, origin);

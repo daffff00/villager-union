@@ -1,9 +1,11 @@
 package com.vvvlg.fairtrade.client.mixin;
 
 import com.vvvlg.fairtrade.client.HandAnimations;
+import com.vvvlg.fairtrade.client.ledger.LedgerBookScreen;
 import com.vvvlg.fairtrade.client.union.TabletInHand;
 
 import net.minecraft.client.DeltaTracker;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.Hud;
 import net.minecraft.network.chat.Component;
@@ -27,7 +29,8 @@ public class TabletHudMixin {
 
 	@Inject(method = "extractRenderState", at = @At("HEAD"), cancellable = true)
 	private void fairtrade$nothingOverTablet(GuiGraphicsExtractor graphics, DeltaTracker deltaTracker, CallbackInfo ci) {
-		if (HandAnimations.readsTablet() || com.vvvlg.fairtrade.client.winter.FirView.active()) {
+		if (HandAnimations.readsTablet() || com.vvvlg.fairtrade.client.winter.FirView.active()
+			|| Minecraft.getInstance().gui.screen() instanceof LedgerBookScreen book && book.printed()) {
 			ci.cancel();
 		}
 	}
