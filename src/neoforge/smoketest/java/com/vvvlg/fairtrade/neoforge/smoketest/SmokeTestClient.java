@@ -2,17 +2,24 @@ package com.vvvlg.fairtrade.neoforge.smoketest;
 
 import com.vvvlg.fairtrade.FairTrade;
 import com.vvvlg.fairtrade.client.Garlands;
+import com.vvvlg.fairtrade.client.HandAnimations;
 import com.vvvlg.fairtrade.client.TradeStatusBadge;
 import com.vvvlg.fairtrade.client.blueprint.BlueprintGhost;
 import com.vvvlg.fairtrade.client.config.ConfigScreen;
 import com.vvvlg.fairtrade.client.ledger.LedgerBookScreen;
+import com.vvvlg.fairtrade.client.ledger.LedgerInHand;
 import com.vvvlg.fairtrade.client.market.MarketBoardScreen;
 import com.vvvlg.fairtrade.client.speech.VoiceScreen;
 import com.vvvlg.fairtrade.client.union.UnionTabletScreen;
+import com.vvvlg.fairtrade.client.winter.FirScreen;
 import com.vvvlg.fairtrade.config.ConfigManager;
 import com.vvvlg.fairtrade.content.CalendarBlock;
 import com.vvvlg.fairtrade.content.FairTradeContent;
+import com.vvvlg.fairtrade.content.FirBlock;
+import com.vvvlg.fairtrade.content.Firs;
 import com.vvvlg.fairtrade.content.MarketBoardBlock;
+import com.vvvlg.fairtrade.content.Ornaments;
+import com.vvvlg.fairtrade.content.StockingBlock;
 import com.vvvlg.fairtrade.content.TabletModule;
 import com.vvvlg.fairtrade.content.TabletModules;
 import com.vvvlg.fairtrade.content.TabletSheets;
@@ -48,12 +55,15 @@ import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.npc.villager.Villager;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.BellBlockEntity;
 import net.minecraft.world.level.block.HorizontalDirectionalBlock;
 import net.minecraft.world.level.block.Rotation;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.Vec3;
 
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.fml.common.Mod;
@@ -256,7 +266,49 @@ public final class SmokeTestClient {
 					this.screenshot(minecraft, "smoke_tablet_read");
 					minecraft.gui.setScreen(null);
 				}
-				case 450 -> this.finish(minecraft);
+				case 450 -> server.execute(() -> server.getCommands().performPrefixedCommand(server.createCommandSourceStack(),
+					"item replace entity @a weapon.mainhand with fairtrade:ledger"));
+				case 470 -> {
+					// Opened from the hand, the ledger opens there and comes up before the eyes; first the book alone.
+					LedgerBookScreen.onlyBook(true);
+					minecraft.gameMode.useItem(minecraft.player, InteractionHand.MAIN_HAND);
+				}
+				case 510 -> {
+					this.check(minecraft.gui.screen() instanceof LedgerBookScreen && LedgerInHand.raised() >= 1.0,
+						"the ledger came up before the eyes: " + minecraft.gui.screen() + ", " + LedgerInHand.raised());
+					this.screenshot(minecraft, "smoke_ledger_raised");
+					LedgerBookScreen.onlyBook(false);
+				}
+				case 513 -> {
+					this.screenshot(minecraft, "smoke_ledger_raised_spread");
+					if (minecraft.gui.screen() instanceof LedgerBookScreen book) {
+						book.openBlueprint(FairTrade.id("demo_library"));
+					}
+				}
+				case 540 -> {
+					// The plan of the layer on the open ledger in the hand, while the ghost stands.
+					if (minecraft.gui.screen() instanceof LedgerBookScreen book && book.showInWorld() && minecraft.player != null) {
+						BlockPos ahead = minecraft.player.blockPosition().relative(minecraft.player.getDirection(), 9);
+						BlueprintGhost.current().placeAt(ahead.offset(-3, 0, -3), Rotation.NONE);
+					}
+					minecraft.gui.setScreen(null);
+				}
+				case 580 -> {
+					this.check(HandAnimations.ledgerPlan(), "the blueprint's plan is on the ledger in the hand");
+					this.screenshot(minecraft, "smoke_ledger_plan");
+					BlueprintGhost.hide();
+					server.execute(() -> this.winter(server));
+				}
+				case 600 -> {
+					this.check(minecraft.gui.screen() instanceof FirScreen, "the fir's screen opened: " + minecraft.gui.screen());
+					this.screenshot(minecraft, "smoke_fir_screen");
+					minecraft.gui.setScreen(null);
+				}
+				case 630 -> {
+					this.screenshot(minecraft, "smoke_winter");
+					server.execute(() -> this.unwrap(server));
+				}
+				case 635 -> this.finish(minecraft);
 				default -> {
 				}
 			}
@@ -318,6 +370,50 @@ public final class SmokeTestClient {
 			"tp @a " + (wall.getX() + 0.5) + " " + wall.getY() + " " + (wall.getZ() + 5.5) + " 180 5");
 		Platform.INSTANCE.send(player, new GarlandsPayload("fairtrade:garland", level.dimension().identifier(), List.of(
 			new HolidayGarlands.Garland(wall.offset(0, 0, 2), true, 3), new HolidayGarlands.Garland(wall.offset(-2, 0, 2), true, 0))));
+	}
+
+	/** In the room before the wall: a big fir dressed all over, its screen opened, and a full stocking on the wall. */
+	private void winter(IntegratedServer server) {
+		ServerLevel level = server.overworld();
+		ServerPlayer player = server.getPlayerList().getPlayers().getFirst();
+		BlockPos wall = BASE.offset(0, 0, -10);
+		BlockPos fir = wall.offset(-1, 0, 3);
+		Block big = FairTradeContent.firs().get(2);
+		for (int part = 0; part < 3; part++) {
+			level.setBlock(fir.above(part), big.defaultBlockState().setValue(FirBlock.PART, part), Block.UPDATE_CLIENTS);
+		}
+
+		Ornaments.Kind[] kinds = {Ornaments.Kind.RED, Ornaments.Kind.GOLD, Ornaments.Kind.BLUE, Ornaments.Kind.SILVER, Ornaments.Kind.CANE};
+		for (int spot = 0; spot < Ornaments.spots(3).size(); spot++) {
+			Ornaments.hang(level, fir, 3, spot, spot == 0 ? Ornaments.Kind.STAR : kinds[spot % kinds.length]);
+		}
+
+		this.check(Ornaments.hung(level, fir, 3).size() == Ornaments.spots(3).size(), "the big fir is dressed all over");
+		BlockPos stocking = wall.offset(1, 1, 1);
+		level.setBlockAndUpdate(stocking, FairTradeContent.stocking().defaultBlockState().setValue(StockingBlock.FACING, Direction.SOUTH));
+		StockingBlock.fill(level, stocking, level.getBlockState(stocking));
+		Firs.open(player, level, fir);
+	}
+
+	/** The stocking gives its gift and is empty after. */
+	private void unwrap(IntegratedServer server) {
+		ServerLevel level = server.overworld();
+		ServerPlayer player = server.getPlayerList().getPlayers().getFirst();
+		BlockPos stocking = BASE.offset(1, 1, -9);
+		BlockState state = level.getBlockState(stocking);
+		this.check(state.getBlock() instanceof StockingBlock && state.getValue(StockingBlock.FULL), "the stocking filled");
+		int before = this.items(player);
+		state.useWithoutItem(level, player, new BlockHitResult(Vec3.atCenterOf(stocking), Direction.SOUTH, stocking, false));
+		this.check(this.items(player) > before && !level.getBlockState(stocking).getValue(StockingBlock.FULL), "the stocking gave its gift");
+	}
+
+	private int items(ServerPlayer player) {
+		int count = 0;
+		for (int slot = 0; slot < player.getInventory().getContainerSize(); slot++) {
+			count += player.getInventory().getItem(slot).getCount();
+		}
+
+		return count;
 	}
 
 	private void screenshot(Minecraft minecraft, String name) {
