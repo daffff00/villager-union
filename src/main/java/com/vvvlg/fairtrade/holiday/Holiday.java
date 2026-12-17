@@ -34,9 +34,10 @@ import org.jspecify.annotations.Nullable;
  * @param garland    the item that hangs over the shops (drawn by the client only), "" for none (see {@link HolidayGarlands})
  * @param snowyGreetings greeting lines about the cold ({@code <name>.snowy_greeting.1} and on), said only by villagers
  *                   of snowy and taiga villages, besides the others
+ * @param wares      what wandering traders now and then sell besides their own wares on the holiday (see {@link HolidayWares})
  */
 public record Holiday(String name, MonthDay from, MonthDay to, double discount, int greetings, boolean fireworks, List<Integer> colors, String hat,
-	Map<TrustMath.Step, Identifier> gifts, List<HolidayFair.Offer> fair, String garland, int snowyGreetings) {
+	Map<TrustMath.Step, Identifier> gifts, List<HolidayFair.Offer> fair, String garland, int snowyGreetings, HolidayWares.Wares wares) {
 	/** Red, green, gold and white. */
 	public static final List<Integer> FESTIVE = List.of(0xB3312C, 0x3B511A, 0xDECF2A, 0xF0F0F0);
 
@@ -72,7 +73,8 @@ public record Holiday(String name, MonthDay from, MonthDay to, double discount, 
 		Codec.unboundedMap(STEP, Identifier.CODEC).optionalFieldOf("gifts", Map.of()).forGetter(Holiday::gifts),
 		HolidayFair.Offer.CODEC.listOf().optionalFieldOf("fair", List.of()).forGetter(Holiday::fair),
 		Codec.STRING.optionalFieldOf("garland", "").forGetter(Holiday::garland),
-		Codec.intRange(0, 64).optionalFieldOf("snowy_greetings", 0).forGetter(Holiday::snowyGreetings)
+		Codec.intRange(0, 64).optionalFieldOf("snowy_greetings", 0).forGetter(Holiday::snowyGreetings),
+		HolidayWares.Wares.CODEC.optionalFieldOf("wares", HolidayWares.Wares.NONE).forGetter(Holiday::wares)
 	).apply(i, Holiday::new));
 
 	public HolidayMath.Window window() {

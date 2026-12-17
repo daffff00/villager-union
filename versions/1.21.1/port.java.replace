@@ -254,3 +254,6 @@ import net\.minecraft\.client\.renderer\.item\.properties\.numeric\.RangeSelectI
 {**/LedgerPortrait.java} villager\.getVillagerData\(\)\.type\(\)\.unwrapKey\(\)\.map\(ResourceKey::\w+\)\.orElse\(null\) => net.minecraft.core.registries.BuiltInRegistries.VILLAGER_TYPE.getKey(villager.getVillagerData().getType())
 {**/LedgerPortrait.java} villager\.getVillagerData\(\)\.profession\(\)\.unwrapKey\(\)\.map\(ResourceKey::\w+\)\.orElse\(null\) => net.minecraft.core.registries.BuiltInRegistries.VILLAGER_PROFESSION.getKey(villager.getVillagerData().getProfession())
 {**/LedgerPortrait.java} int argb = image\.getPixel\((.*)\); => int argb = fromAbgr(image.getPixelRGBA($1));
+
+# --- WanderingTraderMixin: updateTrades has no level argument in 1.21.1
+{**/WanderingTraderMixin.java} private void fairtrade\$holidayWares\(ServerLevel level, CallbackInfo ci\) \{ => private void fairtrade\$holidayWares(CallbackInfo ci) {\n\t\tServerLevel level = (ServerLevel) ((WanderingTrader) (Object) this).level();

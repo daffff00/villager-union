@@ -22,5 +22,19 @@
 		{ "item": "minecraft:music_disc_cat", "price": 12, "uses": 2 },
 		{ "item": "minecraft:sea_lantern", "count": 4, "price": 6, "uses": 8 },
 		{ "item": "minecraft:firework_rocket", "count": 64, "price": 8, "uses": 4 }
-	]
+	],
+	"wares": {
+		"chance": 0.5,
+		"count": 2,
+		"offers": [
+			{ "item": "fairtrade:ornament_red", "count": 3, "price": 2, "uses": 4 },
+			{ "item": "fairtrade:ornament_gold", "count": 3, "price": 2, "uses": 4 },
+			{ "item": "fairtrade:ornament_blue", "count": 3, "price": 2, "uses": 4 },
+			{ "item": "fairtrade:ornament_silver", "count": 3, "price": 2, "uses": 4 },
+			{ "item": "fairtrade:ornament_cane", "count": 3, "price": 2, "uses": 4 },
+			{ "item": "fairtrade:tinsel", "count": 1, "price": 4, "uses": 3 },
+			{ "item": "fairtrade:fir_lights", "count": 1, "price": 5, "uses": 3 },
+			{ "item": "fairtrade:tree_star", "count": 1, "price": 8, "uses": 1 }
+		]
+	}
 }

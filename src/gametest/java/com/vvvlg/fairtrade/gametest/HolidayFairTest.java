@@ -21,6 +21,7 @@ import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContex
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.GlobalPos;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.EntitySpawnReason;
@@ -140,6 +141,27 @@ public class HolidayFairTest implements FabricClientGameTest {
 			WanderingTrader ordinary = EntityTypes.WANDERING_TRADER.create(level, EntitySpawnReason.COMMAND);
 			require(ordinary != null && !HolidayFair.isFair(ordinary), "an ordinary wandering trader counts as the fair's");
 			ordinary.discard();
+
+			// The New Year's wares: each makes a trade, and about every other wandering trader has a couple, at the top.
+			require(holiday.wares().chance() > 0.0 && !holiday.wares().offers().isEmpty(), "the New Year has no wares for wandering traders");
+			for (HolidayFair.Offer entry : holiday.wares().offers()) {
+				require(HolidayFair.offer(level, BELL, entry) != null, "no trade for the wares' " + entry);
+			}
+
+			int withWares = 0;
+			for (int i = 0; i < 40; i++) {
+				WanderingTrader trader = EntityTypes.WANDERING_TRADER.create(level, EntitySpawnReason.COMMAND);
+				require(trader != null, "no wandering trader");
+				List<MerchantOffer> offers = trader.getOffers();
+				long wares = offers.stream().filter(offer -> BuiltInRegistries.ITEM.getKey(offer.getResult().getItem()).getNamespace().equals("fairtrade")).count();
+				boolean first = wares == 0 || offers.subList(0, (int) wares).stream()
+					.allMatch(offer -> BuiltInRegistries.ITEM.getKey(offer.getResult().getItem()).getNamespace().equals("fairtrade"));
+				require(wares <= holiday.wares().count() && first, "a wandering trader's holiday wares: " + offers.stream().map(MerchantOffer::getResult).toList());
+				withWares += wares > 0 ? 1 : 0;
+				trader.discard();
+			}
+
+			require(withWares > 5 && withWares < 35, withWares + " of 40 wandering traders sell the holiday's wares");
 
 
 			// A garland hangs over the farmer's stall.
