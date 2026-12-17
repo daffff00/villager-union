@@ -280,11 +280,14 @@ public final class SmokeTestClient {
 					LedgerBookScreen.onlyBook(false);
 				}
 				case 513 -> {
+					// The spread is printed on the pages of the book in the hand.
+					this.check(minecraft.gui.screen() instanceof LedgerBookScreen book && book.printed(), "the spread is printed on the raised ledger");
 					this.screenshot(minecraft, "smoke_ledger_raised_spread");
 					if (minecraft.gui.screen() instanceof LedgerBookScreen book) {
 						book.openBlueprint(FairTrade.id("demo_library"));
 					}
 				}
+				case 535 -> this.screenshot(minecraft, "smoke_ledger_raised_blueprint");
 				case 540 -> {
 					// The plan of the layer on the open ledger in the hand, while the ghost stands.
 					if (minecraft.gui.screen() instanceof LedgerBookScreen book && book.showInWorld() && minecraft.player != null) {

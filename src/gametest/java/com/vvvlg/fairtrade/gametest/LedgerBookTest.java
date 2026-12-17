@@ -99,9 +99,7 @@ public class LedgerBookTest implements FabricClientGameTest {
 			context.takeScreenshot("fairtrade_ledger_librarian");
 			int[] spreads = context.computeOnClient(mc -> book(mc).spreads());
 			require(spreads[1] >= 2, "the librarian's trades don't get pages of their own: " + spreads[1] + " spreads");
-			if (net.minecraft.SharedConstants.getCurrentVersion().name().equals("26.3")) {
-				require(context.computeOnClient(mc -> book(mc).printed()), "the librarian did not print on the book");
-			}
+			require(context.computeOnClient(mc -> book(mc).printed()), "the spread is not printed on the book");
 			click(context, 373, 183);
 			require(context.computeOnClient(mc -> book(mc).spreads()[0]) == 1, "next arrow missed the right page");
 			context.waitTicks(7);

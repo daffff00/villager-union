@@ -7,7 +7,10 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.util.FormattedCharSequence;
+import net.minecraft.world.item.ItemDisplayContext;
+import net.minecraft.world.item.ItemStack;
 
 /**
  * 26.x's SubmitNodeCollector (and its OrderedSubmitNodeCollector) over 1.21.1's buffers, for the shared drawing in the
@@ -44,6 +47,14 @@ public final class Submits {
 			Minecraft.getInstance().gameRenderer.getMapRenderer().render(poseStack, this.buffers, map.id(), map.data(), active, light);
 			this.flush();
 		}
+	}
+
+	/** An item as an inventory shows it, its middle at the pose's corner, a unit across (the ledger's printed pages). */
+	public void item(PoseStack poseStack, ItemStack stack, int light) {
+		Minecraft minecraft = Minecraft.getInstance();
+		minecraft.getItemRenderer().renderStatic(stack, ItemDisplayContext.GUI, light, OverlayTexture.NO_OVERLAY, poseStack, this.buffers,
+			minecraft.level, 0);
+		this.flush();
 	}
 
 	private void flush() {

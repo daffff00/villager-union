@@ -55,12 +55,15 @@ For Minecraft **26.2**, **26.3** and **1.21.1**, on Fabric and NeoForge. Worlds 
   ones red, you a dark dot. The right page lists what that layer still needs, and the page turns when the ghost goes
   to another layer. The book lives in the hand: it breathes, sways with your steps and dips when the other hand puts a
   block down; now and then, while you stand still, your character lets it sink as the hand tires, brings it closer,
-  half shuts it and opens it again, turns it over to the cover, riffles the pages or takes a better grip (setting
-  `client.ledger_fidgets`). Setting `client.blueprint_in_hand`.
+  half shuts it and opens it again, turns it over to the cover, riffles the pages, takes a better grip, checks the
+  plan against the materials, squares the sheets or tilts it to the light (setting `client.ledger_fidgets`). Setting
+  `client.blueprint_in_hand`.
 - **The ledger comes up to your eyes.** Opened from the hand, the ledger is lifted before your eyes, opening on the
-  way, and its pages come in right over it; the world stays seen round the book, only dimmed, not blurred. A page
-  turned goes over from one side of the spine to the other, and when you close the book it goes back down into your
-  hand and shuts there. Setting `client.ledger_raised`.
+  way, and everything is printed right on its pages: text, items and slots, the arrows, cloth bookmarks for the tabs
+  and a photo of each profession and villager, painted from their own looks (resource packs and other mods'
+  professions too). The world stays in full view round the book. Point and click on the pages as on a screen; a page
+  turned curls over the spine, and when you close the book it goes back down into your hand and shuts there. In third
+  person or with hand animations off, the ledger is the flat screen as before. Setting `client.ledger_raised`.
 - **Modules for the union tablet.** Crafted, and put on and taken off in the inventory with a right-click, as papers are;
   one of each on a tablet. Or in the modules screen: press U with the tablet in your hand (or "Modules" on its sheet).
   The tablet comes up before your eyes with a socket for each kind of module round it and a dotted line to where that

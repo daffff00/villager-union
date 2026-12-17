@@ -142,6 +142,8 @@ public class BlueprintsTest implements FabricClientGameTest {
 			server.runCommand("give @a minecraft:bookshelf 20");
 			context.waitTicks(10);
 			context.getInput().pressKey(options -> options.keyUse);
+			// The server may still be catching up after building every blueprint.
+			context.waitFor(mc -> mc.gui.screen() instanceof LedgerBookScreen, 400);
 			context.waitTicks(10);
 			context.runOnClient(mc -> book(mc).openTab("blueprints"));
 			context.waitTicks(2);

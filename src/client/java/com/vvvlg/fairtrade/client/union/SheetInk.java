@@ -15,6 +15,7 @@ import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
+import net.minecraft.util.FormattedCharSequence;
 
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
@@ -53,7 +54,7 @@ public final class SheetInk implements PaperCanvas {
 		int at(float x, float z);
 	}
 
-	private record Letter(Component text, float width, int x, int y, int argb) {
+	private record Letter(FormattedCharSequence text, float width, int x, int y, int argb) {
 	}
 
 	/** @param shown  all of it is only this much there, 0 to 1 */
@@ -75,6 +76,11 @@ public final class SheetInk implements PaperCanvas {
 
 	@Override
 	public void letter(Font font, Component letter, int x, int y, int argb) {
+		this.letter(font, letter.getVisualOrderText(), x, y, argb);
+	}
+
+	/** A line as the font split it, its styles kept. */
+	public void letter(Font font, FormattedCharSequence letter, int x, int y, int argb) {
 		int color = this.faded(argb);
 		if (color >>> 24 >= FAINTEST) {
 			this.letters.add(new Letter(letter, font.width(letter), x, y, color));
@@ -83,19 +89,23 @@ public final class SheetInk implements PaperCanvas {
 
 	/** A clean sheet of this many pixels, with its fibres. */
 	public static SheetInk blank(int width, int height) {
-		SheetInk paper = new SheetInk(1.0);
+		return new SheetInk(1.0).paper(width, height, 0);
+	}
+
+	/** A clean sheet of this many pixels, with its fibres, drawn on this from y = top. */
+	public SheetInk paper(int width, int height, int top) {
 		// In squares: a lamp lights the near ones better.
 		for (int i = 0; i < SQUARES; i++) {
 			for (int j = 0; j < SQUARES; j++) {
-				paper.fill(width * i / SQUARES, height * j / SQUARES, width * (i + 1) / SQUARES, height * (j + 1) / SQUARES, PARCHMENT);
+				this.fill(width * i / SQUARES, top + height * j / SQUARES, width * (i + 1) / SQUARES, top + height * (j + 1) / SQUARES, PARCHMENT);
 			}
 		}
 
 		for (int[] fibre : PaperBoard.fibres(width, height)) {
-			paper.fill(fibre[0], fibre[1], fibre[0] + fibre[2], fibre[1] + 1, FIBRE);
+			this.fill(fibre[0], top + fibre[1], fibre[0] + fibre[2], top + fibre[1] + 1, FIBRE);
 		}
 
-		return paper;
+		return this;
 	}
 
 	/** Bake opaque pixel art once into disjoint rectangles. Coplanar overdraw flickers at oblique angles. */
@@ -187,7 +197,7 @@ public final class SheetInk implements PaperCanvas {
 			poseStack.pushPose();
 			poseStack.mulPose(frame);
 			poseStack.translate(0.0F, 0.0F, (layer + 1) * ABOVE / up(frame));
-			texts.submitText(poseStack, -middle, 0.0F, letter.text().getVisualOrderText(), false, Font.DisplayMode.NORMAL, light.at(frame.m30(), frame.m32()), letter.argb(), 0, 0);
+			texts.submitText(poseStack, -middle, 0.0F, letter.text(), false, Font.DisplayMode.NORMAL, light.at(frame.m30(), frame.m32()), letter.argb(), 0, 0);
 			poseStack.popPose();
 		}
 	}

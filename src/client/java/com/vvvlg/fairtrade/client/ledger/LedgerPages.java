@@ -22,8 +22,6 @@ import java.util.List;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.server.IntegratedServer;
 import net.minecraft.client.gui.Font;
-import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
@@ -401,8 +399,8 @@ final class LedgerPages {
 		}
 
 		@Override
-		public void draw(LedgerBookScreen screen, GuiGraphicsExtractor graphics, int x, int y, int mouseX, int mouseY) {
-			graphics.text(screen.font(), this.text, x, y, this.color, false);
+		public void draw(LedgerBookScreen screen, LedgerCanvas canvas, int x, int y, int mouseX, int mouseY) {
+			canvas.text(screen.font(), this.text, x, y, this.color);
 		}
 	}
 
@@ -418,12 +416,12 @@ final class LedgerPages {
 		}
 
 		@Override
-		public void draw(LedgerBookScreen screen, GuiGraphicsExtractor graphics, int x, int y, int mouseX, int mouseY) {
+		public void draw(LedgerBookScreen screen, LedgerCanvas canvas, int x, int y, int mouseX, int mouseY) {
 			if (this.prefix != null) {
-				graphics.text(screen.font(), this.prefix, x, y, this.prefixColor, false);
+				canvas.text(screen.font(), this.prefix, x, y, this.prefixColor);
 			}
 
-			graphics.text(screen.font(), this.text, x + this.indent, y, this.color, false);
+			canvas.text(screen.font(), this.text, x + this.indent, y, this.color);
 		}
 	}
 
@@ -435,19 +433,19 @@ final class LedgerPages {
 		}
 
 		@Override
-		public void draw(LedgerBookScreen screen, GuiGraphicsExtractor graphics, int x, int y, int mouseX, int mouseY) {
+		public void draw(LedgerBookScreen screen, LedgerCanvas canvas, int x, int y, int mouseX, int mouseY) {
 			Font font = screen.font();
 			int priceX = x + 70;
 			int xpX = x + 118;
-			graphics.text(font, Component.translatable("fairtrade.ledger.tiers.price"), priceX, y, LedgerBookScreen.INK_MUTED, false);
-			graphics.text(font, Component.translatable("fairtrade.ledger.tiers.xp"), xpX, y, LedgerBookScreen.INK_MUTED, false);
+			canvas.text(font, Component.translatable("fairtrade.ledger.tiers.price"), priceX, y, LedgerBookScreen.INK_MUTED);
+			canvas.text(font, Component.translatable("fairtrade.ledger.tiers.xp"), xpX, y, LedgerBookScreen.INK_MUTED);
 			for (int tier = 1; tier <= 3; tier++) {
 				int rowY = y + 2 + tier * LedgerBookScreen.LINE_H;
 				int price = this.prices.size() >= tier ? this.prices.get(tier - 1) : 0;
 				int experience = this.xp.size() >= tier ? this.xp.get(tier - 1) : 0;
-				graphics.text(font, tier(tier), x, rowY, LedgerBookScreen.INK, false);
-				graphics.text(font, signed(price), priceX, rowY, price < 0 ? LedgerBookScreen.GOOD : LedgerBookScreen.INK, false);
-				graphics.text(font, signed(experience), xpX, rowY, experience > 0 ? LedgerBookScreen.GOOD : LedgerBookScreen.INK, false);
+				canvas.text(font, tier(tier), x, rowY, LedgerBookScreen.INK);
+				canvas.text(font, signed(price), priceX, rowY, price < 0 ? LedgerBookScreen.GOOD : LedgerBookScreen.INK);
+				canvas.text(font, signed(experience), xpX, rowY, experience > 0 ? LedgerBookScreen.GOOD : LedgerBookScreen.INK);
 			}
 		}
 	}
@@ -460,10 +458,9 @@ final class LedgerPages {
 		}
 
 		@Override
-		public void draw(LedgerBookScreen screen, GuiGraphicsExtractor graphics, int x, int y, int mouseX, int mouseY) {
-			graphics.blit(RenderPipelines.GUI_TEXTURED, LedgerBookScreen.TEXTURE, x, y, LedgerBookScreen.SLOT_U, LedgerBookScreen.SLOT_V, 18, 18,
-				LedgerBookScreen.TEXTURE_W, LedgerBookScreen.TEXTURE_H);
-			graphics.item(this.good.item(), x + 1, y + 1);
+		public void draw(LedgerBookScreen screen, LedgerCanvas canvas, int x, int y, int mouseX, int mouseY) {
+			canvas.slot(x, y);
+			canvas.item(this.good.item(), x + 1, y + 1);
 			MarketMath.Level level = this.good.marketLevel();
 			int color = switch (level) {
 				case DEFICIT -> LedgerBookScreen.GOOD;
@@ -483,11 +480,11 @@ final class LedgerPages {
 
 			List<FormattedCharSequence> lines = screen.font().split(text, LedgerBookScreen.TEXT_W - 22);
 			for (int i = 0; i < Math.min(2, lines.size()); i++) {
-				graphics.text(screen.font(), lines.get(i), x + 22, y + (lines.size() > 1 ? i * 9 : 5), color, false);
+				canvas.text(screen.font(), lines.get(i), x + 22, y + (lines.size() > 1 ? i * 9 : 5), color);
 			}
 
 			if (screen.over(mouseX, mouseY, x, y, 18, 18)) {
-				graphics.setComponentTooltipForNextFrame(screen.font(), screen.itemTooltip(this.good.item()), screen.screenX(mouseX), screen.screenY(mouseY));
+				canvas.tooltip(screen.font(), screen.itemTooltip(this.good.item()));
 			}
 		}
 	}
@@ -500,9 +497,9 @@ final class LedgerPages {
 		}
 
 		@Override
-		public void draw(LedgerBookScreen screen, GuiGraphicsExtractor graphics, int x, int y, int mouseX, int mouseY) {
-			graphics.text(screen.font(), this.text, x, y + 1, LedgerBookScreen.HEADING, false);
-			graphics.fill(x, y + 11, x + LedgerBookScreen.TEXT_W, y + 12, 0x5025306A);
+		public void draw(LedgerBookScreen screen, LedgerCanvas canvas, int x, int y, int mouseX, int mouseY) {
+			canvas.text(screen.font(), this.text, x, y + 1, LedgerBookScreen.HEADING);
+			canvas.fill(x, y + 11, x + LedgerBookScreen.TEXT_W, y + 12, 0x5025306A);
 		}
 	}
 
@@ -513,8 +510,8 @@ final class LedgerPages {
 		}
 
 		@Override
-		public void draw(LedgerBookScreen screen, GuiGraphicsExtractor graphics, int x, int y, int mouseX, int mouseY) {
-			graphics.text(screen.font(), this.text, x, y + 1, LedgerBookScreen.HEADING, false);
+		public void draw(LedgerBookScreen screen, LedgerCanvas canvas, int x, int y, int mouseX, int mouseY) {
+			canvas.text(screen.font(), this.text, x, y + 1, LedgerBookScreen.HEADING);
 		}
 	}
 
@@ -526,20 +523,20 @@ final class LedgerPages {
 		}
 
 		@Override
-		public void draw(LedgerBookScreen screen, GuiGraphicsExtractor graphics, int x, int y, int mouseX, int mouseY) {
+		public void draw(LedgerBookScreen screen, LedgerCanvas canvas, int x, int y, int mouseX, int mouseY) {
 			boolean hovered = screen.over(mouseX, mouseY, x, y, LedgerBookScreen.TEXT_W, this.height());
 			if (hovered) {
-				graphics.fill(x - 2, y, x + LedgerBookScreen.TEXT_W, y + this.height(), LedgerBookScreen.HOVER);
+				canvas.fill(x - 2, y, x + LedgerBookScreen.TEXT_W, y + this.height(), LedgerBookScreen.HOVER);
 			}
 
 			int textX = x;
 			if (this.icon != null) {
-				graphics.item(this.icon, x, y + 1);
+				canvas.item(this.icon, x, y + 1);
 				textX = x + 20;
 			}
 
 			Component shown = hovered ? this.text.copy().withStyle(style -> style.withUnderlined(true)) : this.text;
-			graphics.text(screen.font(), shown, textX, y + (this.height() - 8) / 2, LedgerBookScreen.LINK, false);
+			canvas.text(screen.font(), shown, textX, y + (this.height() - 8) / 2, LedgerBookScreen.LINK);
 		}
 
 		@Override
@@ -561,32 +558,30 @@ final class LedgerPages {
 		}
 
 		@Override
-		public void draw(LedgerBookScreen screen, GuiGraphicsExtractor graphics, int x, int y, int mouseX, int mouseY) {
-			graphics.blit(RenderPipelines.GUI_TEXTURED, LedgerBookScreen.TEXTURE, x, y, LedgerBookScreen.PHOTO_U, LedgerBookScreen.PHOTO_V,
-				LedgerBookScreen.PHOTO_W, LedgerBookScreen.PHOTO_H, LedgerBookScreen.TEXTURE_W, LedgerBookScreen.TEXTURE_H);
+		public void draw(LedgerBookScreen screen, LedgerCanvas canvas, int x, int y, int mouseX, int mouseY) {
+			canvas.photoFrame(x, y);
 			Font font = screen.font();
 			int textX = x + LedgerBookScreen.PHOTO_W + 6;
 			int width = LedgerBookScreen.TEXT_W - LedgerBookScreen.PHOTO_W - 6;
 			int lineY = y + 4;
 			for (FormattedCharSequence line : font.split(this.title, width)) {
-				graphics.text(font, line, textX, lineY, LedgerBookScreen.HEADING, false);
+				canvas.text(font, line, textX, lineY, LedgerBookScreen.HEADING);
 				lineY += 10;
 			}
 
 			lineY += 6;
-			graphics.text(font, Component.translatable("fairtrade.ledger.workstation"), textX, lineY, LedgerBookScreen.INK_MUTED, false);
+			canvas.text(font, Component.translatable("fairtrade.ledger.workstation"), textX, lineY, LedgerBookScreen.INK_MUTED);
 			lineY += 11;
-			graphics.blit(RenderPipelines.GUI_TEXTURED, LedgerBookScreen.TEXTURE, textX, lineY, LedgerBookScreen.SLOT_U, LedgerBookScreen.SLOT_V,
-				18, 18, LedgerBookScreen.TEXTURE_W, LedgerBookScreen.TEXTURE_H);
+			canvas.slot(textX, lineY);
 			ItemStack workstation = this.workstation;
-			graphics.item(workstation, textX + 1, lineY + 1);
+			canvas.item(workstation, textX + 1, lineY + 1);
 			List<FormattedCharSequence> name = font.split(workstation.getHoverName(), width - 22);
 			for (int i = 0; i < Math.min(2, name.size()); i++) {
-				graphics.text(font, name.get(i), textX + 22, lineY + (name.size() > 1 ? i * 9 : 5), LedgerBookScreen.INK, false);
+				canvas.text(font, name.get(i), textX + 22, lineY + (name.size() > 1 ? i * 9 : 5), LedgerBookScreen.INK);
 			}
 
 			if (screen.over(mouseX, mouseY, textX, lineY, 18, 18)) {
-				graphics.setComponentTooltipForNextFrame(font, screen.itemTooltip(workstation), screen.screenX(mouseX), screen.screenY(mouseY));
+				canvas.tooltip(font, screen.itemTooltip(workstation));
 			}
 		}
 	}
@@ -601,13 +596,13 @@ final class LedgerPages {
 		}
 
 		@Override
-		public void draw(LedgerBookScreen screen, GuiGraphicsExtractor graphics, int x, int y, int mouseX, int mouseY) {
+		public void draw(LedgerBookScreen screen, LedgerCanvas canvas, int x, int y, int mouseX, int mouseY) {
 			for (int i = 0; i < this.offers.size(); i++) {
-				this.drawOffer(screen, graphics, this.offers.get(i), x + 1 + i * OFFER_W, y + 2, mouseX, mouseY);
+				this.drawOffer(screen, canvas, this.offers.get(i), x + 1 + i * OFFER_W, y + 2, mouseX, mouseY);
 			}
 		}
 
-		private void drawOffer(LedgerBookScreen screen, GuiGraphicsExtractor graphics, MerchantOffer offer, int x, int y, int mouseX, int mouseY) {
+		private void drawOffer(LedgerBookScreen screen, LedgerCanvas canvas, MerchantOffer offer, int x, int y, int mouseX, int mouseY) {
 			List<ItemStack> costs = new ArrayList<>();
 			costs.add(offer.getCostA());
 			if (!offer.getCostB().isEmpty()) {
@@ -616,22 +611,21 @@ final class LedgerPages {
 
 			int itemX = x;
 			for (ItemStack cost : costs) {
-				this.item(screen, graphics, cost, itemX, y, mouseX, mouseY);
+				this.item(screen, canvas, cost, itemX, y, mouseX, mouseY);
 				itemX += 19;
 			}
 
-			graphics.text(screen.font(), "→", itemX + 1, y + 4, LedgerBookScreen.INK_MUTED, false);
-			this.item(screen, graphics, offer.getResult(), itemX + 11, y, mouseX, mouseY);
+			canvas.text(screen.font(), "→", itemX + 1, y + 4, LedgerBookScreen.INK_MUTED);
+			this.item(screen, canvas, offer.getResult(), itemX + 11, y, mouseX, mouseY);
 		}
 
-		private void item(LedgerBookScreen screen, GuiGraphicsExtractor graphics, ItemStack stack, int x, int y, int mouseX, int mouseY) {
+		private void item(LedgerBookScreen screen, LedgerCanvas canvas, ItemStack stack, int x, int y, int mouseX, int mouseY) {
 			// A sunken slot under each item, so the white counts stay readable on the paper.
-			graphics.blit(RenderPipelines.GUI_TEXTURED, LedgerBookScreen.TEXTURE, x - 1, y - 1, LedgerBookScreen.SLOT_U, LedgerBookScreen.SLOT_V, 18, 18,
-				LedgerBookScreen.TEXTURE_W, LedgerBookScreen.TEXTURE_H);
-			graphics.item(stack, x, y);
-			graphics.itemDecorations(screen.font(), stack, x, y);
+			canvas.slot(x - 1, y - 1);
+			canvas.item(stack, x, y);
+			canvas.decorations(screen.font(), stack, x, y);
 			if (screen.over(mouseX, mouseY, x, y, 16, 16)) {
-				graphics.setComponentTooltipForNextFrame(screen.font(), screen.itemTooltip(stack), screen.screenX(mouseX), screen.screenY(mouseY));
+				canvas.tooltip(screen.font(), screen.itemTooltip(stack));
 			}
 		}
 	}
@@ -653,80 +647,78 @@ final class LedgerPages {
 		}
 
 		@Override
-		public void draw(LedgerBookScreen screen, GuiGraphicsExtractor graphics, int x, int y, int mouseX, int mouseY) {
+		public void draw(LedgerBookScreen screen, LedgerCanvas canvas, int x, int y, int mouseX, int mouseY) {
 			Font font = screen.font();
 			BlueprintShape shape = screen.plan(this.blueprint.id());
 			if (shape == null) {
 				Component loading = Component.translatable("fairtrade.ledger.blueprint.loading");
-				graphics.text(font, loading, x + (LedgerBookScreen.TEXT_W - font.width(loading)) / 2, y + 70, LedgerBookScreen.INK_MUTED, false);
+				canvas.text(font, loading, x + (LedgerBookScreen.TEXT_W - font.width(loading)) / 2, y + 70, LedgerBookScreen.INK_MUTED);
 				return;
 			}
 
 			int layer = Math.clamp(screen.layer(), 0, shape.height() - 1);
-			this.header(screen, graphics, shape, layer, x, y, mouseX, mouseY);
+			this.header(screen, canvas, shape, layer, x, y, mouseX, mouseY);
 
 			int areaW = LedgerBookScreen.TEXT_W;
 			int areaH = this.height() - HEADER - FOOTER;
 			int cell = Math.max(1, Math.min(16, Math.min(areaW / shape.width(), areaH / shape.depth())));
 			int gridX = x + (areaW - cell * shape.width()) / 2;
 			int gridY = y + HEADER + (areaH - cell * shape.depth()) / 2;
-			graphics.fill(gridX - 1, gridY - 1, gridX + cell * shape.width() + 1, gridY + cell * shape.depth() + 1, 0x603B3326);
-			graphics.fill(gridX, gridY, gridX + cell * shape.width(), gridY + cell * shape.depth(), 0xFFEFE6CF);
+			canvas.fill(gridX - 1, gridY - 1, gridX + cell * shape.width() + 1, gridY + cell * shape.depth() + 1, 0x603B3326);
+			canvas.fill(gridX, gridY, gridX + cell * shape.width(), gridY + cell * shape.depth(), 0xFFEFE6CF);
 			for (int z = 0; z < shape.depth(); z++) {
 				for (int cx = 0; cx < shape.width(); cx++) {
-					this.cell(graphics, shape, cx, layer, z, gridX + cx * cell, gridY + z * cell, cell);
+					this.cell(canvas, shape, cx, layer, z, gridX + cx * cell, gridY + z * cell, cell);
 				}
 			}
 
 			this.blueprint.workstation().filter(pos -> pos.getY() == layer)
-				.ifPresent(pos -> frame(graphics, gridX + pos.getX() * cell, gridY + pos.getZ() * cell, cell, 0xFFD4A020));
+				.ifPresent(pos -> frame(canvas, gridX + pos.getX() * cell, gridY + pos.getZ() * cell, cell, 0xFFD4A020));
 
 			if (screen.over(mouseX, mouseY, gridX, gridY, cell * shape.width(), cell * shape.depth())) {
 				int hoverX = (mouseX - gridX) / cell;
 				int hoverZ = (mouseY - gridY) / cell;
-				frame(graphics, gridX + hoverX * cell, gridY + hoverZ * cell, cell, 0xC0202020);
+				frame(canvas, gridX + hoverX * cell, gridY + hoverZ * cell, cell, 0xC0202020);
 				BlockState state = shape.get(hoverX, layer, hoverZ);
 				if (state != null && !state.isAir()) {
-					graphics.setComponentTooltipForNextFrame(font, List.of(state.getBlock().getName()), screen.screenX(mouseX), screen.screenY(mouseY));
+					canvas.tooltip(font, List.of(state.getBlock().getName()));
 				}
 			}
 
 			Component hint = Component.translatable("fairtrade.ledger.blueprint.plan_hint");
-			graphics.text(font, hint, x + (LedgerBookScreen.TEXT_W - font.width(hint)) / 2, y + this.height() - 9, LedgerBookScreen.INK_MUTED, false);
+			canvas.text(font, hint, x + (LedgerBookScreen.TEXT_W - font.width(hint)) / 2, y + this.height() - 9, LedgerBookScreen.INK_MUTED);
 		}
 
 		/** "Layer 2 of 6" between the arrows down and up. */
-		private void header(LedgerBookScreen screen, GuiGraphicsExtractor graphics, BlueprintShape shape, int layer, int x, int y, int mouseX,
+		private void header(LedgerBookScreen screen, LedgerCanvas canvas, BlueprintShape shape, int layer, int x, int y, int mouseX,
 			int mouseY) {
 			Font font = screen.font();
 			Component label = Component.translatable("fairtrade.ledger.blueprint.layer", layer + 1, shape.height());
-			graphics.text(font, label, x + (LedgerBookScreen.TEXT_W - font.width(label)) / 2, y + 2, LedgerBookScreen.HEADING, false);
+			canvas.text(font, label, x + (LedgerBookScreen.TEXT_W - font.width(label)) / 2, y + 2, LedgerBookScreen.HEADING);
 			if (layer > 0) {
-				this.arrow(screen, graphics, x, y, false, mouseX, mouseY);
+				this.arrow(screen, canvas, x, y, false, mouseX, mouseY);
 			}
 
 			if (layer < shape.height() - 1) {
-				this.arrow(screen, graphics, x + LedgerBookScreen.TEXT_W - LedgerBookScreen.ARROW_W, y, true, mouseX, mouseY);
+				this.arrow(screen, canvas, x + LedgerBookScreen.TEXT_W - LedgerBookScreen.ARROW_W, y, true, mouseX, mouseY);
 			}
 		}
 
-		private void arrow(LedgerBookScreen screen, GuiGraphicsExtractor graphics, int x, int y, boolean up, int mouseX, int mouseY) {
+		private void arrow(LedgerBookScreen screen, LedgerCanvas canvas, int x, int y, boolean up, int mouseX, int mouseY) {
 			boolean hovered = screen.over(mouseX, mouseY, x, y, LedgerBookScreen.ARROW_W, LedgerBookScreen.ARROW_H);
-			graphics.blit(RenderPipelines.GUI_TEXTURED, LedgerBookScreen.TEXTURE, x, y, LedgerBookScreen.ARROW_U + (up ? 22 : 0),
-				LedgerBookScreen.ARROW_V + (hovered ? 14 : 0), LedgerBookScreen.ARROW_W, LedgerBookScreen.ARROW_H, LedgerBookScreen.TEXTURE_W,
-				LedgerBookScreen.TEXTURE_H);
+			canvas.arrow(x, y, up, hovered);
 			if (hovered) {
-				graphics.setComponentTooltipForNextFrame(screen.font(), List.of(Component.translatable(up ? "fairtrade.ledger.blueprint.up"
-					: "fairtrade.ledger.blueprint.down")), screen.screenX(mouseX), screen.screenY(mouseY));
+				canvas.tooltip(screen.font(), List.of(Component.translatable(up ? "fairtrade.ledger.blueprint.up"
+					: "fairtrade.ledger.blueprint.down")));
 			}
 		}
 
-		private void cell(GuiGraphicsExtractor graphics, BlueprintShape shape, int x, int layer, int z, int px, int py, int size) {
+		private void cell(LedgerCanvas canvas, BlueprintShape shape, int x, int layer, int z, int px, int py, int size) {
 			BlockState state = shape.get(x, layer, z);
 			if (state == null || state.isAir()) {
 				BlockState below = shape.get(x, layer - 1, z);
 				if (below != null && !below.isAir()) {
-					graphics.fill(px, py, px + size, py + size, 0x30000000 | (mapColor(below) & 0xFFFFFF));
+					canvas.fill(px, py, px + size, py + size, 0x30000000 | (mapColor(below) & 0xFFFFFF));
 				}
 
 				return;
@@ -735,13 +727,9 @@ final class LedgerPages {
 			// What the block is placed from (a flower pot for a potted fern), else its own item (a door for its upper half).
 			ItemStack icon = BlueprintMaterials.items(state).stream().findFirst().orElseGet(() -> new ItemStack(state.getBlock().asItem()));
 			if (size >= ITEM_CELL && !icon.isEmpty()) {
-				graphics.pose().pushMatrix();
-				graphics.pose().translate(px, py);
-				graphics.pose().scale(size / 16.0F, size / 16.0F);
-				graphics.item(icon, 0, 0);
-				graphics.pose().popMatrix();
+				canvas.item(icon, px, py, size);
 			} else {
-				graphics.fill(px, py, px + size, py + size, mapColor(state));
+				canvas.fill(px, py, px + size, py + size, mapColor(state));
 			}
 		}
 
@@ -751,11 +739,11 @@ final class LedgerPages {
 			return 0xFF000000 | (color == MapColor.NONE ? 0xB4C4CC : color.col);
 		}
 
-		private static void frame(GuiGraphicsExtractor graphics, int x, int y, int size, int color) {
-			graphics.fill(x - 1, y - 1, x + size + 1, y, color);
-			graphics.fill(x - 1, y + size, x + size + 1, y + size + 1, color);
-			graphics.fill(x - 1, y, x, y + size, color);
-			graphics.fill(x + size, y, x + size + 1, y + size, color);
+		private static void frame(LedgerCanvas canvas, int x, int y, int size, int color) {
+			canvas.fill(x - 1, y - 1, x + size + 1, y, color);
+			canvas.fill(x - 1, y + size, x + size + 1, y + size + 1, color);
+			canvas.fill(x - 1, y, x, y + size, color);
+			canvas.fill(x + size, y, x + size + 1, y + size, color);
 		}
 
 		@Override
@@ -787,22 +775,22 @@ final class LedgerPages {
 		}
 
 		@Override
-		public void draw(LedgerBookScreen screen, GuiGraphicsExtractor graphics, int x, int y, int mouseX, int mouseY) {
+		public void draw(LedgerBookScreen screen, LedgerCanvas canvas, int x, int y, int mouseX, int mouseY) {
 			Font font = screen.font();
 			BlueprintGhost ghost = BlueprintGhost.of(this.blueprint.id()).orElse(null);
 			if (ghost == null) {
 				boolean ready = screen.plan(this.blueprint.id()) != null;
-				this.link(screen, graphics, Component.translatable("fairtrade.ledger.blueprint.show"), x, y, ready, mouseX, mouseY);
+				this.link(screen, canvas, Component.translatable("fairtrade.ledger.blueprint.show"), x, y, ready, mouseX, mouseY);
 				List<FormattedCharSequence> hint = font.split(Component.translatable("fairtrade.ledger.blueprint.show_hint"), LedgerBookScreen.TEXT_W);
 				for (int i = 0; i < Math.min(3, hint.size()); i++) {
-					graphics.text(font, hint.get(i), x, y + ROW + 1 + i * 9, LedgerBookScreen.INK_MUTED, false);
+					canvas.text(font, hint.get(i), x, y + ROW + 1 + i * 9, LedgerBookScreen.INK_MUTED);
 				}
 
 				return;
 			}
 
 			if (ghost.following()) {
-				graphics.text(font, Component.translatable("fairtrade.ledger.blueprint.following"), x, y + 2, LedgerBookScreen.MUST, false);
+				canvas.text(font, Component.translatable("fairtrade.ledger.blueprint.following"), x, y + 2, LedgerBookScreen.MUST);
 			} else {
 				MutableComponent progress = Component.translatable("fairtrade.ledger.blueprint.progress", ghost.done(), ghost.total())
 					.withColor(ghost.done() == ghost.total() ? LedgerBookScreen.GOOD : LedgerBookScreen.INK);
@@ -810,16 +798,16 @@ final class LedgerPages {
 					progress.append(Component.translatable("fairtrade.ledger.blueprint.in_the_way", ghost.wrong()).withColor(LedgerBookScreen.BAD));
 				}
 
-				graphics.text(font, progress, x, y + 2, LedgerBookScreen.INK, false);
+				canvas.text(font, progress, x, y + 2, LedgerBookScreen.INK);
 			}
 
-			this.link(screen, graphics, Component.translatable("fairtrade.ledger.blueprint.move"), x, y + ROW, true, mouseX, mouseY);
-			this.link(screen, graphics, Component.translatable("fairtrade.ledger.blueprint.hide"), x, y + ROW * 2, true, mouseX, mouseY);
-			this.link(screen, graphics, Component.translatable("fairtrade.ledger.blueprint.layers", ghost.layersText()), x, y + ROW * 3, true, mouseX, mouseY);
+			this.link(screen, canvas, Component.translatable("fairtrade.ledger.blueprint.move"), x, y + ROW, true, mouseX, mouseY);
+			this.link(screen, canvas, Component.translatable("fairtrade.ledger.blueprint.hide"), x, y + ROW * 2, true, mouseX, mouseY);
+			this.link(screen, canvas, Component.translatable("fairtrade.ledger.blueprint.layers", ghost.layersText()), x, y + ROW * 3, true, mouseX, mouseY);
 			if (creative()) {
-				this.link(screen, graphics, Component.translatable("fairtrade.ledger.blueprint.build_now"), x, y + ROW * 4,
+				this.link(screen, canvas, Component.translatable("fairtrade.ledger.blueprint.build_now"), x, y + ROW * 4,
 					!ghost.following() && ghost.done() < ghost.total(), mouseX, mouseY);
-				this.link(screen, graphics, Component.translatable("fairtrade.ledger.blueprint.build_style",
+				this.link(screen, canvas, Component.translatable("fairtrade.ledger.blueprint.build_style",
 					Component.translatable(ConfigManager.get().client.animatedBuild ? "fairtrade.ledger.blueprint.build_style.animated"
 						: "fairtrade.ledger.blueprint.build_style.instant")), x, y + ROW * 5, true, mouseX, mouseY);
 			}
@@ -842,14 +830,14 @@ final class LedgerPages {
 			return minecraft.player != null && minecraft.player.isCreative();
 		}
 
-		private void link(LedgerBookScreen screen, GuiGraphicsExtractor graphics, Component text, int x, int y, boolean enabled, int mouseX, int mouseY) {
+		private void link(LedgerBookScreen screen, LedgerCanvas canvas, Component text, int x, int y, boolean enabled, int mouseX, int mouseY) {
 			boolean hovered = enabled && screen.over(mouseX, mouseY, x, y, LedgerBookScreen.TEXT_W, ROW);
 			if (hovered) {
-				graphics.fill(x - 2, y, x + LedgerBookScreen.TEXT_W, y + ROW, LedgerBookScreen.HOVER);
+				canvas.fill(x - 2, y, x + LedgerBookScreen.TEXT_W, y + ROW, LedgerBookScreen.HOVER);
 			}
 
 			Component shown = hovered ? text.copy().withStyle(style -> style.withUnderlined(true)) : text;
-			graphics.text(screen.font(), shown, x, y + 2, enabled ? LedgerBookScreen.LINK : LedgerBookScreen.INK_MUTED, false);
+			canvas.text(screen.font(), shown, x, y + 2, enabled ? LedgerBookScreen.LINK : LedgerBookScreen.INK_MUTED);
 		}
 
 		@Override
@@ -897,21 +885,20 @@ final class LedgerPages {
 		}
 
 		@Override
-		public void draw(LedgerBookScreen screen, GuiGraphicsExtractor graphics, int x, int y, int mouseX, int mouseY) {
+		public void draw(LedgerBookScreen screen, LedgerCanvas canvas, int x, int y, int mouseX, int mouseY) {
 			for (int i = 0; i < this.materials.size(); i++) {
 				BlueprintMaterials.Material material = this.materials.get(i);
 				int columnX = x + i * COLUMN_W;
 				ItemStack stack = new ItemStack(material.item());
-				graphics.blit(RenderPipelines.GUI_TEXTURED, LedgerBookScreen.TEXTURE, columnX, y + 1, LedgerBookScreen.SLOT_U, LedgerBookScreen.SLOT_V, 18, 18,
-					LedgerBookScreen.TEXTURE_W, LedgerBookScreen.TEXTURE_H);
-				graphics.item(stack, columnX + 1, y + 2);
+				canvas.slot(columnX, y + 1);
+				canvas.item(stack, columnX + 1, y + 2);
 				int carried = screen.carried(material.item());
 				String count = carried + "/" + material.count();
-				graphics.text(screen.font(), count, columnX + 22, y + 6, carried >= material.count() ? LedgerBookScreen.GOOD : LedgerBookScreen.BAD, false);
+				canvas.text(screen.font(), count, columnX + 22, y + 6, carried >= material.count() ? LedgerBookScreen.GOOD : LedgerBookScreen.BAD);
 				if (screen.over(mouseX, mouseY, columnX, y + 1, 18, 18)) {
 					List<Component> tooltip = new ArrayList<>(screen.itemTooltip(stack));
 					tooltip.add(Component.translatable("fairtrade.ledger.blueprint.material", material.count(), carried));
-					graphics.setComponentTooltipForNextFrame(screen.font(), tooltip, screen.screenX(mouseX), screen.screenY(mouseY));
+					canvas.tooltip(screen.font(), tooltip);
 				}
 			}
 		}

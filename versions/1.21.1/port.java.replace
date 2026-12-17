@@ -248,3 +248,9 @@ import net\.minecraft\.client\.renderer\.item\.properties\.numeric\.RangeSelectI
 # The book raised from the hand: 26.x draws the subtitles over a screen's dimmed world, 1.21.1 under it as ever
 ^\s*Minecraft\.getInstance\(\)\.gui\.hud\.extractDeferredSubtitles\(\);\r?\n =>
 {**/FirCameraMixin.java} method = "alignWithEntity" => method = "setup"
+
+# --- The ledger's spread printed on the book raised in the hand: a sitter's skin layers by its type and profession, and
+# 1.21.1 reads a pixel as ABGR
+{**/LedgerPortrait.java} villager\.getVillagerData\(\)\.type\(\)\.unwrapKey\(\)\.map\(ResourceKey::\w+\)\.orElse\(null\) => net.minecraft.core.registries.BuiltInRegistries.VILLAGER_TYPE.getKey(villager.getVillagerData().getType())
+{**/LedgerPortrait.java} villager\.getVillagerData\(\)\.profession\(\)\.unwrapKey\(\)\.map\(ResourceKey::\w+\)\.orElse\(null\) => net.minecraft.core.registries.BuiltInRegistries.VILLAGER_PROFESSION.getKey(villager.getVillagerData().getProfession())
+{**/LedgerPortrait.java} int argb = image\.getPixel\((.*)\); => int argb = fromAbgr(image.getPixelRGBA($1));

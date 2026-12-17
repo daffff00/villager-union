@@ -330,8 +330,14 @@ public final class LedgerInHand {
 		long time = now();
 		float step = (float) (1 - Math.exp(-Math.clamp(time - lookedAt, 0L, 80L) / 180.0));
 		lookedAt = time;
-		double x = minecraft.mouseHandler.getScaledXPos(window) * 2 / Math.max(1, window.getGuiScaledWidth()) - 1;
-		double y = minecraft.mouseHandler.getScaledYPos(window) * 2 / Math.max(1, window.getGuiScaledHeight()) - 1;
+		double x = minecraft.mouseHandler.getScaledXPos(minecraft.getWindow()) * 2 / Math.max(1, window.getGuiScaledWidth()) - 1;
+		double y = minecraft.mouseHandler.getScaledYPos(minecraft.getWindow()) * 2 / Math.max(1, window.getGuiScaledHeight()) - 1;
+		// A window with no size yet (minimised, or a test's hidden one) gives no mouse position.
+		if (!Double.isFinite(x) || !Double.isFinite(y)) {
+			x = 0.0;
+			y = 0.0;
+		}
+
 		lookAcross += ((float) Math.clamp(x, -1, 1) - lookAcross) * step;
 		lookDown += ((float) Math.clamp(y, -1, 1) - lookDown) * step;
 		double phase = time * 2 * Math.PI / 5100.0;
@@ -409,8 +415,17 @@ public final class LedgerInHand {
 	/** Right after the hand's renderer drew this item, with its pose: the plan and what is needed, on the open pages. */
 	public static void draw(PoseStack poseStack, SubmitNodeCollector collector, HumanoidArm arm, ItemStack stack, int light) {
 		Minecraft minecraft = Minecraft.getInstance();
-		BlueprintGhost ghost = BlueprintGhost.current();
 		int frame = HandAnimations.frame(HandAnimations.Track.LEDGER);
+		// Up for its screen, the book carries the screen's spread instead of the plan.
+		if (minecraft.gui.screen() instanceof LedgerBookScreen book && book.printable() && moves(arm, stack)) {
+			if (frame >= HandMath.LEDGER_OPEN && raised() > 0.7) {
+				book.ink().submit(poseStack, collector, arm, light, book.turnedAt(), book.turnedBack());
+			}
+
+			return;
+		}
+
+		BlueprintGhost ghost = BlueprintGhost.current();
 		if (ghost == null || frame < HandMath.LEDGER_OPEN || !shows(arm, stack) || minecraft.player == null) {
 			return;
 		}

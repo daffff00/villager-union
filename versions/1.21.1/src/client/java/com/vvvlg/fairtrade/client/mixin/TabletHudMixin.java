@@ -27,7 +27,8 @@ public class TabletHudMixin {
 
 	@Inject(method = "render", at = @At("HEAD"), cancellable = true)
 	private void fairtrade$nothingOverTablet(GuiGraphics graphics, DeltaTracker deltaTracker, CallbackInfo ci) {
-		if (HandAnimations.readsTablet() || com.vvvlg.fairtrade.client.winter.FirView.active()) {
+		if (HandAnimations.readsTablet() || com.vvvlg.fairtrade.client.winter.FirView.active()
+			|| net.minecraft.client.Minecraft.getInstance().screen instanceof com.vvvlg.fairtrade.client.ledger.LedgerBookScreen book && book.printed()) {
 			ci.cancel();
 		}
 	}
