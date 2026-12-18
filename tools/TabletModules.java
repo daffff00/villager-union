@@ -52,10 +52,22 @@ public class TabletModules {
 		// The ender seal: an obsidian block at the corner with an ender pearl set in it, its dark eye looking out.
 		modules.put("stamp", List.of(box(-1.2, 0.1, 0.1, 0.6, 1.7, 2.7, OBSIDIAN), box(-2.4, 0.2, 0.4, -1.2, 1.6, 2.4, PEARL),
 			box(-2.5, 0.6, 1.0, -2.4, 1.2, 1.8, PEARL_DARK), box(-1.3, 1.7, 0.6, 0.1, 1.9, 2.2, AMETHYST)));
-		// The bell antenna: a copper rod off the top corner with an amethyst at its tip, that hears the village's bell.
-		modules.put("link", List.of(box(13.6, 0.3, 13.2, 15.4, 1.1, 15.4, COPPER), box(15.4, 0.5, 14.1, 19.4, 0.9, 14.5, COPPER),
-			box(19.4, 0.3, 13.9, 20.6, 1.1, 14.7, AMETHYST), box(19.6, 0.4, 13.95, 20.4, 1.0, 14.15, AMETHYST_LIGHT)));
+		// The bell antenna, that hears the village's bell: a copper rod out of the compass's corner, half way between the
+		// frame's two edges there (as the tablet is drawn in the hand), an amethyst at its tip.
+		List<Box> link = new ArrayList<>(List.of(box(15.4, 0.25, -0.7, 16.6, 1.2, 0.5, COPPER)));
+		for (int step = 0; step < 9; step++) {
+			link.add(box(16.1 + 0.5 * step, 0.5, -0.6 - 0.5 * step, 16.7 + 0.5 * step, 1.0, -0.5 * step, step == 4 ? BRASS : COPPER));
+		}
+		link.add(new Box(20.4, 0.3, -5.4, 21.6, 1.3, -4.2, AMETHYST, 5));
+		link.add(new Box(21.0, 1.3, -5.1, 21.4, 1.4, -4.7, AMETHYST_LIGHT, 5));
+		modules.put("link", link);
 		return modules;
+	}
+
+	/** The bell antenna as an item: a copper rod on its foot, an amethyst at its tip. */
+	private static List<Box> linkItem() {
+		return List.of(box(13.6, 0.3, 13.2, 15.4, 1.1, 15.4, COPPER), box(15.4, 0.5, 14.1, 19.4, 0.9, 14.5, COPPER),
+			box(19.4, 0.3, 13.9, 20.6, 1.1, 14.7, AMETHYST), box(19.6, 0.4, 13.95, 20.4, 1.0, 14.15, AMETHYST_LIGHT));
 	}
 
 	private static List<Box> lamp(int color, int light) {
@@ -69,7 +81,7 @@ public class TabletModules {
 			// The display of the tablet, so that it stays on it however the tablet is held.
 			write(ASSETS.resolve("models/item/tablet/module_" + module.getKey() + ".json"), model("fairtrade:item/tablet/paper_2", module.getValue(), ""));
 			if (!module.getKey().equals("lamp_out")) {
-				write(ASSETS.resolve("models/item/tablet_" + module.getKey() + ".json"), model(null, larger(module.getValue()), DISPLAY));
+				write(ASSETS.resolve("models/item/tablet_" + module.getKey() + ".json"), model(null, larger(module.getKey().equals("link") ? linkItem() : module.getValue()), DISPLAY));
 				write(ASSETS.resolve("items/tablet_" + module.getKey() + ".json"),
 					"{\n\t\"model\": { \"type\": \"minecraft:model\", \"model\": \"fairtrade:item/tablet_" + module.getKey() + "\" }\n}\n");
 			}

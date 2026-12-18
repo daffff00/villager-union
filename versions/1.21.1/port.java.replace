@@ -218,7 +218,7 @@ new ItemParticleOption\(ParticleTypes\.ITEM, Items\.(\w+)\) => new ItemParticleO
 {**/FirBlock.java} super\.affectNeighborsAfterRemoval\(state, level, pos, movedByPiston\); => super.onRemove(state, world, pos, newState, movedByPiston);
 
 # --- The ledger and the tablet in the hand (HandAnimations, TabletInHand, LedgerInHand, LedgerMotion, SheetInk,
-# TabletFittings, TabletBell): 26.x's submit calls over 1.21.1's buffers (client/version: Submits, LightCoordsUtil,
+# TabletFittings, TabletBell, TabletAntenna, GearBoxes): 26.x's submit calls over 1.21.1's buffers (client/version: Submits, LightCoordsUtil,
 # MapRenderState, HandView), its item model property read by ItemFrames (RangeSelectItemModelProperty). The hand's mixin
 # and the HUD's are files of this version.
 import net\.minecraft\.client\.renderer\.SubmitNodeCollector; => import com.vvvlg.fairtrade.client.version.Submits;

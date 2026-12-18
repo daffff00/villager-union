@@ -1,8 +1,6 @@
 package com.vvvlg.fairtrade.client.union;
 
 import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.blaze3d.vertex.VertexConsumer;
-import com.vvvlg.fairtrade.FairTrade;
 
 import java.util.EnumMap;
 import java.util.Map;
@@ -10,7 +8,6 @@ import java.util.Map;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.rendertype.RenderTypes;
-import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.HumanoidArm;
 import net.minecraft.world.phys.Vec3;
 
@@ -29,7 +26,6 @@ import org.joml.Vector3f;
  * its frame lies along the world: down is down. The swing is worked out there, in blocks, from the eye.
  */
 public final class TabletBell {
-	private static final Identifier WHITE = FairTrade.id("textures/misc/white.png");
 	/**
 	 * On the model, in its pixels: the pin it hangs from, on a little arm out of the rim's edge, and the board it must not
 	 * go into. The edge there is the frame's right as the tablet is read, low on it, by rim pixel 110 down (see
@@ -100,8 +96,8 @@ public final class TabletBell {
 		poseStack.pushPose();
 		poseStack.translate(PIN.x, PIN.y, PIN.z);
 		poseStack.mulPose(hanging(way));
-		collector.order(3).submitCustomGeometry(poseStack, RenderTypes.text(WHITE), (pose, buffer) -> {
-			Boxes boxes = new Boxes(pose, buffer, light);
+		collector.order(3).submitCustomGeometry(poseStack, RenderTypes.text(GearBoxes.WHITE), (pose, buffer) -> {
+			GearBoxes boxes = new GearBoxes(pose, buffer, light);
 			// A short chain of two links, the second across the first.
 			for (int link = 0; link < 2; link++) {
 				float top = -0.3F * link;
@@ -122,8 +118,8 @@ public final class TabletBell {
 	private static void bracket(PoseStack poseStack, SubmitNodeCollector collector, int light) {
 		poseStack.pushPose();
 		poseStack.translate((EDGE + PIN.x) / 2.0F, PIN.y, PIN.z);
-		collector.order(3).submitCustomGeometry(poseStack, RenderTypes.text(WHITE), (pose, buffer) -> {
-			Boxes boxes = new Boxes(pose, buffer, light);
+		collector.order(3).submitCustomGeometry(poseStack, RenderTypes.text(GearBoxes.WHITE), (pose, buffer) -> {
+			GearBoxes boxes = new GearBoxes(pose, buffer, light);
 			float half = (EDGE - PIN.x) / 2.0F;
 			boxes.add(half + 0.06F, -0.07F, 0.07F, 0.07F, BRASS);
 			boxes.at(half - 0.02F, 0.0F);
@@ -276,55 +272,5 @@ public final class TabletBell {
 		}
 
 		return true;
-	}
-
-	/** Coloured boxes around the bell's own up axis, each face a little darker by the way it looks, both ways round. */
-	private static final class Boxes {
-		private static final float[] SHADES = {0.62F, 1.0F, 0.8F, 0.8F, 0.7F, 0.7F};
-		private final PoseStack.Pose pose;
-		private final VertexConsumer buffer;
-		private final int light;
-		private float shiftX;
-		private float shiftZ;
-
-		Boxes(PoseStack.Pose pose, VertexConsumer buffer, int light) {
-			this.pose = pose;
-			this.buffer = buffer;
-			this.light = light;
-		}
-
-		void at(float x, float z) {
-			this.shiftX = x;
-			this.shiftZ = z;
-		}
-
-		/** A box half this wide each way across, from bottom to top. */
-		void add(float halfX, float bottom, float halfZ, float top, int argb) {
-			float x0 = this.shiftX - halfX;
-			float x1 = this.shiftX + halfX;
-			float z0 = this.shiftZ - halfZ;
-			float z1 = this.shiftZ + halfZ;
-			float[][][] faces = {
-				{{x0, bottom, z0}, {x1, bottom, z0}, {x1, bottom, z1}, {x0, bottom, z1}},
-				{{x0, top, z0}, {x0, top, z1}, {x1, top, z1}, {x1, top, z0}},
-				{{x0, bottom, z0}, {x0, top, z0}, {x1, top, z0}, {x1, bottom, z0}},
-				{{x0, bottom, z1}, {x1, bottom, z1}, {x1, top, z1}, {x0, top, z1}},
-				{{x0, bottom, z0}, {x0, bottom, z1}, {x0, top, z1}, {x0, top, z0}},
-				{{x1, bottom, z0}, {x1, top, z0}, {x1, top, z1}, {x1, bottom, z1}}};
-			for (int face = 0; face < faces.length; face++) {
-				int color = shaded(argb, SHADES[face]);
-				for (int corner = 0; corner < 8; corner++) {
-					float[] at = faces[face][corner < 4 ? corner : 7 - corner];
-					this.buffer.addVertex(this.pose, at[0], at[1], at[2]).setColor(color).setUv(0.5F, 0.5F).setLight(this.light);
-				}
-			}
-		}
-
-		private static int shaded(int argb, float shade) {
-			int red = (int) ((argb >> 16 & 0xFF) * shade);
-			int green = (int) ((argb >> 8 & 0xFF) * shade);
-			int blue = (int) ((argb & 0xFF) * shade);
-			return argb & 0xFF000000 | red << 16 | green << 8 | blue;
-		}
 	}
 }

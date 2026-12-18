@@ -330,10 +330,22 @@ public class TabletTest implements FabricClientGameTest {
 		context.runOnClient(mc -> mc.options.setCameraType(CameraType.THIRD_PERSON_BACK));
 		context.waitTicks(20);
 		context.takeScreenshot("fairtrade_modules_screen_flat");
-		context.runOnClient(mc -> {
-			mc.options.setCameraType(CameraType.FIRST_PERSON);
-			mc.gui.setScreen(null);
+
+		// All seven on: the antenna stands from its corner, the map lies rolled on the frame.
+		server.runOnServer(s -> {
+			ItemStack tablet = player(s).getMainHandItem();
+			for (TabletModule module : List.of(TabletModule.MAP, TabletModule.LINK, TabletModule.BELL, TabletModule.STAMP)) {
+				if (!TabletModules.on(tablet).contains(module)) {
+					require(TabletModules.putOn(tablet, FairTradeContent.tabletModule(module)), module + " didn't go on");
+				}
+			}
 		});
+		context.waitTicks(10);
+		context.takeScreenshot("fairtrade_modules_screen_full_flat");
+		context.runOnClient(mc -> mc.options.setCameraType(CameraType.FIRST_PERSON));
+		context.waitTicks(20);
+		context.takeScreenshot("fairtrade_modules_screen_full");
+		context.runOnClient(mc -> mc.gui.setScreen(null));
 		server.runCommand("gamemode survival @a");
 		context.waitTicks(10);
 	}

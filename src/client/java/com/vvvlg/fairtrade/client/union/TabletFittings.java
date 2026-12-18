@@ -7,9 +7,12 @@ import com.vvvlg.fairtrade.content.TabletModules;
 import java.util.List;
 
 import net.minecraft.client.renderer.SubmitNodeCollector;
+import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.util.LightCoordsUtil;
 import net.minecraft.world.entity.HumanoidArm;
 import net.minecraft.world.item.ItemStack;
+
+import org.joml.Matrix4f;
 
 /** Inlaid hardware on the hand model. The rim is 228 x 168, the paper occupies [28,204) x [18,146). */
 final class TabletFittings {
@@ -43,8 +46,6 @@ final class TabletFittings {
 	private static final SheetInk CLIP = clip().flattened(WIDTH, HEIGHT);
 	private static final SheetInk DIAL = dial().flattened(WIDTH, HEIGHT);
 	private static final SheetInk SEAL = seal().flattened(WIDTH, HEIGHT);
-	private static final SheetInk MAP = map().flattened(WIDTH, HEIGHT, true);
-	private static final SheetInk ANTENNA = antenna().flattened(WIDTH, HEIGHT, true);
 	private static final SheetInk AMBER = lamp(0xFFDD9134, 0xFFFFCE60).flattened(WIDTH, HEIGHT);
 	private static final SheetInk BRIGHT = lamp(0xFFFFC14D, 0xFFFFF1C0).flattened(WIDTH, HEIGHT);
 	private static final SheetInk OFF = lamp(0xFF58352A, 0xFF935138).flattened(WIDTH, HEIGHT);
@@ -69,10 +70,10 @@ final class TabletFittings {
 			SEAL.submit(pose, collector, RIM, 2, ambient);
 		}
 		if (modules.contains(TabletModule.MAP)) {
-			MAP.submit(pose, collector, RIM, 2, ambient);
+			scroll(pose, collector, light);
 		}
 		if (modules.contains(TabletModule.LINK)) {
-			ANTENNA.submit(pose, collector, RIM, 2, ambient);
+			TabletAntenna.draw(pose, collector, arm, light);
 		}
 		if (modules.contains(TabletModule.LAMP) || modules.contains(TabletModule.GLOW_LAMP)) {
 			SheetInk lens = lamp == 0 ? OFF : modules.contains(TabletModule.GLOW_LAMP) ? AMBER : BRIGHT;
@@ -82,6 +83,44 @@ final class TabletFittings {
 		if (modules.contains(TabletModule.BELL)) {
 			TabletBell.draw(pose, collector, arm, light, swing);
 		}
+	}
+
+	/**
+	 * The map module: a map rolled up along the bottom of the frame, lying on the rim (by rim pixels 38 to 194 across,
+	 * 158 down), held by two brass straps. Cream paper with a patch of land and of sea and a path on top, a red ribbon
+	 * tied round the middle, the roll's ends showing, copper knobs on its rod.
+	 */
+	private static void scroll(PoseStack pose, SubmitNodeCollector collector, int light) {
+		pose.pushPose();
+		pose.translate(7.5F, SheetInk.TOP + 0.5F, 0.25F);
+		// Its length along the board's x: up is the roll's own y, -x is towards the reader.
+		pose.mulPose(new Matrix4f().rotationZ((float) Math.toRadians(-90.0)));
+		collector.order(3).submitCustomGeometry(pose, RenderTypes.text(GearBoxes.WHITE), (at, buffer) -> {
+			GearBoxes boxes = new GearBoxes(at, buffer, light);
+			boxes.round(0.5F, -4.6F, 4.6F, 0xFFE6D9B0);
+			for (int end : new int[] {-1, 1}) {
+				boxes.round(0.44F, end < 0 ? -4.72F : 4.6F, end < 0 ? -4.6F : 4.72F, 0xFFC9B98F);
+				boxes.round(0.13F, end < 0 ? -4.76F : 4.72F, end < 0 ? -4.72F : 4.76F, 0xFF8C7A55);
+				boxes.round(0.17F, end < 0 ? -5.1F : 4.76F, end < 0 ? -4.76F : 5.1F, COPPER);
+				boxes.round(0.28F, end < 0 ? -5.42F : 5.1F, end < 0 ? -5.1F : 5.42F, EDGE);
+				boxes.round(0.56F, end * 3.8F - 0.16F, end * 3.8F + 0.16F, BRASS);
+			}
+
+			// Land and sea and a path between them, on the side the reader sees.
+			boxes.box(-0.53F, -3.5F, -0.18F, -0.49F, -1.5F, 0.16F, 0xFF7FA650);
+			boxes.box(-0.54F, -2.9F, -0.08F, -0.5F, -2.1F, 0.19F, 0xFF6C9443);
+			boxes.box(-0.53F, 1.1F, -0.19F, -0.49F, 3.3F, 0.17F, 0xFF4A78C2);
+			boxes.box(-0.54F, 1.7F, -0.06F, -0.5F, 2.7F, 0.12F, 0xFF6C95D6);
+			for (float y : new float[] {-1.25F, -0.85F, 0.55F, 0.9F}) {
+				boxes.box(-0.535F, y, -0.04F, -0.495F, y + 0.18F, 0.04F, 0xFF7A5230);
+			}
+
+			// The ribbon round the middle and its knot.
+			boxes.round(0.54F, -0.28F, 0.28F, 0xFFB3261E);
+			boxes.box(-0.78F, -0.42F, -0.14F, -0.5F, 0.42F, 0.14F, 0xFFD9453A);
+			boxes.box(-0.84F, -0.12F, -0.1F, -0.74F, 0.12F, 0.1F, 0xFFB3261E);
+		});
+		pose.popPose();
 	}
 
 	private static SheetInk frame() {
@@ -200,43 +239,4 @@ final class TabletFittings {
 		ink.fill(214, 155, 216, 157, 0xFF041A16);
 		return ink;
 	}
-
-	/** A map rolled up along the bottom of the frame: cream paper, a patch of land and of sea, a red ribbon, copper caps. */
-	private static SheetInk map() {
-		SheetInk ink = new SheetInk(1);
-		ink.fill(38, 150, 194, 166, SHADE);
-		ink.fill(40, 151, 192, 165, 0xFFD9CBA0);
-		ink.fill(40, 151, 192, 153, 0xFFEFE3C0);
-		ink.fill(40, 162, 192, 165, 0xFFB5A57A);
-		ink.fill(52, 154, 70, 161, 0xFF7FA650);
-		ink.fill(60, 156, 86, 160, 0xFF6C9443);
-		ink.fill(140, 154, 178, 161, 0xFF4A78C2);
-		ink.fill(150, 156, 170, 159, 0xFF6C95D6);
-		ink.fill(96, 155, 104, 158, 0xFF7A5230);
-		ink.fill(124, 156, 130, 159, 0xFF7A5230);
-		ink.fill(112, 149, 119, 167, 0xFFB3261E);
-		ink.fill(113, 149, 115, 167, 0xFFD9453A);
-		ink.fill(34, 150, 40, 166, COPPER);
-		ink.fill(192, 150, 198, 166, COPPER);
-		return ink;
-	}
-
-	/** The bell antenna on the top of the frame: a copper base, an amethyst on it, and the waves it hears. */
-	private static SheetInk antenna() {
-		SheetInk ink = new SheetInk(1);
-		ink.fill(170, 9, 196, 15, SHADE);
-		ink.fill(171, 10, 195, 14, COPPER);
-		ink.fill(171, 10, 195, 11, EDGE);
-		ink.fill(180, 2, 186, 10, 0xFF5B3A86);
-		ink.fill(181, 1, 185, 9, 0xFF8A55C2);
-		ink.fill(182, 2, 183, 7, 0xFFC9A2EE);
-		for (int wave = 0; wave < 3; wave++) {
-			int reach = 7 + wave * 5;
-			int color = wave == 0 ? 0xFFC9A2EE : wave == 1 ? 0xC08A55C2 : 0x805B3A86;
-			ink.fill(183 - reach, 4 - wave, 183 - reach + 2, 9 - wave, color);
-			ink.fill(183 + reach - 1, 4 - wave, 183 + reach + 1, 9 - wave, color);
-		}
-		return ink;
-	}
-
 }

@@ -73,7 +73,7 @@ public class TabletModulesScreen extends Screen {
 		COMPASS(true, 14, 14, TabletModule.COMPASS),
 		LIGHT(true, 55, 9, TabletModule.GLOW_LAMP, TabletModule.LAMP),
 		CLIP(true, 17, 84, TabletModule.CLIP),
-		LINK(false, 183, 6, TabletModule.LINK),
+		LINK(false, 2, 2, TabletModule.LINK),
 		MAP(false, 116, 158, TabletModule.MAP),
 		BELL(false, 230, 112, TabletModule.BELL),
 		STAMP(false, 214, 155, TabletModule.STAMP);
@@ -512,16 +512,19 @@ public class TabletModulesScreen extends Screen {
 		if (on.contains(TabletModule.MAP)) {
 			// A map rolled up along the bottom edge: land, sea and a red ribbon.
 			this.rect(graphics, p, 40, 154, 192, 168, 0xFFD9CBA0);
-			this.rect(graphics, p, 52, 157, 86, 165, 0xFF7FA650);
-			this.rect(graphics, p, 140, 157, 178, 165, 0xFF4A78C2);
+			this.rect(graphics, p, 52, 157, 86, 165, 0xFF4A78C2);
+			this.rect(graphics, p, 140, 157, 178, 165, 0xFF7FA650);
 			this.rect(graphics, p, 112, 152, 120, 170, 0xFFB3261E);
 		}
 
 		if (on.contains(TabletModule.LINK)) {
-			// The antenna on the top of the frame: a copper base and an amethyst on it.
-			this.rect(graphics, p, 171, 10, 195, 14, 0xFFC0704A);
-			this.rect(graphics, p, 181, 1, 185, 9, 0xFF8A55C2);
-			this.rect(graphics, p, 182, 2, 183, 7, 0xFFC9A2EE);
+			// The antenna out of the corner by the compass, up and out: a copper cap and mast, an amethyst at its tip.
+			this.rect(graphics, p, -3, -3, 6, 6, 0xFFB26740);
+			for (int step = 0; step < 16; step += 2) {
+				this.rect(graphics, p, -5 - step, -5 - step, -2 - step, -2 - step, step == 8 ? 0xFFEEAB6A : 0xFFC0704A);
+			}
+			this.rect(graphics, p, -26, -26, -18, -18, 0xFF8A55C2);
+			this.rect(graphics, p, -25, -25, -22, -22, 0xFFC9A2EE);
 		}
 
 		if (on.contains(TabletModule.BELL)) {
