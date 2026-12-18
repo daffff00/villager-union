@@ -77,8 +77,11 @@ For Minecraft **26.2**, **26.3** and **1.21.1**, on Fabric and NeoForge. Worlds 
     a dust, up to 8); it burns only in a hand and in the dark. There is room for one lamp.
   - *Bell*: rings and swings hard when the village near you gets angrier. *Compass*: its needle points to the bell, and far from one to
     the nearest village that knows you. *Map*: a page with the village seen from above, like a vanilla map, each
-    shop outlined in yellow as its house, the bell and you. On the frame it is a rolled map along the bottom edge.
-  - *Bell antenna* (lightning rod, amethyst shard, redstone): read the tablet once by a village's bell and it keeps
+    shop outlined in yellow as its house, the bell and you. On the frame it is a rolled map in 3D along the bottom
+    edge: copper knobs, brass straps, a patch of land and of sea, a red ribbon.
+  - *Bell antenna* (lightning rod, amethyst shard, redstone): a copper mast in 3D out of the compass's corner, a
+    faintly glowing amethyst at its tip; it stands up whether you hold the tablet or read it, and springs a little as
+    you walk. Read the tablet once by a village's bell and it keeps
     hearing that bell from afar, even when the village isn't loaded. Its affairs, the rally news and the map reach
     you anywhere in that world (`rallies.tablet_link_range`, 0 for no limit). Without it the tablet still reads only
     the bell within 64 blocks.
@@ -88,7 +91,7 @@ For Minecraft **26.2**, **26.3** and **1.21.1**, on Fabric and NeoForge. Worlds 
     ink sac; an obsidian seal with a pearl on the frame): a petition comes onto the tablet by itself, and you can sign
     or refuse it from anywhere, even when the village isn't loaded.
 - **Firs to dress.** Three firs: a little one in a pot (one block), a fir (two blocks) and a big fir for the village
-  square (three blocks), crafted from spruce leaves: fluffy spruces of drooping branches with snow on them.
+  square (four blocks), crafted from spruce leaves: fluffy spruces of drooping branches with snow on them.
   Right-click one (or Shift+right-click) to dress it: the camera leaves your eyes and comes to stand before the fir,
   and the places on its branches light up. Your ornaments lie in a strip below: pick one, or drag it, and click a
   lit place to hang it; click it again to take it back; the star goes on the top. Drag the mouse to walk round the
@@ -101,6 +104,12 @@ For Minecraft **26.2**, **26.3** and **1.21.1**, on Fabric and NeoForge. Worlds 
   stockings and in the elder's holiday gifts, the star and the garlands more often among those who are one of the
   village. On the New Year about every other wandering trader also sells a couple of them for emeralds, at the top
   of its list (the holiday file's `wares`).
+- **A huge fir in rich villages.** On the New Year a rich village puts up a huge fir, eight blocks tall, by its bell
+  when a player is near: on free level ground (never a path, a field or anything built), dressed with the star,
+  lights, tinsel and baubles, and shining at night. Its ornaments are the village's and stay on, but you can hang
+  your own on the free places. It can't be broken but in creative. After January 7 it goes (your own ornaments
+  drop) and comes back next New Year. There is one in the creative tab, but no recipe. Settings
+  `holidays.village_fir` and `holidays.village_fir_radius` (how far from the bell it may stand, 12).
 - **Holiday stockings.** A stocking (red and white wool, string) hangs on a wall. About every 3 days
   (`holidays.stocking_days`, 0 for never), all year, a small gift turns up in it: sweets, berries, fireworks,
   snowballs, candles, a lantern, an emerald or two, now and then a name tag or a cake, or an ornament for the fir.
