@@ -268,11 +268,48 @@ public class TabletTest implements FabricClientGameTest {
 			context.takeScreenshot("fairtrade_live_turning_" + ms);
 		}
 
-		// Turned over, the sheets stay thrown back over the clip, not gone.
-		require(context.computeOnClient(mc -> ((UnionTabletScreen) mc.gui.screen()).thrownBack()), "the turned sheets are gone");
-		context.runOnClient(mc -> ((UnionTabletScreen) mc.gui.screen()).freezeAt(FOLDING + 2000));
+		// Turned over, the sheets stay thrown back over the clip, one for each page before; to the first page they come back.
+		int[] thrown = new int[4];
+		for (int page = 0; page < 4; page++) {
+			int at = page;
+			context.runOnClient(mc -> {
+				UnionTabletScreen screen = (UnionTabletScreen) mc.gui.screen();
+				screen.skipAnimation();
+				screen.freezeAt(FOLDING + 4000 * (at + 1));
+				screen.flip();
+				screen.freezeAt(FOLDING + 4000 * (at + 1) + 2000);
+			});
+			context.waitTicks(1);
+			thrown[page] = context.computeOnClient(mc -> ((UnionTabletScreen) mc.gui.screen()).thrownBack());
+		}
+
+		// Without the map's module three pages here: no more sheets thrown back than pages before the last.
+		int most = java.util.Arrays.stream(thrown).max().orElse(0);
+		for (int page = 1; page < thrown.length; page++) {
+			require(thrown[page] == thrown[page - 1] + 1 || thrown[page] == 0 && thrown[page - 1] == most,
+				"the sheets thrown back, page by page: " + java.util.Arrays.toString(thrown));
+		}
+
+		require(most >= 2, "the sheets thrown back, page by page: " + java.util.Arrays.toString(thrown));
+		context.runOnClient(mc -> {
+			UnionTabletScreen screen = (UnionTabletScreen) mc.gui.screen();
+			for (int i = 0; i < 4 && screen.thrownBack() != most; i++) {
+				screen.flip();
+				screen.skipAnimation();
+			}
+		});
 		context.waitTicks(1);
 		context.takeScreenshot("fairtrade_live_thrown_back");
+		context.runOnClient(mc -> {
+			UnionTabletScreen screen = (UnionTabletScreen) mc.gui.screen();
+			screen.skipAnimation();
+			screen.freezeAt(FOLDING + 30000);
+			screen.flip();
+			screen.freezeAt(FOLDING + 30000 + 150);
+		});
+		context.waitTicks(1);
+		require(context.computeOnClient(mc -> ((UnionTabletScreen) mc.gui.screen()).returning()) >= 0.0, "the sheets don't come back");
+		context.takeScreenshot("fairtrade_live_coming_back");
 
 		context.runOnClient(mc -> {
 			UnionTabletScreen screen = (UnionTabletScreen) mc.gui.screen();

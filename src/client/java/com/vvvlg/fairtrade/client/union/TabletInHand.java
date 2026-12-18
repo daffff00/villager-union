@@ -418,14 +418,22 @@ public final class TabletInHand {
 			over.submit(poseStack, collector, flat, 5, light);
 		}
 
-		// The sheets turned before hang thrown back over the clip, under the one being turned now.
-		if (read.thrownBack()) {
-			SheetInk.turned(poseStack, collector, new PageCurl(1.0, SheetInk.LENGTH), 6, light, false);
+		// The sheets of the pages before hang thrown back over the clip, each over the one before, under the one being
+		// turned now; on the way to the first page they all come back.
+		int thrown = read.thrownBack();
+		for (int before = 0; before < thrown; before++) {
+			SheetInk.turned(poseStack, collector, new PageCurl(1.0, SheetInk.LENGTH, before), 6, light, false);
+		}
+
+		double returning = read.returning();
+		int sheets = read.returningSheets();
+		for (int before = 0; returning >= 0.0 && before < sheets; before++) {
+			SheetInk.turned(poseStack, collector, new PageCurl(1.0 - returning, SheetInk.LENGTH, before), 6, light, before == sheets - 1);
 		}
 
 		double turning = read.turning();
 		if (turning >= 0.0) {
-			PageCurl curl = new PageCurl(turning, SheetInk.LENGTH);
+			PageCurl curl = new PageCurl(turning, SheetInk.LENGTH, thrown);
 			SheetInk.turned(poseStack, collector, curl, 7, light, true);
 			SheetInk before = new SheetInk(1.0);
 			read.drawTurned(before);

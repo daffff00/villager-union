@@ -132,8 +132,8 @@ public class UnionTabletScreen extends Screen {
 	/** The page before, while it is turned over, and since when. */
 	private List<ChalkSketch.Mark> turned = List.of();
 	private double foldStart = -FOLD_MS;
-	/** How many sheets have been turned since the tablet was opened: they hang thrown back over the clip. */
-	private int flips;
+	/** How many sheets thrown back over the clip are coming back over the first page; none while one is turned over. */
+	private int unfold;
 	/** When the board last started to grow or shrink, in milliseconds after opening. */
 	private double growStart = -GROW_MS;
 	private int scroll;
@@ -276,12 +276,39 @@ public class UnionTabletScreen extends Screen {
 
 	/** On the item: how far over the clip the page before has gone, 0 to 1; negative when none is being turned. */
 	double turning() {
-		return this.folding() ? (this.now() - this.foldStart) / FOLD_MS : -1.0;
+		return this.folding() && this.unfold == 0 ? (this.now() - this.foldStart) / FOLD_MS : -1.0;
 	}
 
-	/** On the item: whether turned sheets hang thrown back over the clip (one still being turned isn't there yet). */
-	public boolean thrownBack() {
-		return this.flips > (this.folding() ? 1 : 0);
+	/**
+	 * On the item: how many sheets hang thrown back over the clip, one for each page before this one (one still being
+	 * turned over isn't one yet; none while they all come back).
+	 */
+	public int thrownBack() {
+		return this.folding() && this.unfold > 0 ? 0 : Math.max(0, this.depth(this.side) - (this.folding() ? 1 : 0));
+	}
+
+	/** On the item: how far back the sheets thrown over the clip have come, 0 to 1, on the way to the first page; else negative. */
+	public double returning() {
+		return this.folding() && this.unfold > 0 ? (this.now() - this.foldStart) / FOLD_MS : -1.0;
+	}
+
+	/** How many sheets come back over the first page. */
+	int returningSheets() {
+		return this.unfold;
+	}
+
+	/** How many pages come before this one: as many sheets are thrown back over the clip. */
+	private int depth(Side page) {
+		Side at = Side.AFFAIRS;
+		for (int depth = 0; depth < Side.values().length; depth++) {
+			if (at == page) {
+				return depth;
+			}
+
+			at = this.next(at);
+		}
+
+		return 0;
 	}
 
 	/** Shows the page all at once, the board in place. */
@@ -438,7 +465,11 @@ public class UnionTabletScreen extends Screen {
 
 	/** The page after this one; "Villages" only with village trust on (the server sent some). */
 	private Side next() {
-		return switch (this.side) {
+		return this.next(this.side);
+	}
+
+	private Side next(Side page) {
+		return switch (page) {
 			case AFFAIRS -> Side.VILLAGERS;
 			case VILLAGERS -> this.data.villages().isEmpty() ? this.afterVillages() : Side.VILLAGES;
 			case VILLAGES -> this.afterVillages();
@@ -473,11 +504,13 @@ public class UnionTabletScreen extends Screen {
 
 	/** Turns to the next short page; the one before folds up over the clip, the board stays. */
 	public void flip() {
+		Side before = this.side;
 		this.side = this.next();
 		this.scroll = 0;
 		this.turned = this.marks;
 		this.foldStart = this.now();
-		this.flips++;
+		// Back to the first page all the sheets thrown over the clip come back; any other page, one more goes over.
+		this.unfold = this.side == Side.AFFAIRS ? this.depth(before) : 0;
 		this.minecraft.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.BOOK_PAGE_TURN, 1.0F, 0.6F));
 		this.newPage();
 		if (this.toggle != null) {
