@@ -83,7 +83,8 @@ For Minecraft **26.2**, **26.3** and **1.21.1**, on Fabric and NeoForge. Worlds 
     the nearest village that knows you. *Map*: a page with the village seen from above, like a vanilla map, filling the
     page: drag it to move it, right-click or turn the wheel to bring it nearer where the mouse is; a shop's house (its
     room or stall round the workstation, to the walls) is outlined in yellow while the mouse is on it or on its sign, with who
-    works there and how far (a villager kept in a boat, who never reaches its workstation, is there too). Close the tablet on the map page, and the tablet in your hand
+    works there and how far (a villager kept in a boat, who never reaches its workstation, is there too; the farmer's sign
+    is a straw hat now, the ear of wheat looked like a fir). Close the tablet on the map page, and the tablet in your hand
     keeps showing the map round you as you walk. On the frame it is a rolled map in 3D held by copper clamps on the
     bottom end: copper knobs, brass straps, a patch of land and of sea, a red ribbon.
   - *Bell antenna* (lightning rod, amethyst shard, redstone): a copper mast in 3D at the top right corner, a

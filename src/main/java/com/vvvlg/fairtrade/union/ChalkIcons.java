@@ -42,9 +42,9 @@ public final class ChalkIcons {
 
 	// ---- Professions: what each one works with ------------------------------------------------------------------------
 
-	/** An ear of wheat: the stem, grains on either side. */
-	public static final List<Stroke> FARMER = paths(new int[] {6, 11, 6, 1}, new int[] {6, 3, 3, 1}, new int[] {6, 6, 3, 4},
-		new int[] {6, 9, 3, 7}, new int[] {6, 4, 9, 2}, new int[] {6, 7, 9, 5});
+	/** A straw hat, as the farmer wears: the flat-topped crown, its band, the wide brim (an ear of wheat looked like a fir). */
+	public static final List<Stroke> FARMER = paths(new int[] {3, 8, 4, 3, 8, 3, 9, 8}, new int[] {1, 8, 11, 8},
+		new int[] {1, 8, 3, 10, 9, 10, 11, 8}, new int[] {4, 6, 8, 6});
 	/** A fish, its tail to the right. */
 	public static final List<Stroke> FISHERMAN = paths(new int[] {1, 6, 4, 3, 8, 4, 9, 6, 8, 8, 4, 9, 1, 6}, new int[] {9, 6, 11, 4, 11, 8, 9, 6});
 	/** Shears: two blades crossing, a handle to each. */
