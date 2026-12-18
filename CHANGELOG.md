@@ -82,7 +82,7 @@ For Minecraft **26.2**, **26.3** and **1.21.1**, on Fabric and NeoForge. Worlds 
   - *Bell*: rings and swings hard when the village near you gets angrier. *Compass*: its needle points to the bell, and far from one to
     the nearest village that knows you. *Map*: a page with the village seen from above, like a vanilla map, filling the
     page: drag it to move it, right-click or turn the wheel to bring it nearer where the mouse is; a shop's house (its
-    room round the workstation, to the walls) is outlined in yellow while the mouse is on it or on its sign, with who
+    room or stall round the workstation, to the walls) is outlined in yellow while the mouse is on it or on its sign, with who
     works there and how far. Close the tablet on the map page, and the tablet in your hand
     keeps showing the map round you as you walk. On the frame it is a rolled map in 3D held by copper clamps on the
     bottom end: copper knobs, brass straps, a patch of land and of sea, a red ribbon.

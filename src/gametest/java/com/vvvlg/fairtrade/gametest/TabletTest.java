@@ -146,7 +146,8 @@ public class TabletTest implements FabricClientGameTest {
 
 	/**
 	 * The map's houses: two shops in a row under one roof, a wall between them. Each gets its own room on the map, to its
-	 * walls; neither runs through the wall into the other's (as the first used to take half the next room).
+	 * walls; neither runs through the wall into the other's (as the first used to take half the next room). Then two
+	 * market stalls open to the street under one long roof: each is its stall, not the eaves round it nor the way between.
 	 */
 	private void houses(TestServerContext server) {
 		server.runOnServer(s -> {
@@ -173,6 +174,33 @@ public class TabletTest implements FabricClientGameTest {
 				}
 			} finally {
 				fill(level, middle.offset(-6, 0, -3), middle.offset(6, 3, 3), Blocks.AIR.defaultBlockState());
+			}
+
+			BlockPos left = middle.offset(-5, 1, -1);
+			BlockPos right = middle.offset(5, 1, -1);
+			try {
+				fill(level, middle.offset(-9, 0, -4), middle.offset(9, 0, 4), Blocks.STONE.defaultBlockState());
+				fill(level, middle.offset(-9, 4, -4), middle.offset(9, 4, 4), Blocks.STONE.defaultBlockState());
+				for (int side : new int[] {-1, 1}) {
+					fill(level, middle.offset(side * 8, 1, -2), middle.offset(side * 8, 3, 2), Blocks.STONE.defaultBlockState());
+					fill(level, middle.offset(side * 2, 1, -2), middle.offset(side * 2, 3, 2), Blocks.STONE.defaultBlockState());
+					fill(level, middle.offset(side * 8, 1, 2), middle.offset(side * 2, 3, 2), Blocks.STONE.defaultBlockState());
+				}
+
+				level.setBlockAndUpdate(left, Blocks.BARREL.defaultBlockState());
+				level.setBlockAndUpdate(right, Blocks.BARREL.defaultBlockState());
+				TabletMapPayload map = TabletMap.of(level, middle, List.of(left, right));
+				int size = 2 * map.radius() + 1;
+				for (int z = -4; z <= 4; z++) {
+					for (int x = -9; x <= 9; x++) {
+						int shop = map.shops()[(z + map.radius()) * size + x + map.radius()];
+						boolean stall = z >= -2 && z <= 1 && Math.abs(x) >= 3 && Math.abs(x) <= 7;
+						int expected = !stall ? 0 : x < 0 ? 1 : 2;
+						require(shop == expected, "the map's stall at " + x + ", " + z + ": " + shop + ", not " + expected);
+					}
+				}
+			} finally {
+				fill(level, middle.offset(-9, 0, -4), middle.offset(9, 4, 4), Blocks.AIR.defaultBlockState());
 			}
 		});
 	}
