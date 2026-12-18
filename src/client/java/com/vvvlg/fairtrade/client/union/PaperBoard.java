@@ -21,10 +21,10 @@ final class PaperBoard {
 	static final int RED = 0xB90A0A;
 	static final int GREEN = 0x147407;
 
-	static final int PAPER = 0xFFEEEEEE;
-	static final int PAPER_DARK = 0xFFE6E6E6;
-	private static final int PAPER_EDGE = 0xFFC9C9C9;
-	static final int PAPER_BACK = 0xFFDCDCDA;
+	static final int PAPER = 0xFFFFF1D4;
+	static final int PAPER_DARK = 0xFFF2E1BE;
+	private static final int PAPER_EDGE = 0xFFD3BF98;
+	static final int PAPER_BACK = 0xFFEAD7B0;
 	private static final int WOOD = 0xFF4B351C;
 	private static final int WOOD_LIGHT = 0xFF795831;
 	private static final int WOOD_DARK = 0xFF3B2A15;
