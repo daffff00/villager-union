@@ -13,7 +13,7 @@ public final class ChalkIcons {
 	/** The grid's size: points go from 0 to {@code GRID - 1}. */
 	public static final int GRID = 12;
 	public static final int MIN_STROKES = 4;
-	public static final int MAX_STROKES = 10;
+	public static final int MAX_STROKES = 12;
 	private static final String VANILLA = "minecraft:";
 
 	/** One straight stroke of chalk, from the first point to the second. */
@@ -42,9 +42,12 @@ public final class ChalkIcons {
 
 	// ---- Professions: what each one works with ------------------------------------------------------------------------
 
-	/** A straw hat, as the farmer wears: the flat-topped crown, its band, the wide brim (an ear of wheat looked like a fir). */
-	public static final List<Stroke> FARMER = paths(new int[] {3, 8, 4, 3, 8, 3, 9, 8}, new int[] {1, 8, 11, 8},
-		new int[] {1, 8, 3, 10, 9, 10, 11, 8}, new int[] {4, 6, 8, 6});
+	/**
+	 * An ear of wheat: a narrow ear on its stem, its awns fanned out above, a leaf. (Grains along the stem looked like a
+	 * fir, a straw hat like a boat.)
+	 */
+	public static final List<Stroke> FARMER = paths(new int[] {6, 11, 6, 7}, new int[] {6, 7, 5, 6, 5, 3, 6, 2, 7, 3, 7, 6, 6, 7},
+		new int[] {5, 4, 7, 4}, new int[] {6, 2, 4, 0}, new int[] {6, 2, 6, 0}, new int[] {6, 2, 8, 0}, new int[] {6, 10, 8, 8});
 	/** A fish, its tail to the right. */
 	public static final List<Stroke> FISHERMAN = paths(new int[] {1, 6, 4, 3, 8, 4, 9, 6, 8, 8, 4, 9, 1, 6}, new int[] {9, 6, 11, 4, 11, 8, 9, 6});
 	/** Shears: two blades crossing, a handle to each. */
