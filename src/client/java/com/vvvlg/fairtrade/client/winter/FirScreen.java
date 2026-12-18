@@ -10,6 +10,7 @@ import com.vvvlg.fairtrade.network.FirPayload;
 import java.util.List;
 
 import net.minecraft.client.Minecraft;
+import net.minecraft.core.BlockPos;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.MouseButtonEvent;
@@ -47,6 +48,11 @@ public class FirScreen extends Screen {
 	public FirScreen(FirPayload fir) {
 		super(Component.translatable("fairtrade.fir.title"));
 		this.fir = fir;
+	}
+
+	/** The fir's lowest block. */
+	public BlockPos foot() {
+		return this.fir.foot();
 	}
 
 	/** From the server: opens the fir's screen, or brings the open one up to date. */

@@ -23,6 +23,7 @@ import com.vvvlg.fairtrade.network.DebugPanelPayload;
 import com.vvvlg.fairtrade.network.ElderSlatePayload;
 import com.vvvlg.fairtrade.network.CalendarPayload;
 import com.vvvlg.fairtrade.network.GarlandsPayload;
+import com.vvvlg.fairtrade.network.PlayerBusyPayload;
 import com.vvvlg.fairtrade.network.HolidayPayload;
 import com.vvvlg.fairtrade.network.LawsScreenPayload;
 import com.vvvlg.fairtrade.network.LedgerBookPayload;
@@ -66,6 +67,7 @@ public final class FairTradeClient {
 		// A calendar shown again after a mark keeps the month it showed.
 		new Handler<>(HolidayPayload.TYPE, HolidayHats::receive),
 		new Handler<>(GarlandsPayload.TYPE, Garlands::receive),
+		new Handler<>(PlayerBusyPayload.TYPE, BusyPoses::receive),
 		new Handler<>(CalendarPayload.TYPE, payload -> Minecraft.getInstance().setScreen(
 			Minecraft.getInstance().screen instanceof CalendarScreen open && open.shows(payload) ? new CalendarScreen(payload, open.monthStart())
 				: new CalendarScreen(payload))),

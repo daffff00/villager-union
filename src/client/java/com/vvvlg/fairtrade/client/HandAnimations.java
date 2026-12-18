@@ -9,6 +9,7 @@ import com.vvvlg.fairtrade.client.union.TabletInHand;
 import com.vvvlg.fairtrade.client.union.TabletModulesScreen;
 import com.vvvlg.fairtrade.client.union.UnionTabletScreen;
 import com.vvvlg.fairtrade.config.ConfigManager;
+import com.vvvlg.fairtrade.content.BusyPlayers;
 import com.vvvlg.fairtrade.content.FairTradeContent;
 import com.vvvlg.fairtrade.core.HandMath;
 
@@ -106,6 +107,11 @@ public final class HandAnimations {
 		minecraft.gui.setScreen(seen && ConfigManager.get().client.handAnimations ? TabletInHand.read(screen) : screen);
 	}
 
+	/** The tablet and the ledger come up or open in the hand when used: no swing of the arm and no dip of the item first. */
+	public static boolean quietUse(ItemStack stack) {
+		return FairTradeContent.isUnionTablet(stack) || FairTradeContent.isLedger(stack);
+	}
+
 	/** Whether the game draws the player's hand: in the first person, with the HUD on. */
 	public static boolean seesHand(Minecraft minecraft) {
 		return minecraft.options.getCameraType().isFirstPerson() && !minecraft.gui.hud.isHidden() && minecraft.player != null
@@ -140,6 +146,7 @@ public final class HandAnimations {
 	}
 
 	public static void tick(Minecraft minecraft) {
+		BusyPoses.tick(minecraft);
 		if (waiting != null) {
 			if (minecraft.player == null || minecraft.gui.screen() != null) {
 				// Another screen came first: it stays.
@@ -214,6 +221,7 @@ public final class HandAnimations {
 	}
 
 	public static void clear() {
+		BusyPoses.clear();
 		waiting = null;
 		waitingFor = null;
 		sheets = null;
@@ -256,6 +264,12 @@ public final class HandAnimations {
 		@Override
 		public float get(ItemStack stack, @Nullable ClientLevel level, @Nullable ItemOwner owner, int seed) {
 			boolean own = owner != null && owner.asLivingEntity() != null && owner.asLivingEntity() == Minecraft.getInstance().player;
+			if (!own && this.track == Track.LEDGER && owner != null && owner.asLivingEntity() != null && ConfigManager.get().client.handAnimations
+				&& BusyPoses.of(owner.asLivingEntity().getId()) == BusyPlayers.Busy.LEDGER) {
+				// Another player reading the ledger: it lies open in the hands.
+				return HandMath.LEDGER_OPEN;
+			}
+
 			if (!own || !ConfigManager.get().client.handAnimations) {
 				return this.track == Track.TABLET_PAPER ? HandMath.FIRST_PAPER : 0.0F;
 			}

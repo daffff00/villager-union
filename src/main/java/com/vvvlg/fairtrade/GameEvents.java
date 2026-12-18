@@ -11,6 +11,7 @@ import com.vvvlg.fairtrade.holiday.HolidayGarlands;
 import com.vvvlg.fairtrade.holiday.HolidayGifts;
 import com.vvvlg.fairtrade.holiday.Holidays;
 import com.vvvlg.fairtrade.command.FairTradeCommand;
+import com.vvvlg.fairtrade.content.BusyPlayers;
 import com.vvvlg.fairtrade.content.LedgerActions;
 import com.vvvlg.fairtrade.content.ShopHighlights;
 import com.vvvlg.fairtrade.content.Showcases;
@@ -194,6 +195,7 @@ public final class GameEvents {
 
 	public static void playerLeft(MinecraftServer server, Player player) {
 		HolidayGarlands.playerLeft(player.getUUID());
+		BusyPlayers.left(player.getUUID());
 		Ownership.seen(server, player.getUUID());
 		SharedGhosts.left(server, player.getUUID());
 		BlueprintSelection.left(player.getUUID());
@@ -212,6 +214,7 @@ public final class GameEvents {
 		UnionTablet.serverTick(server);
 		Holidays.serverTick(server);
 		HolidayGarlands.serverTick(server);
+		BusyPlayers.tick(server);
 		if (server.getTickCount() % 6000 == 0) {
 			// Every five minutes: unions and trust left where a bell is gone for good.
 			Union.forgetLostBells(server);
@@ -237,6 +240,7 @@ public final class GameEvents {
 		Greetings.clear();
 		Holidays.clear();
 		HolidayGarlands.clear();
+		BusyPlayers.clear();
 		Perks.clear();
 		Repairs.clear();
 		BellLocks.clear();

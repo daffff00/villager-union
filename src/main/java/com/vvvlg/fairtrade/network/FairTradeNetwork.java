@@ -50,7 +50,8 @@ public final class FairTradeNetwork {
 		new ToClient<>(DebugPanelPayload.TYPE, DebugPanelPayload.CODEC),
 		new ToClient<>(CalendarPayload.TYPE, CalendarPayload.CODEC),
 		new ToClient<>(HolidayPayload.TYPE, HolidayPayload.CODEC),
-		new ToClient<>(GarlandsPayload.TYPE, GarlandsPayload.CODEC)
+		new ToClient<>(GarlandsPayload.TYPE, GarlandsPayload.CODEC),
+		new ToClient<>(PlayerBusyPayload.TYPE, PlayerBusyPayload.CODEC)
 	);
 	public static final List<ToServer<?>> TO_SERVER = List.of(
 		new ToServer<>(LocateTraderPayload.TYPE, LocateTraderPayload.CODEC, MarketBoard::locate),
@@ -69,7 +70,8 @@ public final class FairTradeNetwork {
 		new ToServer<>(RepairAnswerPayload.TYPE, RepairAnswerPayload.CODEC, Repairs::answer),
 		new ToServer<>(UnionJournalRequestPayload.TYPE, UnionJournalRequestPayload.CODEC, UnionTablet::sendJournal),
 		new ToServer<>(TabletFitPayload.TYPE, TabletFitPayload.CODEC, TabletFitting::fit),
-		new ToServer<>(FirHangPayload.TYPE, FirHangPayload.CODEC, com.vvvlg.fairtrade.content.Firs::hang)
+		new ToServer<>(FirHangPayload.TYPE, FirHangPayload.CODEC, com.vvvlg.fairtrade.content.Firs::hang),
+		new ToServer<>(BusyPayload.TYPE, BusyPayload.CODEC, com.vvvlg.fairtrade.content.BusyPlayers::set)
 	);
 
 	private FairTradeNetwork() {

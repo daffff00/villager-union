@@ -7,6 +7,7 @@ import com.mojang.blaze3d.platform.InputConstants;
 import com.vvvlg.fairtrade.FairTrade;
 import com.vvvlg.fairtrade.GameEvents;
 import com.vvvlg.fairtrade.advancement.FairTradeAdvancements;
+import com.vvvlg.fairtrade.client.BusyPoses;
 import com.vvvlg.fairtrade.client.HandAnimations;
 import com.vvvlg.fairtrade.client.union.TabletBell;
 import com.vvvlg.fairtrade.client.blueprint.GhostKeys;
@@ -14,6 +15,7 @@ import com.vvvlg.fairtrade.client.union.TabletInHand;
 import com.vvvlg.fairtrade.client.union.TabletModulesScreen;
 import com.vvvlg.fairtrade.client.union.UnionTabletScreen;
 import com.vvvlg.fairtrade.config.ConfigManager;
+import com.vvvlg.fairtrade.content.BusyPlayers;
 import com.vvvlg.fairtrade.content.FairTradeContent;
 import com.vvvlg.fairtrade.content.TabletModule;
 import com.vvvlg.fairtrade.content.TabletModules;
@@ -297,7 +299,10 @@ public class TabletTest implements FabricClientGameTest {
 		});
 		context.waitTicks(10);
 		context.getInput().pressKey(options -> GhostKeys.mapping(GhostKeys.Key.TABLET_MODULES));
-		context.waitTicks(40);
+		// On its way up the tablet is alone: the panels come once it is up, not a picture of it first.
+		context.waitTicks(4);
+		context.takeScreenshot("fairtrade_modules_screen_rising");
+		context.waitTicks(36);
 		require(context.computeOnClient(mc -> mc.gui.screen() instanceof TabletModulesScreen), "the modules screen did not open: "
 			+ context.computeOnClient(mc -> mc.gui.screen() + ", key " + GhostKeys.mapping(GhostKeys.Key.TABLET_MODULES) + ", hurt " + mc.player.hurtTime));
 		require(context.computeOnClient(mc -> HandAnimations.tabletRaised()) >= 0.98, "the tablet did not come up for its modules");
@@ -415,7 +420,44 @@ public class TabletTest implements FabricClientGameTest {
 		});
 		this.raised(context);
 		context.takeScreenshot("fairtrade_module_map");
+		// A shop's house outlined as the mouse is on its sign; a right click brings the map nearer there.
+		context.runOnClient(mc -> ((UnionTabletScreen) mc.gui.screen()).pinMapShop(1));
+		context.waitTicks(2);
+		context.takeScreenshot("fairtrade_module_map_hover");
+		require(context.computeOnClient(mc -> ((UnionTabletScreen) mc.gui.screen()).clickMap(0.5, 0.5)) == 2, "the map didn't come nearer");
+		context.runOnClient(mc -> ((UnionTabletScreen) mc.gui.screen()).pinMapShop(-1));
+		context.waitTicks(2);
+		context.takeScreenshot("fairtrade_module_map_near");
+		// Put down on the map, the tablet in the hand keeps showing it, round the player.
 		context.runOnClient(mc -> mc.gui.setScreen(null));
+		require(context.computeOnClient(mc -> TabletInHand.putDownOnMap()), "the tablet put down on its map forgot it");
+		context.waitTicks(30);
+		context.takeScreenshot("fairtrade_module_map_held");
+
+		// Seen from aside, a player reading the tablet holds it up before the face; the server checks what it is told.
+		context.runOnClient(mc -> {
+			BusyPoses.pin(BusyPlayers.Busy.TABLET);
+			mc.options.setCameraType(CameraType.THIRD_PERSON_FRONT);
+		});
+		context.waitTicks(10);
+		require(server.computeOnServer(s -> BusyPlayers.of(player(s))) == BusyPlayers.Busy.TABLET, "the server didn't hear the tablet was up");
+		context.takeScreenshot("fairtrade_busy_tablet");
+		context.runOnClient(mc -> mc.options.setCameraType(CameraType.THIRD_PERSON_BACK));
+		context.waitTicks(5);
+		context.takeScreenshot("fairtrade_busy_tablet_back");
+		context.runOnClient(mc -> mc.options.setCameraType(CameraType.THIRD_PERSON_FRONT));
+		context.runOnClient(mc -> BusyPoses.pin(BusyPlayers.Busy.LEDGER));
+		context.waitTicks(10);
+		require(server.computeOnServer(s -> BusyPlayers.of(player(s))) == BusyPlayers.Busy.NONE, "the server believed a ledger read without one");
+		context.runOnClient(mc -> BusyPoses.pin(BusyPlayers.Busy.FIR));
+		context.waitTicks(10);
+		require(server.computeOnServer(s -> BusyPlayers.of(player(s))) == BusyPlayers.Busy.NONE, "the server believed a fir dressed far from any");
+		context.takeScreenshot("fairtrade_busy_fir");
+		context.runOnClient(mc -> {
+			BusyPoses.pin(null);
+			mc.options.setCameraType(CameraType.FIRST_PERSON);
+		});
+		context.waitTicks(5);
 
 		// The bell hangs towards the ground: along the frame held up, with the eyes down, and under the board read on its side.
 		server.runCommand("tp @a 0.5 206 2590.5 0 25");

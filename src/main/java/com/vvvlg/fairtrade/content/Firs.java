@@ -55,6 +55,11 @@ public final class Firs {
 		return new FirPayload(foot, height, hung);
 	}
 
+	/** Whether the player can be dressing this fir: it is there, loaded, and within reach. */
+	public static boolean dressing(ServerPlayer player, ServerLevel level, BlockPos foot) {
+		return level.isLoaded(foot) && fir(level, foot) != null && player.distanceToSqr(Vec3.atCenterOf(foot)) <= REACH * REACH;
+	}
+
 	private static @Nullable FirBlock fir(ServerLevel level, BlockPos foot) {
 		BlockState state = level.getBlockState(foot);
 		return state.getBlock() instanceof FirBlock fir && state.getValue(FirBlock.PART) == 0 ? fir : null;

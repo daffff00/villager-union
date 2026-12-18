@@ -142,7 +142,7 @@ public final class UnionTablet {
 		offers.add(new MerchantOffer(new ItemCost(Items.EMERALD, config.tabletPrice), new ItemStack(tablet), USES, XP, PRICE_MULTIPLIER));
 	}
 
-	/** A right-click with the tablet in hand opens it, without a swing: it comes up before the eyes. */
+	/** A right-click with the tablet in hand opens it. */
 	public static InteractionResult onUseItem(Player player, Level level, InteractionHand hand) {
 		ItemStack stack = player.getItemInHand(hand);
 		if (!FairTradeContent.isUnionTablet(stack) || player.isSpectator()) {
@@ -153,7 +153,7 @@ public final class UnionTablet {
 			open(serverPlayer, serverLevel);
 		}
 
-		return InteractionResult.CONSUME;
+		return InteractionResult.SUCCESS;
 	}
 
 	/** Shows the player the tablet for the nearest bell: its screen with the mod on the client, else lines in the chat. */

@@ -37,7 +37,11 @@ For Minecraft **26.2**, **26.3** and **1.21.1**, on Fabric and NeoForge. Worlds 
   calendar hangs on a wall with one of four pictures, or stands on a floor or a counter. The market board can hang on a
   wall too.
 - **They move in the hand.** The ledger opens before its screen, turns a page now and then and closes
-  after; the tablet's papers flip. Setting `client.hand_animations`; off, the screen opens right away.
+  after; the tablet's papers flip. Setting `client.hand_animations`; off, the screen opens right away. A right
+  click brings them up without the hand's swing and dip.
+- **Others see what you are busy with.** Players near you see you hold the union tablet up before your face, read
+  the ledger open in your hands, and reach up to a fir as you dress it; you see yourself so in third person. The
+  server tells the players who have the mod. Off with `client.hand_animations` (for what you see).
 - **The union tablet holds papers.** Right-click a paper onto it in the inventory, as with a bundle: labor contracts, work
   schedules, petitions, order and repair tickets, the note, maps and plain paper (the item tag
   `fairtrade:tablet_sheets`). It holds one paper on two pins (`rallies.tablet_sheets`), four with the big clip. A
@@ -69,19 +73,21 @@ For Minecraft **26.2**, **26.3** and **1.21.1**, on Fabric and NeoForge. Worlds 
   The tablet comes up before your eyes with a socket for each kind of module round it and a dotted line to where that
   module sits on the frame; click or drag a module from the strip below to put it on, click a socket to take it off.
   A second lamp takes the first one's place, redstone dropped on the tablet feeds the lamp, and the socket under the
-  mouse says what it does. The key can be changed in Controls. Your hand supports the tablet. Its wooden frame holds the lamp, compass,
+  mouse says what it does. The panels come in once the tablet is up before your eyes. The key can be changed in Controls. Your hand supports the tablet. Its wooden frame holds the lamp, compass,
   clip and stamp. The bell is a little 3D bell on a short chain at the frame's edge: it always hangs towards the
   ground, along the frame when you read the tablet and under it when you tilt it, swings a little as you walk, turn
   and move, and settles. The map has its own page.
   - *Glowstone lamp*: a dim light, for ever. *Redstone lamp*: a bright one on redstone dust (right-click it on, 10 minutes
     a dust, up to 8); it burns only in a hand and in the dark. There is room for one lamp.
   - *Bell*: rings and swings hard when the village near you gets angrier. *Compass*: its needle points to the bell, and far from one to
-    the nearest village that knows you. *Map*: a page with the village seen from above, like a vanilla map, each
-    shop outlined in yellow as its house, the bell and you. On the frame it is a rolled map in 3D along the bottom
-    edge: copper knobs, brass straps, a patch of land and of sea, a red ribbon.
-  - *Bell antenna* (lightning rod, amethyst shard, redstone): a copper mast in 3D out of the compass's corner, a
-    faintly glowing amethyst at its tip; it stands up whether you hold the tablet or read it, and springs a little as
-    you walk. Read the tablet once by a village's bell and it keeps
+    the nearest village that knows you. *Map*: a page with the village seen from above, like a vanilla map, filling the
+    page: drag it to move it, right-click or turn the wheel to bring it nearer where the mouse is; a shop's house is
+    outlined in yellow while the mouse is on its sign. Close the tablet on the map page, and the tablet in your hand
+    keeps showing the map round you as you walk. On the frame it is a rolled map in 3D held by copper clamps on the
+    bottom end: copper knobs, brass straps, a patch of land and of sea, a red ribbon.
+  - *Bell antenna* (lightning rod, amethyst shard, redstone): a copper mast in 3D at the top right corner, a
+    faintly glowing amethyst at its tip; it lies folded along the top edge while you hold the tablet, unfolds with a
+    spring as you raise it to read, and sways a little as you walk. Read the tablet once by a village's bell and it keeps
     hearing that bell from afar, even when the village isn't loaded. Its affairs, the rally news and the map reach
     you anywhere in that world (`rallies.tablet_link_range`, 0 for no limit). Without it the tablet still reads only
     the bell within 64 blocks.
