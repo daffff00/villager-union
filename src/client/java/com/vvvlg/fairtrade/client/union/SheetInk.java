@@ -203,16 +203,18 @@ public final class SheetInk implements PaperCanvas {
 	}
 
 	/** A sheet being turned over, from this layer on: its shadow on the next one, then its back and its face, strip by strip. */
-	static void turned(PoseStack poseStack, SubmitNodeCollector collector, PageCurl curl, int layer, Light light) {
+	static void turned(PoseStack poseStack, SubmitNodeCollector collector, PageCurl curl, int layer, Light light, boolean shadow) {
 		Surface flat = new OnItsSide(1.0F, 1.0F);
 		Surface bent = new Curled(1.0F, 1.0F, curl);
-		collector.order(layer).submitCustomGeometry(poseStack, RenderTypes.text(WHITE), (pose, buffer) -> {
-			Quads quads = new Quads(pose, buffer, light);
-			for (int i = 0; i < 5; i++) {
-				float from = Math.min(LENGTH, (float) curl.flat() + i * SHADOW);
-				quads.add(flat, from, 0.0F, Math.min(LENGTH, from + SHADOW), WIDTH, layer * ABOVE, 0x48 - i * 12 << 24, false);
-			}
-		});
+		if (shadow) {
+			collector.order(layer).submitCustomGeometry(poseStack, RenderTypes.text(WHITE), (pose, buffer) -> {
+				Quads quads = new Quads(pose, buffer, light);
+				for (int i = 0; i < 5; i++) {
+					float from = Math.min(LENGTH, (float) curl.flat() + i * SHADOW);
+					quads.add(flat, from, 0.0F, Math.min(LENGTH, from + SHADOW), WIDTH, layer * ABOVE, 0x48 - i * 12 << 24, false);
+				}
+			});
+		}
 		collector.order(layer + 1).submitCustomGeometry(poseStack, RenderTypes.text(WHITE), (pose, buffer) -> {
 			Quads quads = new Quads(pose, buffer, light);
 			for (int i = 0; i < Math.round(LENGTH / STRIP); i++) {

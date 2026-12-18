@@ -132,6 +132,8 @@ public class UnionTabletScreen extends Screen {
 	/** The page before, while it is turned over, and since when. */
 	private List<ChalkSketch.Mark> turned = List.of();
 	private double foldStart = -FOLD_MS;
+	/** How many sheets have been turned since the tablet was opened: they hang thrown back over the clip. */
+	private int flips;
 	/** When the board last started to grow or shrink, in milliseconds after opening. */
 	private double growStart = -GROW_MS;
 	private int scroll;
@@ -275,6 +277,11 @@ public class UnionTabletScreen extends Screen {
 	/** On the item: how far over the clip the page before has gone, 0 to 1; negative when none is being turned. */
 	double turning() {
 		return this.folding() ? (this.now() - this.foldStart) / FOLD_MS : -1.0;
+	}
+
+	/** On the item: whether turned sheets hang thrown back over the clip (one still being turned isn't there yet). */
+	public boolean thrownBack() {
+		return this.flips > (this.folding() ? 1 : 0);
 	}
 
 	/** Shows the page all at once, the board in place. */
@@ -470,6 +477,7 @@ public class UnionTabletScreen extends Screen {
 		this.scroll = 0;
 		this.turned = this.marks;
 		this.foldStart = this.now();
+		this.flips++;
 		this.minecraft.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.BOOK_PAGE_TURN, 1.0F, 0.6F));
 		this.newPage();
 		if (this.toggle != null) {

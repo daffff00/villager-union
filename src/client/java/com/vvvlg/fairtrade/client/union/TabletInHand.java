@@ -418,10 +418,15 @@ public final class TabletInHand {
 			over.submit(poseStack, collector, flat, 5, light);
 		}
 
+		// The sheets turned before hang thrown back over the clip, under the one being turned now.
+		if (read.thrownBack()) {
+			SheetInk.turned(poseStack, collector, new PageCurl(1.0, SheetInk.LENGTH), 6, light, false);
+		}
+
 		double turning = read.turning();
 		if (turning >= 0.0) {
 			PageCurl curl = new PageCurl(turning, SheetInk.LENGTH);
-			SheetInk.turned(poseStack, collector, curl, 7, light);
+			SheetInk.turned(poseStack, collector, curl, 7, light, true);
 			SheetInk before = new SheetInk(1.0);
 			read.drawTurned(before);
 			before.submit(poseStack, collector, new SheetInk.Curled(across, down, curl), 9, light);

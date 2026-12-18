@@ -268,6 +268,12 @@ public class TabletTest implements FabricClientGameTest {
 			context.takeScreenshot("fairtrade_live_turning_" + ms);
 		}
 
+		// Turned over, the sheets stay thrown back over the clip, not gone.
+		require(context.computeOnClient(mc -> ((UnionTabletScreen) mc.gui.screen()).thrownBack()), "the turned sheets are gone");
+		context.runOnClient(mc -> ((UnionTabletScreen) mc.gui.screen()).freezeAt(FOLDING + 2000));
+		context.waitTicks(1);
+		context.takeScreenshot("fairtrade_live_thrown_back");
+
 		context.runOnClient(mc -> {
 			UnionTabletScreen screen = (UnionTabletScreen) mc.gui.screen();
 			while (!screen.showsVillagers()) {
