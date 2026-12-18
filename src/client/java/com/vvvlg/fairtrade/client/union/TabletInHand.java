@@ -9,7 +9,9 @@ import com.vvvlg.fairtrade.content.TabletModules;
 import com.vvvlg.fairtrade.content.TabletSheets;
 import com.vvvlg.fairtrade.core.HandMath;
 import com.vvvlg.fairtrade.core.PageCurl;
+import com.vvvlg.fairtrade.network.TabletMapPayload;
 import com.vvvlg.fairtrade.network.UnionGlancePayload;
+import com.vvvlg.fairtrade.network.UnionTabletPayload;
 import com.vvvlg.fairtrade.union.ChalkMath;
 import com.vvvlg.fairtrade.union.ChalkSchedule;
 import com.vvvlg.fairtrade.union.TabletChart;
@@ -93,6 +95,10 @@ public final class TabletInHand {
 	private static final int GLANCE_TOP = 14;
 	private static final int GLANCE_CHART = 32;
 	private static final int GLANCE_LINE = 10;
+	/** Put down on its map: the map's box on the sheet (its sides' edge; its top under the clip), a shop's sign, a block's pixels. */
+	private static final int HELD_MAP_EDGE = 3;
+	private static final int HELD_MAP_SIGN = 9;
+	private static final double HELD_MAP_BLOCK = 1.5;
 
 	/** The papers on the tablet last drawn, and the top one laid out. */
 	private static @Nullable Object paperOf;
@@ -109,6 +115,13 @@ public final class TabletInHand {
 	private static boolean holding;
 	/** The pages being read, or just put down. */
 	private static @Nullable UnionTabletScreen pages;
+	/** The tablet was put down on its map: the village it shows, held, while the player is near (null: the glance). */
+	private static @Nullable UnionTabletPayload onMap;
+	/** The held map as laid out: for which village and map, with the player at which of its pixels. */
+	private static @Nullable UnionTabletPayload heldData;
+	private static @Nullable TabletMapPayload heldMap;
+	private static long heldAt = Long.MIN_VALUE;
+	private static List<ChalkSketch.Mark> heldMarks = List.of();
 	/** How the item was held when it was last drawn raised: from its model (in blocks, from its middle) to the view. */
 	private static final Matrix4f RAISED = new Matrix4f();
 	/** On the modules screen the board is held this much farther than for its short pages. */
@@ -178,10 +191,23 @@ public final class TabletInHand {
 		rangAt = 0;
 		glance = null;
 		pages = null;
+		onMap = null;
+		heldData = null;
+		heldMarks = List.of();
 		paperOf = null;
 		paper = ItemStack.EMPTY;
 		paperMarks = List.of();
 		holding = false;
+	}
+
+	/** For tests: whether the tablet was put down on its map, and shows it held. */
+	public static boolean putDownOnMap() {
+		return onMap != null;
+	}
+
+	/** The tablet's screen was closed: on its map (that village's places), or on another page (null). */
+	static void putDown(@Nullable UnionTabletPayload map) {
+		onMap = map;
 	}
 
 	/** Reads these pages on the item in the hand. */
@@ -362,7 +388,7 @@ public final class TabletInHand {
 		if (!top.isEmpty()) {
 			drawPaper(minecraft, top, poseStack, collector, lit, light);
 		} else if (read == null || raised < 0.5) {
-			if (glance != null) {
+			if (glance != null || onMap != null) {
 				drawGlance(minecraft.font, poseStack, collector, 1.0 - HandMath.smooth(raised / 0.4), lit);
 			}
 		} else {
@@ -379,23 +405,26 @@ public final class TabletInHand {
 		float down = SheetInk.WIDTH / height;
 		SheetInk.Surface flat = new SheetInk.OnItsSide(across, down);
 		SheetInk.blank(width, height).submit(poseStack, collector, flat, 1, light);
+		// The map a layer under the rest of the page, the signs on it over it.
+		SheetInk under = new SheetInk(shown);
 		SheetInk page = new SheetInk(shown);
-		read.drawPage(page);
-		page.submit(poseStack, collector, flat, 2, light);
+		read.drawPage(under, page);
+		under.submit(poseStack, collector, flat, 2, light);
+		page.submit(poseStack, collector, flat, 3, light);
 		if (minecraft.gui.screen() == read) {
 			double[] at = finger(minecraft.mouseHandler.getScaledXPos(minecraft.getWindow()), minecraft.mouseHandler.getScaledYPos(minecraft.getWindow()));
 			SheetInk over = new SheetInk(shown);
 			read.drawOver(over, at[0] * width, at[1] * height);
-			over.submit(poseStack, collector, flat, 4, light);
+			over.submit(poseStack, collector, flat, 5, light);
 		}
 
 		double turning = read.turning();
 		if (turning >= 0.0) {
 			PageCurl curl = new PageCurl(turning, SheetInk.LENGTH);
-			SheetInk.turned(poseStack, collector, curl, 6, light);
+			SheetInk.turned(poseStack, collector, curl, 7, light);
 			SheetInk before = new SheetInk(1.0);
 			read.drawTurned(before);
-			before.submit(poseStack, collector, new SheetInk.Curled(across, down, curl), 8, light);
+			before.submit(poseStack, collector, new SheetInk.Curled(across, down, curl), 9, light);
 		}
 	}
 
@@ -514,6 +543,13 @@ public final class TabletInHand {
 	private static void drawGlance(Font font, PoseStack poseStack, SubmitNodeCollector collector, double shown, SheetInk.Light light) {
 		SheetInk.Surface sheet = new SheetInk.Upright(SheetInk.WIDTH / GLANCE_W);
 		SheetInk.blank(GLANCE_W, GLANCE_H).submit(poseStack, collector, sheet, 1, light);
+		Player player = minecraftPlayer();
+		UnionTabletPayload village = onMap;
+		if (village != null && player != null && nearMap(village, player)) {
+			drawHeldMap(font, poseStack, collector, sheet, shown, light, village, player);
+			return;
+		}
+
 		if (glance != laidOut) {
 			ChalkSketch sketch = new ChalkSketch(9L);
 			if (glance != null && !glance.blank()) {
@@ -544,6 +580,49 @@ public final class TabletInHand {
 
 	private static @Nullable Player minecraftPlayer() {
 		return Minecraft.getInstance().player;
+	}
+
+	/** Whether the player is still on the map the tablet was put down on (or near the village, with no map of it). */
+	private static boolean nearMap(UnionTabletPayload village, Player player) {
+		TabletMapPayload map = TabletMapView.of(village.bell());
+		int reach = map != null ? map.radius() : TabletMapPayload.MOST_RADIUS;
+		return Math.abs(player.getX() - village.bell().getX() - 0.5) <= reach && Math.abs(player.getZ() - village.bell().getZ() - 0.5) <= reach;
+	}
+
+	/**
+	 * Put down on its map, the tablet held shows the map round the player as they walk, the player in the middle (but by
+	 * the map's edges), as the map page draws it, whole at once; laid out again as the player gets to another pixel of it.
+	 */
+	private static void drawHeldMap(Font font, PoseStack poseStack, SubmitNodeCollector collector, SheetInk.Surface sheet, double shown,
+		SheetInk.Light light, UnionTabletPayload village, Player player) {
+		TabletMapPayload map = TabletMapView.of(village.bell());
+		int width = GLANCE_W - 2 * HELD_MAP_EDGE;
+		// Under the clip, as the chart is.
+		int height = GLANCE_H - GLANCE_TOP - HELD_MAP_EDGE;
+		double[] middle = {player.getX() - village.bell().getX() - 0.5, player.getZ() - village.bell().getZ() - 0.5};
+		long at = (long) Math.floor(middle[0] * HELD_MAP_BLOCK) << 32 ^ (long) Math.floor(middle[1] * HELD_MAP_BLOCK) & 0xFFFFFFFFL;
+		if (village != heldData || map != heldMap || at != heldAt) {
+			ChalkSketch sketch = new ChalkSketch(5L);
+			double zoom = map != null ? HELD_MAP_BLOCK * map.size() / (width - 2) : 1.0;
+			UnionTabletScreen.drawMap(sketch, font, village.bell(), village.places(), player, HELD_MAP_EDGE, GLANCE_TOP, width, height, middle, zoom,
+				HELD_MAP_SIGN);
+			heldMarks = sketch.marks();
+			heldData = village;
+			heldMap = map;
+			heldAt = at;
+		}
+
+		// The map a layer under the rest, as on the page.
+		SheetInk under = new SheetInk(shown);
+		SheetInk ink = new SheetInk(shown);
+		Chalk below = Chalk.pencil(under, font);
+		Chalk pencil = Chalk.pencil(ink, font);
+		for (ChalkSketch.Mark mark : heldMarks) {
+			mark.draw().draw(mark.under() ? below : pencil, 1.0);
+		}
+
+		under.submit(poseStack, collector, sheet, 2, light);
+		ink.submit(poseStack, collector, sheet, 3, light);
 	}
 
 	/** No bell near, but the compass knows one: how far off it was when the tablet was taken up. */

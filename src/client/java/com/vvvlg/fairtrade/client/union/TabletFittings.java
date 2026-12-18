@@ -39,7 +39,7 @@ final class TabletFittings {
 	/** The pins: a little in from the paper's top edge, a quarter in from each side of it, over the paper's layers. */
 	private static final int PIN_X = 35;
 	private static final int[] PIN_Y = {46, 118};
-	private static final int PIN_LAYER = 5;
+	private static final int PIN_LAYER = 6;
 	/** The map's roll: its middle, just off the frame's bottom edge (z -0.375), about half way down the board. */
 	private static final float SCROLL_X = 7.5F;
 	private static final float SCROLL_Y = 0.35F;

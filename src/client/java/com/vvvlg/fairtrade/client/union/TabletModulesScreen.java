@@ -1,6 +1,7 @@
 package com.vvvlg.fairtrade.client.union;
 
 import com.mojang.blaze3d.platform.InputConstants;
+import com.vvvlg.fairtrade.client.HandAnimations;
 import com.vvvlg.fairtrade.client.blueprint.GhostKeys;
 import com.vvvlg.fairtrade.client.platform.ClientPlatform;
 import com.vvvlg.fairtrade.config.ConfigManager;
@@ -9,6 +10,7 @@ import com.vvvlg.fairtrade.content.FairTradeContent;
 import com.vvvlg.fairtrade.content.TabletModule;
 import com.vvvlg.fairtrade.content.TabletModules;
 import com.vvvlg.fairtrade.content.TabletSheets;
+import com.vvvlg.fairtrade.core.HandMath;
 import com.vvvlg.fairtrade.network.TabletFitPayload;
 
 import java.util.ArrayList;
@@ -33,7 +35,8 @@ import org.jspecify.annotations.Nullable;
  * the eyes in the middle, a socket for each kind of module round it with a dotted line to where that module sits on the
  * frame, what the socket under the mouse does, and along the bottom the modules and the redstone in the inventory. A
  * click or a drag puts one on, a click on a socket takes it off; the server does it ({@link TabletFitPayload}).
- * Where the tablet isn't up before the eyes (the third person, 1.21.1) a picture of it is drawn instead.
+ * While the tablet comes up before the eyes nothing more is drawn; once it is up the panels slide in round it. Where it
+ * isn't held up before the eyes (the third person, hand animations off) a picture of it is drawn instead.
  */
 public class TabletModulesScreen extends Screen {
 	/** Where a place on the frame (in its pixels, 228 by 168 as it is read) is on the screen; null while it isn't held up. */
@@ -54,6 +57,9 @@ public class TabletModulesScreen extends Screen {
 	private static final int SLOT = 20;
 	private static final int STRIP_H = 32;
 	private static final int MOST_SHOWN = 14;
+	/** The panels slide in this long once the tablet is up; if it isn't up by WAIT_MS, its picture is drawn after all. */
+	private static final long APPEAR_MS = 180L;
+	private static final long WAIT_MS = 1200L;
 	private static final long FLASH_MS = 450L;
 
 	private static final int PANEL = 0xE6161210;
@@ -110,6 +116,9 @@ public class TabletModulesScreen extends Screen {
 	/** The inventory's slot being dragged, or -1. */
 	private int carrying = -1;
 	private boolean dragged;
+	/** When the screen opened, and when the tablet was first seen up before the eyes (0: not yet). */
+	private final long openedAt = System.currentTimeMillis();
+	private long raisedAt;
 
 	public TabletModulesScreen() {
 		super(Component.translatable("fairtrade.tablet.modules.title"));
@@ -205,6 +214,12 @@ public class TabletModulesScreen extends Screen {
 		return spots != null && spots.at(0, 0) != null;
 	}
 
+	/** Whether the tablet is on its way up before the eyes, not up yet: for a little while at most. */
+	private boolean comingUp(long now) {
+		return spots != null && now - this.openedAt < WAIT_MS && ConfigManager.get().client.handAnimations && HandAnimations.seesHand(this.minecraft)
+			&& !this.raised();
+	}
+
 	private static boolean inside(double x, double y, int left, int top, int width, int height) {
 		return x >= left && x < left + width && y >= top && y < top + height;
 	}
@@ -263,24 +278,50 @@ public class TabletModulesScreen extends Screen {
 		}
 
 		boolean raised = this.raised();
+		if (raised && this.raisedAt == 0L) {
+			this.raisedAt = now;
+		}
+
+		if (this.comingUp(now)) {
+			// Not a picture of the tablet first: the panels come once it is up.
+			return;
+		}
+
 		if (!raised) {
 			this.picture(graphics, on);
 		}
 
+		// Once up: the header from above, the columns from the sides, the strip from below; then the dotted lines.
+		float away = raised ? (float) (1.0 - HandMath.smooth((now - this.raisedAt) / (double) APPEAR_MS)) : 0.0F;
+		graphics.pose().pushMatrix();
+		graphics.pose().translate(0.0F, -away * 34.0F);
 		this.header(graphics);
-		Socket hovered = this.socketAt(mouseX, mouseY);
+		graphics.pose().popMatrix();
+		Socket hovered = away > 0.0F ? null : this.socketAt(mouseX, mouseY);
 		ItemStack carried = this.carrying >= 0 ? this.minecraft.player.getInventory().getItem(this.carrying) : ItemStack.EMPTY;
 		TabletModule carriedModule = FairTradeContent.tabletModule(carried);
 		Socket wanted = carriedModule != null ? Socket.of(carriedModule) : TabletModules.isFuel(tablet, carried) ? Socket.LIGHT : null;
 		for (Socket socket : Socket.values()) {
 			long since = now - this.changed.getOrDefault(socket, 0L);
-			this.line(graphics, socket, raised, socket == hovered || socket == wanted);
+			if (away == 0.0F) {
+				this.line(graphics, socket, raised, socket == hovered || socket == wanted);
+			}
+
+			graphics.pose().pushMatrix();
+			graphics.pose().translate((socket.left ? -1.0F : 1.0F) * away * (CARD_W + SIDE + 8), 0.0F);
 			this.card(graphics, tablet, socket, socket == hovered, socket == wanted, since < FLASH_MS ? 1.0 - since / (double) FLASH_MS : 0.0);
+			graphics.pose().popMatrix();
 		}
 
-		int slot = this.slotAt(mouseX, mouseY, tablet);
+		int slot = away > 0.0F ? -1 : this.slotAt(mouseX, mouseY, tablet);
+		graphics.pose().pushMatrix();
+		graphics.pose().translate(0.0F, away * (STRIP_H + SIDE + 4));
 		this.strip(graphics, tablet, slot);
+		graphics.pose().popMatrix();
+		graphics.pose().pushMatrix();
+		graphics.pose().translate(-away * (CARD_W + SIDE + 8), 0.0F);
 		this.about(graphics, tablet, hovered, slot >= 0 ? this.minecraft.player.getInventory().getItem(slot) : carried);
+		graphics.pose().popMatrix();
 		if (!carried.isEmpty() && this.dragged) {
 			graphics.item(carried, mouseX - 8, mouseY - 8);
 		}
@@ -547,6 +588,10 @@ public class TabletModulesScreen extends Screen {
 	@Override
 	public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
 		ItemStack tablet = tablet(this.minecraft);
+		if (this.comingUp(System.currentTimeMillis())) {
+			return true;
+		}
+
 		if (event.button() != InputConstants.MOUSE_BUTTON_LEFT || tablet.isEmpty()) {
 			return super.mouseClicked(event, doubleClick);
 		}

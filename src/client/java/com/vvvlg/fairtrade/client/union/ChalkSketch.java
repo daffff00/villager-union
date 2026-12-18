@@ -4,6 +4,7 @@ import com.vvvlg.fairtrade.union.ChalkIcons;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.function.Supplier;
 
 import net.minecraft.network.chat.Component;
 
@@ -31,8 +32,14 @@ final class ChalkSketch {
 		void draw(Chalk chalk, double progress);
 	}
 
-	/** One mark of chalk: how long it takes (pixels, or letters times {@link #LETTER}) and how it is drawn. */
-	record Mark(int weight, Draw draw) {
+	/**
+	 * One mark of chalk: how long it takes (pixels, or letters times {@link #LETTER}) and how it is drawn; under: a
+	 * picture that the other marks are drawn over (the map), kept apart from them where the page is drawn on the item.
+	 */
+	record Mark(int weight, Draw draw, boolean under) {
+		Mark(int weight, Draw draw) {
+			this(weight, draw, false);
+		}
 	}
 
 	/** A place on the board that explains itself on hover. */
@@ -101,9 +108,12 @@ final class ChalkSketch {
 		}
 	}
 
-	/** A picture in its own colors, side by side pixels of cell screen pixels each (the map), drawn row by row. */
-	void image(int[] argb, int side, int x, int y, int cell) {
-		this.marks.add(new Mark(side * 3, (chalk, progress) -> chalk.image(argb, side, x, y, cell, progress)));
+	/**
+	 * A picture in its own colors under the rest (the map): columns by rows pixels, as they are when drawn (a shop can
+	 * be outlined on it as the mouse moves), row by row.
+	 */
+	void image(Supplier<int[]> argb, int columns, int rows, int x, int y) {
+		this.marks.add(new Mark(rows * 3, (chalk, progress) -> chalk.image(argb.get(), columns, rows, x, y, progress), true));
 	}
 
 	/** A straighter stroke: a hand drawing a box takes more care. */

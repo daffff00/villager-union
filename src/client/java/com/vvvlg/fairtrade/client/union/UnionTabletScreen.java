@@ -21,16 +21,19 @@ import com.vvvlg.fairtrade.union.UnionState;
 import java.util.ArrayList;
 import java.util.List;
 
+import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
+import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.TextColor;
 import net.minecraft.sounds.SoundEvents;
+import net.minecraft.world.entity.player.Player;
 
 import org.jspecify.annotations.Nullable;
 
@@ -93,8 +96,10 @@ public class UnionTabletScreen extends Screen {
 	/** The pencil is heard no more often than this: its sound is long. */
 	private static final double PENCIL_MS = 420.0;
 	private static final long SEED = 0x7AB1E7C4A1L;
-	/** The map draws a block this many pixels wide at most. */
+	/** Without the village from above, the map draws a block this many pixels wide at most. */
 	private static final double MAP_NEAREST = 4.0;
+	/** A right click or the wheel brings the map this much nearer. */
+	private static final int MAP_ZOOM = 2;
 	private static final String[] BELL = {"    #    ", "  #####  ", "  #   #  ", "  #   #  ", " #     # ", "#########", "    #    "};
 	private static final int FRAME = PaperBoard.FRAME;
 	/**
@@ -147,6 +152,16 @@ public class UnionTabletScreen extends Screen {
 	private List<ChalkSketch.Hint> hints = List.of();
 	/** The buttons drawn in pencil. */
 	private List<PencilButton> pencilButtons = List.of();
+	/** The map page: its middle in blocks east and south of the bell, how near (1: the map as wide as the page). */
+	private double mapX;
+	private double mapZ;
+	private int mapZoom = 1;
+	/** The map as laid out; null on the other pages. */
+	private @Nullable MapDrawn mapDrawn;
+	/** While the map is dragged: where on the page the mouse took it, and its middle then. */
+	private double @Nullable [] mapDrag;
+	/** For tests: the shop whose house counts as under the mouse; -1: the mouse decides. */
+	private int mapPinned = -1;
 	private @Nullable Button toggle;
 	private @Nullable Button done;
 	private final PaperBoard paperBoard = new PaperBoard();
@@ -155,6 +170,20 @@ public class UnionTabletScreen extends Screen {
 	@FunctionalInterface
 	public interface Finger {
 		double[] at(double mouseX, double mouseY);
+	}
+
+	/** The map as drawn on a page: its picture (null without the village from above), the shops' signs {x, y, shop, size}. */
+	record MapDrawn(TabletMapView.@Nullable View view, List<int[]> signs) {
+		/** The shop whose sign or house is under this point of the page: one more than its place's index, 0 none. */
+		int shopAt(double x, double y) {
+			for (int[] sign : this.signs) {
+				if (x >= sign[0] && y >= sign[1] && x < sign[0] + sign[3] && y < sign[1] + sign[3]) {
+					return sign[2];
+				}
+			}
+
+			return this.view != null ? this.view.shopAt(x, y) : 0;
+		}
 	}
 
 	/** "More", "Back" and, on the item, the others too: pencil in a pencil box. */
@@ -267,6 +296,21 @@ public class UnionTabletScreen extends Screen {
 
 	public boolean showsMap() {
 		return this.side == Side.MAP;
+	}
+
+	/** For tests: the shop (one more than its place's index) whose house is outlined as if the mouse were on it; -1: none pinned. */
+	public void pinMapShop(int shop) {
+		this.mapPinned = shop;
+	}
+
+	/** For tests: a right click on the map this far across and down it; how near it is then (1, or nearer). */
+	public int clickMap(double across, double down) {
+		TabletMapView.View view = this.mapDrawn != null ? this.mapDrawn.view() : null;
+		if (view != null) {
+			this.zoomMap(view, view.x + across * view.columns, view.y + down * view.rows, this.mapZoom == 1 ? MAP_ZOOM : 1);
+		}
+
+		return this.mapZoom;
 	}
 
 	public boolean showsDetail() {
@@ -480,6 +524,7 @@ public class UnionTabletScreen extends Screen {
 		ChalkSketch sketch = new ChalkSketch(this.detail ? 3L : this.side == Side.MAP ? 5L : this.side == Side.VILLAGES ? 4L : this.side == Side.VILLAGERS ? 2L : 1L);
 		this.title(sketch, board);
 		this.page = null;
+		this.mapDrawn = null;
 		if (this.detail) {
 			if (this.journal != null) {
 				this.page = TabletDetail.layOut(sketch, this.font, board, this.journal, this.journalScroll, board[1] + board[3] - PAD - BUTTON_H - 4);
@@ -845,74 +890,125 @@ public class UnionTabletScreen extends Screen {
 
 	// ---- The map -------------------------------------------------------------------------------------------------------
 
-	/** The village from above, north up: the bell in the middle, every shop by its trade's sign, the player a red cross. */
+	/**
+	 * The village from above, north up, the whole page: the map dragged about with the mouse, a right click or the wheel
+	 * brings it nearer; a shop's house is outlined while the mouse is on it or on its sign.
+	 */
 	private void mapPage(ChalkSketch sketch) {
-		int x = this.left() + PAD;
-		int top = this.top() + CONTENT_Y;
-		int width = GRID_W;
-		int height = CONTENT_BOTTOM - CONTENT_Y - 2;
-		int half = PROFESSION_ICON / 2;
-		int middleX = x + width / 2;
-		int middleY = top + height / 2;
-		double[] player = {0.0, 0.0};
-		if (this.minecraft.player != null) {
-			player[0] = this.minecraft.player.getX() - this.data.bell().getX() - 0.5;
-			player[1] = this.minecraft.player.getZ() - this.data.bell().getZ() - 0.5;
+		double[] middle = {this.mapX, this.mapZ};
+		this.mapDrawn = drawMap(sketch, this.font, this.data.bell(), this.data.places(), this.minecraft.player, this.left() + PAD,
+			this.top() + CONTENT_Y, GRID_W, CONTENT_BOTTOM - CONTENT_Y - 2, middle, this.mapZoom, PROFESSION_ICON);
+		this.mapX = middle[0];
+		this.mapZ = middle[1];
+	}
+
+	/**
+	 * The village from above, north up, in a box: the map as a vanilla map draws it if the village came from above
+	 * ({@link TabletMapView}), as wide as the box times zoom, the block {@code middle} (east and south of the bell's;
+	 * moved back onto the map if the view would leave it) in the box's middle. Over it the bell, every shop by its
+	 * trade's sign ({@code sign} pixels across) and the player a red cross (at the box's edge when outside). Without the
+	 * map, the bell in the middle and the shops all in the box. For the map page, and for the tablet put down on it
+	 * ({@link TabletInHand}).
+	 */
+	static MapDrawn drawMap(ChalkSketch sketch, Font font, BlockPos bell, List<Place> places, @Nullable Player player, int x, int top,
+		int width, int height, double[] middle, double zoom, int sign) {
+		int half = sign / 2;
+		double[] you = {0.0, 0.0};
+		if (player != null) {
+			you[0] = player.getX() - bell.getX() - 0.5;
+			you[1] = player.getZ() - bell.getZ() - 0.5;
 		}
 
-		// All the shops fit on it; the player too, or at its edge.
+		TabletMapPayload map = TabletMapView.of(bell);
+		TabletMapView.View view = null;
 		double scale = MAP_NEAREST;
-		for (Place place : this.data.places()) {
-			scale = Math.min(scale, Math.min((width / 2.0 - half - 3) / Math.max(1, Math.abs(place.x())), (height / 2.0 - half - 3) / Math.max(1, Math.abs(place.z()))));
-		}
-
-		// As a vanilla map draws it, when the village came from above (TabletMapView): the shops' houses outlined in gold.
-		TabletMapPayload map = TabletMapView.of(this.data.bell());
 		if (map != null) {
-			int room = Math.min(width, height) - 2;
-			int cell = Math.max(1, room / map.size());
-			int side = cell > 1 ? map.size() : room;
-			int shown = side * cell;
-			sketch.image(TabletMapView.pixels(map, side), side, middleX - shown / 2, middleY - shown / 2, cell);
-			scale = shown / (double) map.size();
+			int columns = width - 2;
+			int rows = height - 2;
+			scale = columns / (double) map.size() * zoom;
+			double edge = map.radius() + 0.5;
+			double across = columns / 2.0 / scale;
+			double down = rows / 2.0 / scale;
+			middle[0] = Math.clamp(middle[0], Math.min(0.0, across - edge), Math.max(0.0, edge - across));
+			middle[1] = Math.clamp(middle[1], Math.min(0.0, down - edge), Math.max(0.0, edge - down));
+			view = new TabletMapView.View(map, x + 1, top + 1, columns, rows, middle[0], middle[1], scale);
+			sketch.image(view::shown, columns, rows, x + 1, top + 1);
+		} else {
+			// All the shops fit on it; the player too, or at its edge.
+			middle[0] = 0.0;
+			middle[1] = 0.0;
+			for (Place place : places) {
+				scale = Math.min(scale, Math.min((width / 2.0 - half - 3) / Math.max(1, Math.abs(place.x())), (height / 2.0 - half - 3) / Math.max(1, Math.abs(place.z()))));
+			}
 		}
 
 		sketch.box(x, top, width, height, PaperBoard.PENCIL);
 		String north = Component.translatable("fairtrade.tablet.map.north").getString();
-		sketch.text(north, x + width - this.width(north) - 4, top + 3, PaperBoard.PENCIL);
-		sketch.picture(BELL, middleX - 4, middleY - 4, PaperBoard.GREEN);
-		sketch.hint(middleX - 5, middleY - 5, 11, 11, List.of(Component.translatable("fairtrade.tablet.map.bell")));
+		sketch.text(north, x + width - font.width(Component.literal(north)) - 4, top + 3, PaperBoard.PENCIL);
+		int middleX = x + width / 2 - (int) Math.round(middle[0] * scale);
+		int middleY = top + height / 2 - (int) Math.round(middle[1] * scale);
+		if (inBox(middleX, middleY, 5, x, top, width, height)) {
+			sketch.picture(BELL, middleX - 4, middleY - 4, PaperBoard.GREEN);
+			sketch.hint(middleX - 5, middleY - 5, 11, 11, List.of(Component.translatable("fairtrade.tablet.map.bell")));
+		}
+
+		List<int[]> signs = new ArrayList<>();
 		List<int[]> taken = new ArrayList<>(List.of(new int[] {middleX, middleY}));
-		for (Place place : this.data.places()) {
+		for (int index = 0; index < places.size(); index++) {
+			Place place = places.get(index);
 			if (place.profession().isEmpty()) {
 				continue;
 			}
 
 			int placeX = middleX + (int) Math.round(place.x() * scale);
 			int placeY = middleY + (int) Math.round(place.z() * scale);
+			if (!inBox(placeX, placeY, half + 1, x, top, width, height)) {
+				continue;
+			}
 			// Neighbours stand side by side rather than one on another.
 			for (int tries = 0; tries < 8; tries++) {
 				int atX = placeX;
 				int atY = placeY;
-				if (taken.stream().noneMatch(other -> Math.abs(other[0] - atX) < PROFESSION_ICON && Math.abs(other[1] - atY) < PROFESSION_ICON)) {
+				if (taken.stream().noneMatch(other -> Math.abs(other[0] - atX) < sign && Math.abs(other[1] - atY) < sign)) {
 					break;
 				}
 
-				placeX += placeX + PROFESSION_ICON + half < x + width ? PROFESSION_ICON + 1 : -PROFESSION_ICON * 3;
+				placeX += placeX + sign + half < x + width ? sign + 1 : -sign * 3;
 			}
 
 			taken.add(new int[] {placeX, placeY});
-			sketch.icon(ChalkIcons.profession(place.profession()), placeX - half, placeY - half, PROFESSION_ICON, PaperBoard.PENCIL);
-			sketch.hint(placeX - half, placeY - half, PROFESSION_ICON, PROFESSION_ICON, List.of(
+			sketch.icon(ChalkIcons.profession(place.profession()), placeX - half, placeY - half, sign, PaperBoard.PENCIL);
+			sketch.hint(placeX - half, placeY - half, sign, sign, List.of(
 				Component.translatable("entity.minecraft.villager." + place.profession().substring(place.profession().indexOf(':') + 1)),
-				Component.translatable("fairtrade.tablet.villages.blocks", (int) Math.round(Math.hypot(place.x() - player[0], place.z() - player[1])))));
+				Component.translatable("fairtrade.tablet.villages.blocks", (int) Math.round(Math.hypot(place.x() - you[0], place.z() - you[1])))));
+			signs.add(new int[] {placeX - half, placeY - half, index + 1, sign});
 		}
 
-		int playerX = Math.clamp(middleX + Math.round(player[0] * scale), x + 5, x + width - 6);
-		int playerY = Math.clamp(middleY + Math.round(player[1] * scale), top + 5, top + height - 6);
+		int playerX = (int) Math.clamp(middleX + Math.round(you[0] * scale), x + 5, x + width - 6);
+		int playerY = (int) Math.clamp(middleY + Math.round(you[1] * scale), top + 5, top + height - 6);
 		sketch.line(playerX - 3, playerY - 3, playerX + 3, playerY + 3, PaperBoard.RED);
 		sketch.line(playerX + 3, playerY - 3, playerX - 3, playerY + 3, PaperBoard.RED);
 		sketch.hint(playerX - 4, playerY - 4, 9, 9, List.of(Component.translatable("fairtrade.tablet.map.you")));
+		return new MapDrawn(view, List.copyOf(signs));
+	}
+
+	/** Whether a point is at least margin pixels inside the box. */
+	private static boolean inBox(int pointX, int pointY, int margin, int x, int top, int width, int height) {
+		return pointX >= x + margin && pointY >= top + margin && pointX <= x + width - margin && pointY <= top + height - margin;
+	}
+
+	/** Brings the map nearer or back as far as it was, the block under the mouse staying under it. */
+	private void zoomMap(TabletMapView.View view, double pageX, double pageY, int zoom) {
+		if (zoom == this.mapZoom) {
+			return;
+		}
+
+		double scale = view.scale * zoom / this.mapZoom;
+		this.mapX = view.blockX(pageX) - (pageX - view.x - view.columns / 2.0) / scale;
+		this.mapZ = view.blockZ(pageY) - (pageY - view.y - view.rows / 2.0) / scale;
+		this.mapZoom = zoom;
+		this.skipAnimation();
+		this.layOut();
 	}
 
 	/** A villager: its head, who it is, how tired; bars if locked up or in a boat, a red cross if on sick leave. */
@@ -1007,6 +1103,19 @@ public class UnionTabletScreen extends Screen {
 			}
 		}
 
+		TabletMapView.View view = this.mapDrawn != null ? this.mapDrawn.view() : null;
+		if (view != null && view.contains(at[0], at[1])) {
+			if (event.button() == InputConstants.MOUSE_BUTTON_LEFT) {
+				this.mapDrag = new double[] {at[0], at[1], this.mapX, this.mapZ};
+				return true;
+			}
+
+			if (event.button() == InputConstants.MOUSE_BUTTON_RIGHT) {
+				this.zoomMap(view, at[0], at[1], this.mapZoom == 1 ? MAP_ZOOM : 1);
+				return true;
+			}
+		}
+
 		if (this.page != null && event.button() == InputConstants.MOUSE_BUTTON_LEFT) {
 			int entry = this.page.lineAt(at[0], at[1]);
 			if (entry < 0) {
@@ -1020,6 +1129,37 @@ public class UnionTabletScreen extends Screen {
 		}
 
 		return super.mouseClicked(event, doubleClick);
+	}
+
+	@Override
+	public boolean mouseDragged(MouseButtonEvent event, double dx, double dy) {
+		double[] drag = this.mapDrag;
+		TabletMapView.View view = this.mapDrawn != null ? this.mapDrawn.view() : null;
+		if (drag == null || view == null) {
+			return super.mouseDragged(event, dx, dy);
+		}
+
+		double[] at = this.onPage(event.x(), event.y());
+		double x = drag[2] - (at[0] - drag[0]) / view.scale;
+		double z = drag[3] - (at[1] - drag[1]) / view.scale;
+		if (Math.abs(x - this.mapX) * view.scale >= 0.5 || Math.abs(z - this.mapZ) * view.scale >= 0.5) {
+			this.mapX = x;
+			this.mapZ = z;
+			this.skipAnimation();
+			this.layOut();
+		}
+
+		return true;
+	}
+
+	@Override
+	public boolean mouseReleased(MouseButtonEvent event) {
+		if (this.mapDrag != null && event.button() == InputConstants.MOUSE_BUTTON_LEFT) {
+			this.mapDrag = null;
+			return true;
+		}
+
+		return super.mouseReleased(event);
 	}
 
 	@Override
@@ -1049,6 +1189,13 @@ public class UnionTabletScreen extends Screen {
 				}
 			}
 
+			return true;
+		}
+
+		TabletMapView.View view = this.mapDrawn != null ? this.mapDrawn.view() : null;
+		if (view != null) {
+			double[] at = this.onPage(x, y);
+			this.zoomMap(view, at[0], at[1], scrollY > 0.0 ? MAP_ZOOM : 1);
 			return true;
 		}
 
@@ -1090,7 +1237,7 @@ public class UnionTabletScreen extends Screen {
 		super.extractRenderState(graphics, mouseX, mouseY, a);
 		if (this.finger == null) {
 			PaperCanvas canvas = PaperCanvas.of(graphics);
-			this.drawPage(canvas);
+			this.drawPage(canvas, canvas);
 			if (this.folding()) {
 				int[] board = this.board();
 				double t = HandMath.smooth((this.now() - this.foldStart) / FOLD_MS);
@@ -1121,10 +1268,14 @@ public class UnionTabletScreen extends Screen {
 		}
 	}
 
-	/** The page, as far as its drawing has got. */
-	void drawPage(PaperCanvas canvas) {
+	/**
+	 * The page, as far as its drawing has got; the pictures that the rest is drawn over (the map) on a canvas of their
+	 * own, on the item the layer under the page's (so that neither flickers through the other).
+	 */
+	void drawPage(PaperCanvas under, PaperCanvas canvas) {
 		double drawMs = this.drawTime();
 		Chalk chalk = Chalk.pencil(canvas, this.font);
+		Chalk below = under == canvas ? chalk : Chalk.pencil(under, this.font);
 		if (!this.growing()) {
 			for (int i = 0; i < this.marks.size(); i++) {
 				double progress = this.schedule.progress(i, drawMs);
@@ -1133,7 +1284,8 @@ public class UnionTabletScreen extends Screen {
 					break;
 				}
 
-				this.marks.get(i).draw().draw(chalk, progress);
+				ChalkSketch.Mark mark = this.marks.get(i);
+				mark.draw().draw(mark.under() ? below : chalk, progress);
 			}
 		}
 
@@ -1156,6 +1308,12 @@ public class UnionTabletScreen extends Screen {
 				canvas.fill(button.x() + 3, button.y() + BUTTON_H - 3, button.x() + button.width() - 3, button.y() + BUTTON_H - 2,
 					ChalkMath.argb(PaperBoard.PENCIL, 0x90));
 			}
+		}
+
+		// The house of the shop under the mouse, outlined on the map itself (not over it: its sign stays on top).
+		MapDrawn map = this.mapDrawn;
+		if (map != null && map.view() != null) {
+			map.view().outline(this.mapPinned >= 0 ? this.mapPinned : this.mapDrag != null ? 0 : map.shopAt(mouseX, mouseY));
 		}
 
 		if (this.page != null) {
@@ -1227,6 +1385,13 @@ public class UnionTabletScreen extends Screen {
 	@Override
 	public boolean isPauseScreen() {
 		return false;
+	}
+
+	@Override
+	public void removed() {
+		// Put down on the map, the tablet in the hand keeps showing it.
+		TabletInHand.putDown(this.side == Side.MAP && !this.detail ? this.data : null);
+		super.removed();
 	}
 
 }
