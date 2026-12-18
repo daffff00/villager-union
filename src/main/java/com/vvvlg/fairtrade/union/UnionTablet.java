@@ -32,6 +32,7 @@ import java.util.WeakHashMap;
 
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.GlobalPos;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
@@ -420,7 +421,7 @@ public final class UnionTablet {
 
 		List<UnionTabletPayload.Place> places = new ArrayList<>();
 		for (Villager villager : Union.villagersOf(level, bell)) {
-			villager.getBrain().getMemory(MemoryModuleType.JOB_SITE).filter(site -> site.dimension() == level.dimension())
+			workstation(villager).filter(site -> site.dimension() == level.dimension())
 				.ifPresent(site -> places.add(new UnionTabletPayload.Place(site.pos().getX() - bell.getX(), site.pos().getZ() - bell.getZ(), Union.who(villager))));
 		}
 
@@ -432,11 +433,24 @@ public final class UnionTablet {
 	private static List<BlockPos> sites(ServerLevel level, BlockPos bell) {
 		List<BlockPos> sites = new ArrayList<>();
 		for (Villager villager : Union.villagersOf(level, bell)) {
-			villager.getBrain().getMemory(MemoryModuleType.JOB_SITE).filter(site -> site.dimension() == level.dimension())
-				.ifPresent(site -> sites.add(site.pos()));
+			workstation(villager).filter(site -> site.dimension() == level.dimension()).ifPresent(site -> sites.add(site.pos()));
 		}
 
 		return sites;
+	}
+
+	/**
+	 * Where a villager works: its workstation, or for one with a trade and none the workstation of its trade it is on its
+	 * way to take. One kept in a boat never gets there: without this its shop was missing from the map.
+	 */
+	private static Optional<GlobalPos> workstation(Villager villager) {
+		Optional<GlobalPos> site = villager.getBrain().getMemory(MemoryModuleType.JOB_SITE);
+		if (site.isPresent() || villager.isBaby() || villager.getVillagerData().profession().is(VillagerProfession.NONE)
+			|| villager.getVillagerData().profession().is(VillagerProfession.NITWIT)) {
+			return site;
+		}
+
+		return villager.getBrain().getMemory(MemoryModuleType.POTENTIAL_JOB_SITE);
 	}
 
 	/** Whether the player has a tablet with this module in a hand. */

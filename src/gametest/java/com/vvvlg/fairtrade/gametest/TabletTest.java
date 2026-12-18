@@ -478,9 +478,24 @@ public class TabletTest implements FabricClientGameTest {
 		server.runCommand("tp @a 0.5 206 2590.5 90 25");
 		context.waitTicks(10);
 		context.takeScreenshot("fairtrade_module_compass_aside");
+		// One of them only on its way to its workstation, as one kept in a boat stays: its shop is on the map all the same.
+		UUID wayward = server.computeOnServer(s -> {
+			Villager villager = Union.villagersOf(s.overworld(), BELL).stream()
+				.filter(v -> v.getBrain().getMemory(MemoryModuleType.JOB_SITE).isPresent()).findFirst().orElseThrow();
+			villager.getBrain().setMemory(MemoryModuleType.POTENTIAL_JOB_SITE, villager.getBrain().getMemory(MemoryModuleType.JOB_SITE).orElseThrow());
+			villager.getBrain().eraseMemory(MemoryModuleType.JOB_SITE);
+			villager.setNoAi(true);
+			return villager.getUUID();
+		});
 		this.use(context);
 		require(context.computeOnClient(mc -> ((UnionTabletScreen) mc.gui.screen()).data().places().size()) == 5, "the map's shops: "
 			+ context.computeOnClient(mc -> ((UnionTabletScreen) mc.gui.screen()).data().places()));
+		server.runOnServer(s -> {
+			Villager villager = (Villager) s.overworld().getEntity(wayward);
+			villager.getBrain().setMemory(MemoryModuleType.JOB_SITE, villager.getBrain().getMemory(MemoryModuleType.POTENTIAL_JOB_SITE).orElseThrow());
+			villager.getBrain().eraseMemory(MemoryModuleType.POTENTIAL_JOB_SITE);
+			villager.setNoAi(false);
+		});
 		context.runOnClient(mc -> {
 			UnionTabletScreen screen = (UnionTabletScreen) mc.gui.screen();
 			for (int i = 0; i < 4 && !screen.showsMap(); i++) {
