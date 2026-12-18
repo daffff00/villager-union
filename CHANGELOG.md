@@ -53,7 +53,7 @@ For Minecraft **26.2**, **26.3** and **1.21.1**, on Fabric and NeoForge. Worlds 
   (`rallies.tablet_live_seconds`). Right-click: it comes up before your eyes, turns on its side, and you read it and
   click on it right there, in the light of the world; it leans a little after the mouse, and a page turned goes over
   the clip and stays thrown back over it, round the board's edge: a sheet for each page before, and back on the first
-  page they all fold back open. Being hurt puts it down. A paper on top shows its own words there, and a map its picture.
+  page they all fold back open. All the paper is warm parchment, not grey-white: the ledger's turning pages and edges, the tablet's sheets and their backs. Being hurt puts it down. A paper on top shows its own words there, and a map its picture.
 - **The blueprint in the ledger in your hand.** While a blueprint's ghost is shown, the ledger in your hand (best in
   the off hand, blocks in the other) lies open low before your eyes, your hand holding it under the spine. The left
   page has the plan of the layer you are building, north up: blocks in place pale, missing ones in their colors, wrong
