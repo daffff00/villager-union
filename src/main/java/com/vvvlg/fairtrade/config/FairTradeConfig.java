@@ -835,7 +835,7 @@ public final class FairTradeConfig {
 		public int fairFrom = 8;
 		/** The hour the fair's traders leave. */
 		public int fairUntil = 18;
-		/** A stocking on a wall gets a gift every this many days on average; 0: never. Not only on holidays. */
+		/** A stocking on a wall gets a gift every this many days of the world (the clock counts: slept or skipped days too); 0: never. Not only on holidays. */
 		public int stockingDays = 3;
 		/** How bright a fir with lights or a star on it is, as a block light (15 a lantern); 0: it gives no light. */
 		public int firLight = 12;

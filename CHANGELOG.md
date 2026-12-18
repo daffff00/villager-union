@@ -119,10 +119,10 @@ For Minecraft **26.2**, **26.3** and **1.21.1**, on Fabric and NeoForge. Worlds 
   your own on the free places. It can't be broken but in creative. After January 7 it goes (your own ornaments
   drop) and comes back next New Year. There is one in the creative tab, but no recipe. Settings
   `holidays.village_fir` and `holidays.village_fir_radius` (how far from the bell it may stand, 12).
-- **Holiday stockings.** A stocking (red and white wool, string) hangs on a wall. About every 3 days
-  (`holidays.stocking_days`, 0 for never), all year, a small gift turns up in it: sweets, berries, fireworks,
+- **Holiday stockings.** A stocking (red and white wool, string) hangs on a wall. Every 3 days of the world
+  (`holidays.stocking_days`, 0 for never; days slept or skipped with `/time add` count), all year, a small gift turns up in it: sweets, berries, fireworks,
   snowballs, candles, a lantern, an emerald or two, now and then a name tag or a cake, or an ornament for the fir.
-  Right-click to take it. What can come is the loot table `fairtrade:holiday/stocking`.
+  Right-click to take it. What can come is the loot table `fairtrade:holiday/stocking`. The stocking's legs and foot no longer flicker where they met at the ankle.
 - **The union tablet needs light.** It is as dark as the place you stand in: in a cave you can't read it without a lamp on
   it. Setting `rallies.tablet_needs_light`; the rest of the modules' numbers are beside it.
 - **The union tablet's pages are paper now**, drawn in pencil and ink under the clip instead of a green chalk board. With

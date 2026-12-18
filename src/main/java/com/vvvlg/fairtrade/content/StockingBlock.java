@@ -26,6 +26,8 @@ import net.minecraft.world.level.LevelReader;
 import net.minecraft.world.level.ScheduledTickAccess;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.EntityBlock;
+import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.HorizontalDirectionalBlock;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.state.BlockState;
@@ -43,16 +45,16 @@ import net.minecraft.world.phys.shapes.VoxelShape;
 import org.jspecify.annotations.Nullable;
 
 /**
- * A holiday stocking on a wall. Every few days on average ({@code holidays.stockingDays}) something pleasant turns up in
- * it: a random tick fills it, and right-click takes it out, rolled from the loot table {@code fairtrade:holiday/stocking}
- * (sweets, a firework, an ornament for the fir; nothing that would make the game easier). No block entity: full or
- * empty is all it keeps.
+ * A holiday stocking on a wall. Every few days ({@code holidays.stockingDays}) something pleasant turns up in it: it
+ * keeps the day of the world it is due ({@link StockingBlockEntity}), so days skipped with a command or slept through
+ * count; a random tick, or a right-click, finds it due and fills it. Right-click takes it out, rolled from the loot
+ * table {@code fairtrade:holiday/stocking} (sweets, a firework, an ornament for the fir; nothing that would make the
+ * game easier).
  */
-public class StockingBlock extends HorizontalDirectionalBlock {
+public class StockingBlock extends HorizontalDirectionalBlock implements EntityBlock {
 	public static final BooleanProperty FULL = BooleanProperty.create("full");
 	public static final ResourceKey<LootTable> GIFTS = ResourceKey.create(Registries.LOOT_TABLE, FairTrade.id("holiday/stocking"));
-	/** At the default tick speed (3) a block gets a random tick about every 68 seconds: some 17 in a day of 24000 ticks. */
-	private static final double RANDOM_TICKS_A_DAY = 24000.0 * 3 / 4096;
+	private static final long DAY = 24000L;
 	private static final VoxelShape SHAPE_NORTH = Block.box(2.5, 2, 13.5, 11, 16, 16);
 	private static final VoxelShape SHAPE_SOUTH = Block.box(5, 2, 0, 13.5, 16, 2.5);
 	private static final VoxelShape SHAPE_WEST = Block.box(13.5, 2, 5, 16, 16, 13.5);
@@ -118,10 +120,42 @@ public class StockingBlock extends HorizontalDirectionalBlock {
 
 	@Override
 	protected void randomTick(BlockState state, ServerLevel level, BlockPos pos, RandomSource random) {
+		this.settle(level, pos, state);
+	}
+
+	@Override
+	public @Nullable BlockEntity newBlockEntity(BlockPos pos, BlockState state) {
+		return new StockingBlockEntity(pos, state);
+	}
+
+	/** The day of the world now. */
+	private static long today(ServerLevel level) {
+		return Math.floorDiv(level.getOverworldClockTime(), DAY);
+	}
+
+	/**
+	 * Fills it if its day has come. A stocking with no day yet (just placed, or from before the day was kept) is due in
+	 * the configured number of days from now.
+	 */
+	private boolean settle(ServerLevel level, BlockPos pos, BlockState state) {
 		int days = ConfigManager.get().holidays.stockingDays;
-		if (days > 0 && random.nextDouble() < 1.0 / (days * RANDOM_TICKS_A_DAY)) {
-			fill(level, pos, state);
+		if (days <= 0 || state.getValue(FULL) || !(level.getBlockEntity(pos) instanceof StockingBlockEntity stocking)) {
+			return false;
 		}
+
+		long today = today(level);
+		if (stocking.readyDay < 0 || stocking.readyDay > today + days) {
+			stocking.readyDay = today + days;
+			stocking.setChanged();
+			return false;
+		}
+
+		if (today < stocking.readyDay) {
+			return false;
+		}
+
+		fill(level, pos, state);
+		return true;
 	}
 
 	/** Puts a gift in it. */
@@ -131,12 +165,17 @@ public class StockingBlock extends HorizontalDirectionalBlock {
 
 	@Override
 	protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hitResult) {
-		if (!state.getValue(FULL)) {
+		if (!state.getValue(FULL) && !(level instanceof ServerLevel server && this.settle(server, pos, state))) {
 			return InteractionResult.PASS;
 		}
 
 		if (level instanceof ServerLevel serverLevel) {
 			level.setBlock(pos, state.setValue(FULL, false), Block.UPDATE_ALL);
+			if (level.getBlockEntity(pos) instanceof StockingBlockEntity stocking) {
+				stocking.readyDay = today(serverLevel) + ConfigManager.get().holidays.stockingDays;
+				stocking.setChanged();
+			}
+
 			for (ItemStack stack : gifts(serverLevel, pos, player)) {
 				if (!player.getInventory().add(stack)) {
 					level.addFreshEntity(new ItemEntity(level, player.getX(), player.getY(), player.getZ(), stack));

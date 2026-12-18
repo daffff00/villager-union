@@ -28,6 +28,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.Display;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.ItemStack;
@@ -257,6 +258,28 @@ public class WinterTest implements FabricClientGameTest {
 		});
 		context.waitTicks(5);
 		context.takeScreenshot("fairtrade_stocking_empty");
+
+		// Emptied, it is not due for days: not at once, and days skipped with a command count.
+		int days = ConfigManager.get().holidays.stockingDays;
+		server.runOnServer(s -> {
+			ServerLevel level = s.overworld();
+			BlockHitResult hit = new BlockHitResult(Vec3.atCenterOf(WALL), Direction.SOUTH, WALL, false);
+			require(level.getBlockState(WALL).useWithoutItem(level, player(s), hit) == InteractionResult.PASS, "the stocking filled again at once");
+			require(!level.getBlockState(WALL).getValue(StockingBlock.FULL), "the stocking filled again at once");
+		});
+		server.runCommand("time add " + 24000 * (days - 1));
+		server.runOnServer(s -> {
+			ServerLevel level = s.overworld();
+			BlockHitResult hit = new BlockHitResult(Vec3.atCenterOf(WALL), Direction.SOUTH, WALL, false);
+			require(level.getBlockState(WALL).useWithoutItem(level, player(s), hit) == InteractionResult.PASS, "the stocking filled a day early");
+		});
+		server.runCommand("time add 48000");
+		server.runOnServer(s -> {
+			ServerLevel level = s.overworld();
+			BlockHitResult hit = new BlockHitResult(Vec3.atCenterOf(WALL), Direction.SOUTH, WALL, false);
+			require(level.getBlockState(WALL).useWithoutItem(level, player(s), hit) == InteractionResult.SUCCESS, "the days skipped didn't count for the stocking");
+			require(!level.getBlockState(WALL).getValue(StockingBlock.FULL), "the stocking stayed full after it was taken");
+		});
 	}
 
 	/**

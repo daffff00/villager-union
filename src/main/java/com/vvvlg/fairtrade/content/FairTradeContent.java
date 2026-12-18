@@ -53,6 +53,7 @@ public final class FairTradeContent {
 	public static final ResourceKey<Block> SHOWCASE_BLOCK = ResourceKey.create(Registries.BLOCK, FairTrade.id("showcase"));
 	public static final ResourceKey<Item> SHOWCASE_ITEM = ResourceKey.create(Registries.ITEM, FairTrade.id("showcase"));
 	public static final ResourceKey<BlockEntityType<?>> SHOWCASE_ENTITY = ResourceKey.create(Registries.BLOCK_ENTITY_TYPE, FairTrade.id("showcase"));
+	public static final ResourceKey<BlockEntityType<?>> STOCKING_ENTITY = ResourceKey.create(Registries.BLOCK_ENTITY_TYPE, FairTrade.id("stocking"));
 	public static final ResourceKey<Item> LABOR_CONTRACT_ITEM = ResourceKey.create(Registries.ITEM, FairTrade.id("labor_contract"));
 	public static final ResourceKey<Item> WORK_SCHEDULE_ITEM = ResourceKey.create(Registries.ITEM, FairTrade.id("work_schedule"));
 	/** The union tablet: a cartographer sells it; it shows what the village holds against the player. */
@@ -72,6 +73,7 @@ public final class FairTradeContent {
 	private static @Nullable Block showcase;
 	private static @Nullable Item showcaseItem;
 	private static @Nullable BlockEntityType<ShowcaseBlockEntity> showcaseEntity;
+	private static @Nullable BlockEntityType<StockingBlockEntity> stockingEntity;
 	private static @Nullable Item signItem;
 	private static @Nullable Item boardItem;
 	private static @Nullable Item calendarItem;
@@ -262,6 +264,15 @@ public final class FairTradeContent {
 
 		showcaseEntity = new BlockEntityType<>(ShowcaseBlockEntity::new, Set.of(showcase));
 		registry.accept(SHOWCASE_ENTITY, showcaseEntity);
+		if (stocking != null) {
+			stockingEntity = new BlockEntityType<>(StockingBlockEntity::new, Set.of(stocking));
+			registry.accept(STOCKING_ENTITY, stockingEntity);
+		}
+	}
+
+	/** The stocking's block entity type, or null with the mod's content off. */
+	public static @Nullable BlockEntityType<StockingBlockEntity> stockingEntity() {
+		return stockingEntity;
 	}
 
 	/** The showcase's block entity type, or null with the mod's content off. */
