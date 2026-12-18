@@ -64,7 +64,8 @@ public final class LedgerActions {
 			}
 		}
 
-		return InteractionResult.SUCCESS;
+		// The book opens in the hand without a swing; binding is a touch, with one.
+		return player.isShiftKeyDown() ? InteractionResult.SUCCESS : InteractionResult.CONSUME;
 	}
 
 	public static InteractionResult onUseBlock(Player player, Level level, InteractionHand hand, BlockHitResult hit) {
@@ -103,14 +104,14 @@ public final class LedgerActions {
 			}
 
 			if (BOOK.busy(serverPlayer)) {
-				return InteractionResult.SUCCESS;
+				return InteractionResult.CONSUME;
 			}
 
 			Platform.INSTANCE.send(serverPlayer, LedgerCatalog.book(serverPlayer, ""));
 			level.playSound(null, player.blockPosition(), SoundEvents.BOOK_PAGE_TURN, SoundSource.PLAYERS, 1.0F, 1.0F);
 		}
 
-		return InteractionResult.SUCCESS;
+		return InteractionResult.CONSUME;
 	}
 
 	private static boolean isUsable(Player player, InteractionHand hand) {

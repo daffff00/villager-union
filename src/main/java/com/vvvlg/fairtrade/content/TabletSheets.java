@@ -219,7 +219,7 @@ public final class TabletSheets {
 				level.playSound(null, player.blockPosition(), SoundEvents.BOOK_PAGE_TURN, SoundSource.PLAYERS, 1.0F, 1.0F);
 			}
 
-			return InteractionResult.SUCCESS;
+			return InteractionResult.CONSUME;
 		}
 
 		ItemStack top = top(tablet);
@@ -233,7 +233,7 @@ public final class TabletSheets {
 				: top.getHoverName());
 		}
 
-		return InteractionResult.SUCCESS;
+		return InteractionResult.CONSUME;
 	}
 
 	/**
