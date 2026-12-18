@@ -173,7 +173,12 @@ public class UnionTabletScreen extends Screen {
 	}
 
 	/** The map as drawn on a page: its picture (null without the village from above), the shops' signs {x, y, shop, size}. */
-	record MapDrawn(TabletMapView.@Nullable View view, List<int[]> signs) {
+	record MapDrawn(TabletMapView.@Nullable View view, List<int[]> signs, List<List<Component>> about) {
+		/** What the shop's sign says (who works there, how far), for the mouse on its house too; none for no shop. */
+		List<Component> about(int shop) {
+			return shop > 0 && shop <= this.about.size() ? this.about.get(shop - 1) : List.of();
+		}
+
 		/** The shop whose sign or house is under this point of the page: one more than its place's index, 0 none. */
 		int shopAt(double x, double y) {
 			for (int[] sign : this.signs) {
@@ -953,6 +958,13 @@ public class UnionTabletScreen extends Screen {
 		}
 
 		List<int[]> signs = new ArrayList<>();
+		List<List<Component>> about = new ArrayList<>();
+		for (Place place : places) {
+			about.add(place.profession().isEmpty() ? List.of() : List.of(
+				Component.translatable("entity.minecraft.villager." + place.profession().substring(place.profession().indexOf(':') + 1)),
+				Component.translatable("fairtrade.tablet.villages.blocks", (int) Math.round(Math.hypot(place.x() - you[0], place.z() - you[1])))));
+		}
+
 		List<int[]> taken = new ArrayList<>(List.of(new int[] {middleX, middleY}));
 		for (int index = 0; index < places.size(); index++) {
 			Place place = places.get(index);
@@ -978,9 +990,7 @@ public class UnionTabletScreen extends Screen {
 
 			taken.add(new int[] {placeX, placeY});
 			sketch.icon(ChalkIcons.profession(place.profession()), placeX - half, placeY - half, sign, PaperBoard.PENCIL);
-			sketch.hint(placeX - half, placeY - half, sign, sign, List.of(
-				Component.translatable("entity.minecraft.villager." + place.profession().substring(place.profession().indexOf(':') + 1)),
-				Component.translatable("fairtrade.tablet.villages.blocks", (int) Math.round(Math.hypot(place.x() - you[0], place.z() - you[1])))));
+			sketch.hint(placeX - half, placeY - half, sign, sign, about.get(index));
 			signs.add(new int[] {placeX - half, placeY - half, index + 1, sign});
 		}
 
@@ -989,7 +999,7 @@ public class UnionTabletScreen extends Screen {
 		sketch.line(playerX - 3, playerY - 3, playerX + 3, playerY + 3, PaperBoard.RED);
 		sketch.line(playerX + 3, playerY - 3, playerX - 3, playerY + 3, PaperBoard.RED);
 		sketch.hint(playerX - 4, playerY - 4, 9, 9, List.of(Component.translatable("fairtrade.tablet.map.you")));
-		return new MapDrawn(view, List.copyOf(signs));
+		return new MapDrawn(view, List.copyOf(signs), List.copyOf(about));
 	}
 
 	/** Whether a point is at least margin pixels inside the box. */
@@ -1263,8 +1273,15 @@ public class UnionTabletScreen extends Screen {
 		for (ChalkSketch.Hint hint : this.hints) {
 			if (hint.over(at[0], at[1])) {
 				graphics.setComponentTooltipForNextFrame(this.font, hint.lines(), mouseX, mouseY);
-				break;
+				return;
 			}
+		}
+
+		// The mouse on a shop's house on the map: who works there, as its sign says.
+		MapDrawn map = this.mapDrawn;
+		List<Component> about = map != null && this.mapDrag == null ? map.about(this.mapPinned >= 0 ? this.mapPinned : map.shopAt(at[0], at[1])) : List.of();
+		if (!about.isEmpty()) {
+			graphics.setComponentTooltipForNextFrame(this.font, about, mouseX, mouseY);
 		}
 	}
 

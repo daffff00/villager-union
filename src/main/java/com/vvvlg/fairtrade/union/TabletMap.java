@@ -79,12 +79,7 @@ public final class TabletMap {
 			}
 		}
 
-		byte[] shops = new byte[size * size];
-		for (int i = 0; i < sites.size() && i < Byte.MAX_VALUE; i++) {
-			house(level, bell, radius, sites.get(i), (byte) (i + 1), shops);
-		}
-
-		return new TabletMapPayload(bell.immutable(), radius, colors, shops);
+		return new TabletMapPayload(bell.immutable(), radius, colors, houses(level, bell, radius, sites));
 	}
 
 	/** The y of the column's top block with a map color, not glass or air; MIN_VALUE where its chunk isn't loaded. */
@@ -105,46 +100,72 @@ public final class TabletMap {
 		return y;
 	}
 
-	/** Marks the columns of the house round a workstation: those under a roof joined to it; a little square where it has none. */
-	private static void house(ServerLevel level, BlockPos bell, int radius, BlockPos site, byte mark, byte[] shops) {
+	/**
+	 * Each shop's house, one more than its place's index on its columns: the room round its workstation, under the roof and
+	 * within the walls. All the houses grow at once, a step at a time from each workstation, so a room two shops share is
+	 * split between them by the distance, and none runs through a wall or a door into the next. A workstation under no roof
+	 * gets a little square round it.
+	 */
+	private static byte[] houses(ServerLevel level, BlockPos bell, int radius, List<BlockPos> sites) {
 		int size = 2 * radius + 1;
-		if (!roofed(level, site, site.getX(), site.getZ())) {
+		byte[] shops = new byte[size * size];
+		int count = Math.min(sites.size(), Byte.MAX_VALUE);
+		Deque<int[]> open = new ArrayDeque<>();
+		for (int i = 0; i < count; i++) {
+			BlockPos site = sites.get(i);
+			if (roofed(level, site, site.getX(), site.getZ())) {
+				open.add(new int[] {site.getX(), site.getZ(), i});
+				continue;
+			}
+
 			for (int dz = -1; dz <= 1; dz++) {
 				for (int dx = -1; dx <= 1; dx++) {
-					put(shops, size, site.getX() + dx - bell.getX() + radius, site.getZ() + dz - bell.getZ() + radius, mark);
+					int column = site.getX() + dx - bell.getX() + radius;
+					int row = site.getZ() + dz - bell.getZ() + radius;
+					if (column >= 0 && column < size && row >= 0 && row < size && shops[row * size + column] == 0) {
+						shops[row * size + column] = (byte) (i + 1);
+					}
 				}
 			}
-
-			return;
 		}
 
-		Deque<long[]> open = new ArrayDeque<>();
-		boolean[] seen = new boolean[(2 * HOUSE_REACH + 1) * (2 * HOUSE_REACH + 1)];
-		open.add(new long[] {site.getX(), site.getZ()});
-		int marked = 0;
-		while (!open.isEmpty() && marked < HOUSE_MOST) {
-			long[] at = open.poll();
-			int x = (int) at[0];
-			int z = (int) at[1];
-			int dx = x - site.getX();
-			int dz = z - site.getZ();
-			if (Math.abs(dx) > HOUSE_REACH || Math.abs(dz) > HOUSE_REACH) {
+		int[] marked = new int[count];
+		while (!open.isEmpty()) {
+			int[] at = open.poll();
+			int x = at[0];
+			int z = at[1];
+			int i = at[2];
+			BlockPos site = sites.get(i);
+			int column = x - bell.getX() + radius;
+			int row = z - bell.getZ() + radius;
+			if (marked[i] >= HOUSE_MOST || Math.abs(x - site.getX()) > HOUSE_REACH || Math.abs(z - site.getZ()) > HOUSE_REACH
+				|| column < 0 || column >= size || row < 0 || row >= size || shops[row * size + column] != 0) {
 				continue;
 			}
 
-			int index = (dz + HOUSE_REACH) * (2 * HOUSE_REACH + 1) + dx + HOUSE_REACH;
-			if (seen[index] || !roofed(level, site, x, z)) {
+			if ((x != site.getX() || z != site.getZ()) && !inside(level, site, x, z)) {
 				continue;
 			}
 
-			seen[index] = true;
-			marked++;
-			put(shops, size, x - bell.getX() + radius, z - bell.getZ() + radius, mark);
-			open.add(new long[] {x + 1, z});
-			open.add(new long[] {x - 1, z});
-			open.add(new long[] {x, z + 1});
-			open.add(new long[] {x, z - 1});
+			shops[row * size + column] = (byte) (i + 1);
+			marked[i]++;
+			open.add(new int[] {x + 1, z, i});
+			open.add(new int[] {x - 1, z, i});
+			open.add(new int[] {x, z + 1, i});
+			open.add(new int[] {x, z - 1, i});
 		}
+
+		return shops;
+	}
+
+	/** A column inside the workstation's house: under its roof, and free at head height (not a wall, a door or a window). */
+	private static boolean inside(ServerLevel level, BlockPos site, int x, int z) {
+		if (!roofed(level, site, x, z)) {
+			return false;
+		}
+
+		BlockPos head = new BlockPos(x, site.getY() + 1, z);
+		return level.getBlockState(head).getCollisionShape(level, head).isEmpty();
 	}
 
 	private static boolean roofed(ServerLevel level, BlockPos site, int x, int z) {
@@ -154,11 +175,5 @@ public final class TabletMap {
 
 		int roof = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z) - 1;
 		return roof >= site.getY() + ROOF_LOW && roof <= site.getY() + ROOF_HIGH;
-	}
-
-	private static void put(byte[] shops, int size, int column, int row, byte mark) {
-		if (column >= 0 && column < size && row >= 0 && row < size && shops[row * size + column] == 0) {
-			shops[row * size + column] = mark;
-		}
 	}
 }

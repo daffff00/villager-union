@@ -23,6 +23,7 @@ import com.vvvlg.fairtrade.core.FatigueMath;
 import com.vvvlg.fairtrade.core.TrustMath;
 import com.vvvlg.fairtrade.laws.FatigueState;
 import com.vvvlg.fairtrade.laws.Laws;
+import com.vvvlg.fairtrade.network.TabletMapPayload;
 import com.vvvlg.fairtrade.network.UnionGlancePayload;
 import com.vvvlg.fairtrade.network.UnionJournalPayload;
 import com.vvvlg.fairtrade.network.UnionTabletPayload;
@@ -30,6 +31,7 @@ import com.vvvlg.fairtrade.trust.VillageTrust;
 import com.vvvlg.fairtrade.union.ChalkSchedule;
 import com.vvvlg.fairtrade.union.GrievanceHistory;
 import com.vvvlg.fairtrade.union.Union;
+import com.vvvlg.fairtrade.union.TabletMap;
 import com.vvvlg.fairtrade.union.UnionTablet;
 import com.vvvlg.fairtrade.union.UnionJournal;
 import com.vvvlg.fairtrade.union.UnionState;
@@ -69,6 +71,7 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.entity.BellBlockEntity;
 
 /**
@@ -133,10 +136,50 @@ public class TabletTest implements FabricClientGameTest {
 				this.inHand(context, server);
 				this.modules(context, server);
 				this.modulesScreen(context, server);
+				this.houses(server);
 			} finally {
 				ConfigManager.get().client.handAnimations = true;
 				context.getInput().resizeWindow(854, 480);
 			}
+		}
+	}
+
+	/**
+	 * The map's houses: two shops in a row under one roof, a wall between them. Each gets its own room on the map, to its
+	 * walls; neither runs through the wall into the other's (as the first used to take half the next room).
+	 */
+	private void houses(TestServerContext server) {
+		server.runOnServer(s -> {
+			ServerLevel level = s.overworld();
+			BlockPos middle = CENTER.offset(0, 0, -24);
+			BlockPos west = middle.offset(-2, 1, 0);
+			BlockPos east = middle.offset(4, 1, 0);
+			try {
+				level.getChunkAt(middle.offset(-8, 0, 0));
+				level.getChunkAt(middle.offset(8, 0, 0));
+				fill(level, middle.offset(-6, 0, -3), middle.offset(6, 3, 3), Blocks.STONE.defaultBlockState());
+				fill(level, middle.offset(-5, 1, -2), middle.offset(5, 2, 2), Blocks.AIR.defaultBlockState());
+				fill(level, middle.offset(0, 1, -2), middle.offset(0, 2, 2), Blocks.STONE.defaultBlockState());
+				level.setBlockAndUpdate(west, Blocks.BARREL.defaultBlockState());
+				level.setBlockAndUpdate(east, Blocks.BARREL.defaultBlockState());
+				TabletMapPayload map = TabletMap.of(level, middle, List.of(west, east));
+				int size = 2 * map.radius() + 1;
+				for (int z = -2; z <= 2; z++) {
+					for (int x = -5; x <= 5; x++) {
+						int shop = map.shops()[(z + map.radius()) * size + x + map.radius()];
+						int expected = x < 0 ? 1 : x > 0 ? 2 : 0;
+						require(shop == expected, "the map's house at " + x + ", " + z + " from the wall: " + shop + ", not " + expected);
+					}
+				}
+			} finally {
+				fill(level, middle.offset(-6, 0, -3), middle.offset(6, 3, 3), Blocks.AIR.defaultBlockState());
+			}
+		});
+	}
+
+	private static void fill(ServerLevel level, BlockPos from, BlockPos to, BlockState state) {
+		for (BlockPos pos : BlockPos.betweenClosed(from, to)) {
+			level.setBlockAndUpdate(pos, state);
 		}
 	}
 
