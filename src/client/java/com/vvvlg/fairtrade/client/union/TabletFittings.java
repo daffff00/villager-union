@@ -40,6 +40,10 @@ final class TabletFittings {
 	private static final int PIN_X = 35;
 	private static final int[] PIN_Y = {46, 118};
 	private static final int PIN_LAYER = 5;
+	/** The map's roll: its middle, just off the frame's bottom edge (z -0.375), about half way down the board. */
+	private static final float SCROLL_X = 7.5F;
+	private static final float SCROLL_Y = 0.35F;
+	private static final float SCROLL_Z = -1.0F;
 
 	private static final SheetInk FRAME = frame().flattened(WIDTH, HEIGHT);
 	private static final SheetInk PINS = pins().flattened(WIDTH, HEIGHT);
@@ -86,13 +90,26 @@ final class TabletFittings {
 	}
 
 	/**
-	 * The map module: a map rolled up along the bottom of the frame, lying on the rim (by rim pixels 38 to 194 across,
-	 * 158 down), held by two brass straps. Cream paper with a patch of land and of sea and a path on top, a red ribbon
-	 * tied round the middle, the roll's ends showing, copper knobs on its rod.
+	 * The map module: a map rolled up under the frame's bottom edge, along its end (by rim pixels 34 to 198 across, 176
+	 * down), held there by two copper clamps over its brass straps. Cream paper with a patch of land and of sea and a
+	 * path on the side the reader sees, a red ribbon tied round the middle, the roll's ends showing, copper knobs on its
+	 * rod.
 	 */
 	private static void scroll(PoseStack pose, SubmitNodeCollector collector, int light) {
 		pose.pushPose();
-		pose.translate(7.5F, SheetInk.TOP + 0.5F, 0.25F);
+		pose.translate(SCROLL_X, SCROLL_Y, SCROLL_Z);
+		float face = SheetInk.TOP - SCROLL_Y;
+		collector.order(3).submitCustomGeometry(pose, RenderTypes.text(GearBoxes.WHITE), (at, buffer) -> {
+			GearBoxes boxes = new GearBoxes(at, buffer, light);
+			// Each clamp: a plate on the frame's face, over the roll's top, and a lip down its far side.
+			for (int end : new int[] {-1, 1}) {
+				float x = end * 3.8F;
+				boxes.box(x - 0.3F, face, -0.1F, x + 0.3F, face + 0.1F, 1.35F, COPPER);
+				boxes.box(x - 0.3F, -0.15F, -0.68F, x + 0.3F, face + 0.1F, -0.56F, COPPER);
+				boxes.box(x - 0.3F, face - 0.12F, -0.68F, x + 0.3F, face + 0.1F, -0.1F, COPPER);
+				boxes.box(x - 0.12F, face + 0.1F, 0.85F, x + 0.12F, face + 0.15F, 1.09F, EDGE);
+			}
+		});
 		// Its length along the board's x: up is the roll's own y, -x is towards the reader.
 		pose.mulPose(new Matrix4f().rotationZ((float) Math.toRadians(-90.0)));
 		collector.order(3).submitCustomGeometry(pose, RenderTypes.text(GearBoxes.WHITE), (at, buffer) -> {

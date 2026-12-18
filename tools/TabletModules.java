@@ -42,25 +42,22 @@ public class TabletModules {
 			box(15.7, 0.8, 4.8, 16.1, 1.4, 5.2, STEEL), box(13.95, 0.8, 4.8, 14.2, 1.3, 5.2, BLACK)));
 		modules.put("compass", List.of(box(13.6, 0.2, 0.2, 16.2, 0.9, 2.8, BRASS), box(13.9, 0.9, 0.5, 15.9, 0.95, 2.5, WHITE),
 			box(15.6, 0.95, 1.4, 15.85, 1.0, 1.6, BLACK)));
-		// A map rolled up along the bottom edge: cream paper, a green and a blue patch of land and sea on it, a red
-		// ribbon round the middle and copper caps at the ends, so that it reads as a map at a glance.
-		modules.put("map", List.of(box(-2.4, 0.1, 3.6, -0.2, 2.1, 12.4, CREAM), box(-2.45, 0.6, 4.4, -1.4, 1.6, 6.6, MAP_GREEN),
-			box(-2.45, 0.5, 9.0, -1.2, 1.7, 11.4, MAP_BLUE), box(-2.5, 0.0, 7.6, -0.1, 2.2, 8.4, RED),
-			box(-2.3, 0.2, 3.1, -0.3, 2.0, 3.6, COPPER), box(-2.3, 0.2, 12.4, -0.3, 2.0, 12.9, COPPER),
-			box(-0.2, 0.7, 7.5, 0.5, 1.5, 8.5, COPPER)));
+		// A map rolled up under the bottom edge, along its end, held by two copper clamps: cream paper, a green and a
+		// blue patch of land and sea on it, a red ribbon round the middle and copper caps at the ends, so that it reads
+		// as a map at a glance.
+		modules.put("map", List.of(box(1.6, -0.1, 10.1, 12.4, 0.9, 11.1, CREAM), box(2.6, 0.9, 10.3, 5.0, 0.95, 10.9, MAP_GREEN),
+			box(8.8, 0.9, 10.25, 11.2, 0.95, 10.95, MAP_BLUE), box(6.6, -0.15, 10.05, 7.4, 0.95, 11.15, RED),
+			box(1.1, 0.0, 10.2, 1.6, 0.8, 11.0, COPPER), box(12.4, 0.0, 10.2, 12.9, 0.8, 11.0, COPPER),
+			box(3.0, 0.85, 9.2, 3.6, 0.98, 10.7, COPPER), box(10.4, 0.85, 9.2, 11.0, 0.98, 10.7, COPPER)));
 		modules.put("clip", List.of(box(0.2, 0.5, 3.0, 1.9, 0.9, 7.0, IRON), box(-0.5, 0.9, 4.0, 0.9, 1.3, 6.0, STEEL)));
 		// The ender seal: an obsidian block at the corner with an ender pearl set in it, its dark eye looking out.
 		modules.put("stamp", List.of(box(-1.2, 0.1, 0.1, 0.6, 1.7, 2.7, OBSIDIAN), box(-2.4, 0.2, 0.4, -1.2, 1.6, 2.4, PEARL),
 			box(-2.5, 0.6, 1.0, -2.4, 1.2, 1.8, PEARL_DARK), box(-1.3, 1.7, 0.6, 0.1, 1.9, 2.2, AMETHYST)));
-		// The bell antenna, that hears the village's bell: a copper rod out of the compass's corner, half way between the
-		// frame's two edges there (as the tablet is drawn in the hand), an amethyst at its tip.
-		List<Box> link = new ArrayList<>(List.of(box(15.4, 0.25, -0.7, 16.6, 1.2, 0.5, COPPER)));
-		for (int step = 0; step < 9; step++) {
-			link.add(box(16.1 + 0.5 * step, 0.5, -0.6 - 0.5 * step, 16.7 + 0.5 * step, 1.0, -0.5 * step, step == 4 ? BRASS : COPPER));
-		}
-		link.add(new Box(20.4, 0.3, -5.4, 21.6, 1.3, -4.2, AMETHYST, 5));
-		link.add(new Box(21.0, 1.3, -5.1, 21.4, 1.4, -4.7, AMETHYST_LIGHT, 5));
-		modules.put("link", link);
+		// The bell antenna, that hears the village's bell: folded along the frame's top edge from the corner across from
+		// the compass, as it lies while the tablet is held, a copper rod on its hinge, an amethyst at its tip.
+		modules.put("link", List.of(box(-0.6, 0.3, -0.5, 0.6, 1.1, 0.6, COPPER), box(0.6, 0.75, -0.05, 4.0, 1.0, 0.25, COPPER),
+			box(2.0, 0.7, -0.1, 2.3, 1.05, 0.3, BRASS), new Box(4.0, 0.6, -0.3, 5.2, 1.4, 0.5, AMETHYST, 5),
+			new Box(5.2, 0.8, -0.1, 5.5, 1.2, 0.3, AMETHYST_LIGHT, 5)));
 		return modules;
 	}
 

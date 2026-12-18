@@ -73,8 +73,8 @@ public class TabletModulesScreen extends Screen {
 		COMPASS(true, 14, 14, TabletModule.COMPASS),
 		LIGHT(true, 55, 9, TabletModule.GLOW_LAMP, TabletModule.LAMP),
 		CLIP(true, 17, 84, TabletModule.CLIP),
-		LINK(false, 2, 2, TabletModule.LINK),
-		MAP(false, 116, 158, TabletModule.MAP),
+		LINK(false, 226, 2, TabletModule.LINK),
+		MAP(false, 116, 176, TabletModule.MAP),
 		BELL(false, 230, 112, TabletModule.BELL),
 		STAMP(false, 214, 155, TabletModule.STAMP);
 
@@ -510,21 +510,24 @@ public class TabletModulesScreen extends Screen {
 		}
 
 		if (on.contains(TabletModule.MAP)) {
-			// A map rolled up along the bottom edge: land, sea and a red ribbon.
-			this.rect(graphics, p, 40, 154, 192, 168, 0xFFD9CBA0);
-			this.rect(graphics, p, 52, 157, 86, 165, 0xFF4A78C2);
-			this.rect(graphics, p, 140, 157, 178, 165, 0xFF7FA650);
-			this.rect(graphics, p, 112, 152, 120, 170, 0xFFB3261E);
+			// A map rolled up under the bottom edge, held to it by two copper clamps: land, sea and a red ribbon.
+			this.rect(graphics, p, 52, 164, 60, 172, 0xFFB26740);
+			this.rect(graphics, p, 172, 164, 180, 172, 0xFFB26740);
+			this.rect(graphics, p, 34, 170, 198, 184, 0xFFD9CBA0);
+			this.rect(graphics, p, 66, 173, 98, 181, 0xFF4A78C2);
+			this.rect(graphics, p, 134, 173, 166, 181, 0xFF7FA650);
+			this.rect(graphics, p, 112, 168, 120, 186, 0xFFB3261E);
 		}
 
 		if (on.contains(TabletModule.LINK)) {
-			// The antenna out of the corner by the compass, up and out: a copper cap and mast, an amethyst at its tip.
-			this.rect(graphics, p, -3, -3, 6, 6, 0xFFB26740);
-			for (int step = 0; step < 16; step += 2) {
-				this.rect(graphics, p, -5 - step, -5 - step, -2 - step, -2 - step, step == 8 ? 0xFFEEAB6A : 0xFFC0704A);
+			// The antenna standing up out of the top right corner, as it does when the tablet is up: a copper cap and
+			// mast leaning out a little, an amethyst at its tip.
+			this.rect(graphics, p, 221, -3, 230, 6, 0xFFB26740);
+			for (int step = 0; step < 18; step += 2) {
+				this.rect(graphics, p, 224 + step / 4, -6 - step, 227 + step / 4, -3 - step, step == 8 ? 0xFFEEAB6A : 0xFFC0704A);
 			}
-			this.rect(graphics, p, -26, -26, -18, -18, 0xFF8A55C2);
-			this.rect(graphics, p, -25, -25, -22, -22, 0xFFC9A2EE);
+			this.rect(graphics, p, 225, -31, 233, -22, 0xFF8A55C2);
+			this.rect(graphics, p, 227, -30, 230, -27, 0xFFC9A2EE);
 		}
 
 		if (on.contains(TabletModule.BELL)) {
