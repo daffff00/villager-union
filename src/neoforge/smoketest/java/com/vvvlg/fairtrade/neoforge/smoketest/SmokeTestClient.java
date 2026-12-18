@@ -382,16 +382,17 @@ public final class SmokeTestClient {
 		BlockPos wall = BASE.offset(0, 0, -10);
 		BlockPos fir = wall.offset(-1, 0, 3);
 		Block big = FairTradeContent.firs().get(2);
-		for (int part = 0; part < 3; part++) {
+		int tall = ((FirBlock) big).height();
+		for (int part = 0; part < tall; part++) {
 			level.setBlock(fir.above(part), big.defaultBlockState().setValue(FirBlock.PART, part), Block.UPDATE_CLIENTS);
 		}
 
 		Ornaments.Kind[] kinds = {Ornaments.Kind.RED, Ornaments.Kind.GOLD, Ornaments.Kind.BLUE, Ornaments.Kind.SILVER, Ornaments.Kind.CANE};
-		for (int spot = 0; spot < Ornaments.spots(3).size(); spot++) {
-			Ornaments.hang(level, fir, 3, spot, spot == 0 ? Ornaments.Kind.STAR : kinds[spot % kinds.length]);
+		for (int spot = 0; spot < Ornaments.spots(tall).size(); spot++) {
+			Ornaments.hang(level, fir, tall, spot, spot == 0 ? Ornaments.Kind.STAR : kinds[spot % kinds.length]);
 		}
 
-		this.check(Ornaments.hung(level, fir, 3).size() == Ornaments.spots(3).size(), "the big fir is dressed all over");
+		this.check(Ornaments.hung(level, fir, tall).size() == Ornaments.spots(tall).size(), "the big fir is dressed all over");
 		BlockPos stocking = wall.offset(1, 1, 1);
 		level.setBlockAndUpdate(stocking, FairTradeContent.stocking().defaultBlockState().setValue(StockingBlock.FACING, Direction.SOUTH));
 		StockingBlock.fill(level, stocking, level.getBlockState(stocking));

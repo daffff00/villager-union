@@ -11,8 +11,12 @@ import com.vvvlg.fairtrade.content.FirBlock;
 import com.vvvlg.fairtrade.content.Firs;
 import com.vvvlg.fairtrade.content.Ornaments;
 import com.vvvlg.fairtrade.content.StockingBlock;
+import com.vvvlg.fairtrade.holiday.Holidays;
+import com.vvvlg.fairtrade.holiday.VillageFir;
 
+import java.time.MonthDay;
 import java.util.List;
+import java.util.Map;
 import java.util.function.Function;
 
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
@@ -37,7 +41,8 @@ import net.minecraft.world.phys.Vec3;
 
 /**
  * The winter decorations: a fir is dressed from its screen (an ornament picked and hung, the star on the top, one taken
- * back), its ornaments show round it and drop when it goes; a stocking with a gift gives it and is empty after.
+ * back), its ornaments show round it and drop when it goes; a stocking with a gift gives it and is empty after. A rich
+ * village's huge fir goes up dressed on the New Year, keeps the village's ornaments on, and goes after it.
  */
 public class WinterTest implements FabricClientGameTest {
 	private static final BlockPos CENTER = new BlockPos(6, 200, 14408);
@@ -45,6 +50,10 @@ public class WinterTest implements FabricClientGameTest {
 	private static final BlockPos MIDDLE = CENTER.offset(-3, 0, -3);
 	private static final BlockPos SMALL = CENTER.offset(3, 0, -3);
 	private static final BlockPos WALL = CENTER.offset(2, 0, 1);
+	/** The big fir is four blocks tall. */
+	private static final int TALL = 4;
+	/** A village square of its own for the village's huge fir: its bell in the middle. */
+	private static final BlockPos SQUARE = CENTER.offset(0, 0, 16);
 
 	@Override
 	public void runTest(ClientGameTestContext context) {
@@ -57,10 +66,10 @@ public class WinterTest implements FabricClientGameTest {
 				ServerLevel level = s.overworld();
 				Arena.build(level, CENTER, 7, false);
 				List<Block> firs = FairTradeContent.firs();
-				require(firs.size() == 3, "the firs are not there");
+				require(firs.size() == 4, "the firs are not there");
 				plant(level, SMALL, firs.get(0), 1);
 				plant(level, MIDDLE, firs.get(1), 2);
-				plant(level, BIG, firs.get(2), 3);
+				plant(level, BIG, firs.get(2), TALL);
 				level.setBlockAndUpdate(WALL.north(), Blocks.SPRUCE_PLANKS.defaultBlockState());
 				level.setBlockAndUpdate(WALL, FairTradeContent.stocking().defaultBlockState().setValue(StockingBlock.FACING, Direction.SOUTH));
 			});
@@ -75,6 +84,7 @@ public class WinterTest implements FabricClientGameTest {
 			this.dress(context, server);
 			this.world(context, server);
 			this.stocking(context, server);
+			this.village(context, server);
 		}
 	}
 
@@ -100,7 +110,7 @@ public class WinterTest implements FabricClientGameTest {
 		click(context, mc -> ((FirScreen) mc.gui.screen()).spotCenter(seen[0]));
 		click(context, mc -> ((FirScreen) mc.gui.screen()).spotCenter(0));
 		context.waitTicks(5);
-		require(server.computeOnServer(s -> Ornaments.hung(s.overworld(), BIG, 3).size()) == 2, "the bauble and the star didn't go on the fir");
+		require(server.computeOnServer(s -> Ornaments.hung(s.overworld(), BIG, TALL).size()) == 2, "the bauble and the star didn't go on the fir");
 		require(server.computeOnServer(s -> count(player(s), Ornaments.Kind.RED)) == 2, "hanging the bauble didn't take it from the inventory");
 		require(server.computeOnServer(s -> count(player(s), Ornaments.Kind.STAR)) == 0, "hanging the star didn't take it from the inventory");
 		// The star lights the fir up, every block of it.
@@ -111,19 +121,19 @@ public class WinterTest implements FabricClientGameTest {
 		// A garland round a ring: the lights wrap the second tier; the strip knows it is one, not a ball.
 		click(context, mc -> ((FirScreen) mc.gui.screen()).kindCenter(Ornaments.Kind.LIGHTS));
 		context.takeScreenshot("fairtrade_fir_garland_picked");
-		int ring = Ornaments.spots(3).size() + 1;
+		int ring = Ornaments.spots(TALL).size() + 1;
 		click(context, mc -> ((FirScreen) mc.gui.screen()).spotCenter(ring));
 		context.waitTicks(5);
-		require(server.computeOnServer(s -> Ornaments.hung(s.overworld(), BIG, 3).get(ring)) == Ornaments.Kind.LIGHTS, "the lights didn't go round the tier");
+		require(server.computeOnServer(s -> Ornaments.hung(s.overworld(), BIG, TALL).get(ring)) == Ornaments.Kind.LIGHTS, "the lights didn't go round the tier");
 		require(server.computeOnServer(s -> count(player(s), Ornaments.Kind.LIGHTS)) == 0, "hanging the lights didn't take them from the inventory");
 		// The tinsel round the same tier, besides the lights: its own place there.
 		click(context, mc -> ((FirScreen) mc.gui.screen()).kindCenter(Ornaments.Kind.TINSEL));
-		int tinsel = Ornaments.spots(3).size() + Ornaments.garlands(3) + 1;
-		require(Ornaments.garlandKind(3, tinsel) == Ornaments.Kind.TINSEL && !Ornaments.fits(3, ring, Ornaments.Kind.TINSEL), "tinsel would go on the lights' place");
+		int tinsel = Ornaments.spots(TALL).size() + Ornaments.garlands(TALL) + 1;
+		require(Ornaments.garlandKind(TALL, tinsel) == Ornaments.Kind.TINSEL && !Ornaments.fits(TALL, ring, Ornaments.Kind.TINSEL), "tinsel would go on the lights' place");
 		click(context, mc -> ((FirScreen) mc.gui.screen()).spotCenter(tinsel));
 		context.waitTicks(5);
-		require(server.computeOnServer(s -> Ornaments.hung(s.overworld(), BIG, 3).get(tinsel)) == Ornaments.Kind.TINSEL, "the tinsel didn't go round the tier with the lights");
-		require(server.computeOnServer(s -> Ornaments.hung(s.overworld(), BIG, 3).get(ring)) == Ornaments.Kind.LIGHTS, "the tinsel took the lights' place");
+		require(server.computeOnServer(s -> Ornaments.hung(s.overworld(), BIG, TALL).get(tinsel)) == Ornaments.Kind.TINSEL, "the tinsel didn't go round the tier with the lights");
+		require(server.computeOnServer(s -> Ornaments.hung(s.overworld(), BIG, TALL).get(ring)) == Ornaments.Kind.LIGHTS, "the tinsel took the lights' place");
 		context.takeScreenshot("fairtrade_fir_screen_dressed");
 
 		// Walked round to the other side by dragging, nearer with the wheel.
@@ -146,7 +156,7 @@ public class WinterTest implements FabricClientGameTest {
 
 	/** Places for a ball the camera sees now, nearest the middle of the screen first. */
 	private static int[] seen(FirScreen screen, int count) {
-		int spots = Ornaments.spots(3).size();
+		int spots = Ornaments.spots(TALL).size();
 		java.util.List<int[]> found = new java.util.ArrayList<>();
 		for (int i = 1; i < spots; i++) {
 			int[] at = screen.spotCenter(i);
@@ -171,8 +181,10 @@ public class WinterTest implements FabricClientGameTest {
 			ServerLevel level = s.overworld();
 			Ornaments.Kind[] kinds = {Ornaments.Kind.RED, Ornaments.Kind.GOLD, Ornaments.Kind.BLUE, Ornaments.Kind.SILVER, Ornaments.Kind.CANE};
 			BlockPos[] feet = {SMALL, MIDDLE, BIG};
-			for (int height = 1; height <= 3; height++) {
-				BlockPos foot = feet[height - 1];
+			int[] heights = {1, 2, TALL};
+			for (int fir = 0; fir < feet.length; fir++) {
+				BlockPos foot = feet[fir];
+				int height = heights[fir];
 				int spots = Ornaments.spots(height).size();
 				for (int spot = 0; spot < Ornaments.places(height); spot++) {
 					if (!Ornaments.hung(level, foot, height).containsKey(spot)) {
@@ -199,16 +211,16 @@ public class WinterTest implements FabricClientGameTest {
 		require(lit >= ConfigManager.get().holidays.firLight - 2, "the dressed fir gives no light round it: " + lit);
 		server.runCommand("time set 6000");
 
-		int hung = server.computeOnServer(s -> Ornaments.hung(s.overworld(), BIG, 3).size());
-		require(hung == Ornaments.places(3), "the big fir is not dressed all over: " + hung);
-		server.runOnServer(s -> s.overworld().destroyBlock(BIG.above(2), false));
+		int hung = server.computeOnServer(s -> Ornaments.hung(s.overworld(), BIG, TALL).size());
+		require(hung == Ornaments.places(TALL), "the big fir is not dressed all over: " + hung);
+		server.runOnServer(s -> s.overworld().destroyBlock(BIG.above(TALL - 1), false));
 		context.waitTicks(5);
 		server.runOnServer(s -> {
 			ServerLevel level = s.overworld();
 			require(level.getBlockState(BIG).isAir(), "the big fir's foot stayed when its top was broken");
-			AABB around = new AABB(BIG).inflate(2, 4, 2);
+			AABB around = new AABB(BIG).inflate(2, TALL + 1, 2);
 			// The other firs are near enough for their ornaments to be in the box: only the big fir's must be gone.
-			require(Ornaments.hung(level, BIG, 3).isEmpty(), "the ornaments stayed in the air");
+			require(Ornaments.hung(level, BIG, TALL).isEmpty(), "the ornaments stayed in the air");
 			int dropped = level.getEntitiesOfClass(ItemEntity.class, around, item -> Ornaments.kind(item.getItem()) != null).stream()
 				.mapToInt(item -> item.getItem().getCount()).sum();
 			require(dropped == hung, "the ornaments didn't drop: " + dropped + " of " + hung);
@@ -245,6 +257,69 @@ public class WinterTest implements FabricClientGameTest {
 		});
 		context.waitTicks(5);
 		context.takeScreenshot("fairtrade_stocking_empty");
+	}
+
+	/**
+	 * The village's huge fir by its bell (a rich village's, here any bell's): up and dressed on the New Year, the
+	 * village's ornaments staying on, a player's hung beside them; seen by day and at night; after the holiday it is gone
+	 * and the player's ornament has dropped.
+	 */
+	private void village(ClientGameTestContext context, TestServerContext server) {
+		int tall = 8;
+		BlockPos[] foot = new BlockPos[1];
+		int[] village = new int[1];
+		MonthDay before = Holidays.testDate();
+		server.runOnServer(s -> {
+			ServerLevel level = s.overworld();
+			Arena.build(level, SQUARE, 7, false);
+			level.setBlockAndUpdate(SQUARE, Blocks.BELL.defaultBlockState());
+			Holidays.setTestDate(MonthDay.of(12, 24));
+			VillageFir.update(level, SQUARE, () -> true);
+			foot[0] = VillageFir.standing(level, SQUARE);
+			require(foot[0] != null, "the village put up no fir by its bell");
+			for (int part = 0; part < tall; part++) {
+				require(level.getBlockState(foot[0].above(part)).is(FairTradeContent.firs().get(3)), "the village's fir is not whole at " + part);
+			}
+
+			Map<Integer, Ornaments.Kind> hung = Ornaments.hung(level, foot[0], tall);
+			village[0] = hung.size();
+			require(hung.get(0) == Ornaments.Kind.STAR && hung.size() > 60, "the village's fir is not dressed: " + hung.size());
+			require(Ornaments.takeOff(level, foot[0], tall, 0) == null, "the village's star came off");
+			require(level.getBlockState(foot[0]).getValue(FirBlock.LIGHT) > 0, "the village's fir gives no light");
+			// A player's own ball on a place the village left free: that one can come off.
+			int free = 1;
+			while (hung.containsKey(free)) {
+				free++;
+			}
+
+			Ornaments.hang(level, foot[0], tall, free, Ornaments.Kind.RED);
+			require(!Ornaments.locked(level, foot[0], tall).contains(free) && Ornaments.locked(level, foot[0], tall).size() == village[0],
+				"a player's ornament counts as the village's");
+			// Looked at again in the same holiday: the same fir.
+			VillageFir.update(level, SQUARE, () -> true);
+			require(foot[0].equals(VillageFir.standing(level, SQUARE)), "the village put up its fir again");
+		});
+		BlockPos at = foot[0];
+		server.runCommand("tp @a " + (SQUARE.getX() + 6.5) + " " + SQUARE.getY() + " " + (SQUARE.getZ() + 5.5) + " facing " + (at.getX() + 0.5) + " "
+			+ (at.getY() + 3.5) + " " + (at.getZ() + 0.5));
+		context.waitTicks(30);
+		context.takeScreenshot("fairtrade_fir_village");
+		server.runCommand("time set 18000");
+		context.waitTicks(10);
+		context.takeScreenshot("fairtrade_fir_village_night");
+		server.runCommand("time set 6000");
+		server.runOnServer(s -> {
+			ServerLevel level = s.overworld();
+			Holidays.setTestDate(MonthDay.of(1, 20));
+			VillageFir.update(level, SQUARE, () -> true);
+			require(VillageFir.standing(level, SQUARE) == null && level.getBlockState(at).isAir() && level.getBlockState(at.above(tall - 1)).isAir(),
+				"the village's fir stayed after the holiday");
+			require(Ornaments.hung(level, at, tall).isEmpty(), "the village's ornaments stayed in the air");
+			int dropped = level.getEntitiesOfClass(ItemEntity.class, new AABB(at).inflate(3, tall + 1, 3), item -> Ornaments.kind(item.getItem()) != null)
+				.stream().mapToInt(item -> item.getItem().getCount()).sum();
+			require(dropped == 1, "only the player's ball should drop from the village's fir: " + dropped);
+			Holidays.setTestDate(before);
+		});
 	}
 
 	private static int count(ServerPlayer player, Ornaments.Kind kind) {

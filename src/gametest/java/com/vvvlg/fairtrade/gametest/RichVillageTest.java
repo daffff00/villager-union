@@ -6,6 +6,7 @@ import com.mojang.datafixers.util.Pair;
 import com.vvvlg.fairtrade.FairTrade;
 import com.vvvlg.fairtrade.content.FairTradeContent;
 import com.vvvlg.fairtrade.content.ShowcaseBlock;
+import com.vvvlg.fairtrade.holiday.VillageFir;
 import com.vvvlg.fairtrade.shop.ShopEvaluation;
 import com.vvvlg.fairtrade.shop.ShopRegistry;
 import com.vvvlg.fairtrade.shop.rule.VillageHouseCondition;
@@ -160,6 +161,8 @@ public class RichVillageTest implements FabricClientGameTest {
 		Structure rich = level.registryAccess().lookupOrThrow(Registries.STRUCTURE).getValueOrThrow(key);
 		StructureStart start = level.getChunk(village).getStartForStructure(rich);
 		require(start != null && start.isValid(), "no rich village start in the chunk at " + village.toShortString());
+		// Its bell stands in its first piece: there it is known as a rich village, which puts up a fir on the New Year.
+		require(VillageFir.rich(level, start.getPieces().getFirst().getBoundingBox().getCenter()), "a rich village isn't known as one at " + village.toShortString());
 		List<House> houses = new ArrayList<>();
 		for (StructurePiece piece : start.getPieces()) {
 			if (piece instanceof PoolElementStructurePiece pooled && pooled.getElement() instanceof SinglePoolElement single) {
