@@ -20,6 +20,11 @@ public final class TownFairs {
 	private TownFairs() {
 	}
 
+	/** Whether any town may hold its fair today: a quick look before a bell is asked. */
+	static boolean anyToday(ServerLevel level) {
+		return ConfigManager.get().ranks.fair && ConfigManager.get().calendar.math().lastOfMonth(Days.today(level));
+	}
+
 	/** The fair the village of this bell may hold each month; null if its rank gives none. */
 	public static @Nullable Fair of(ServerLevel level, BlockPos bell) {
 		if (!ConfigManager.get().ranks.fair) {

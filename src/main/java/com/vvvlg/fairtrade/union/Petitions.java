@@ -15,6 +15,7 @@ import com.vvvlg.fairtrade.speech.Speech;
 import com.vvvlg.fairtrade.speech.SpeechLines;
 import com.vvvlg.fairtrade.text.ServerText;
 import com.vvvlg.fairtrade.version.VersionBridge;
+import com.vvvlg.fairtrade.village.Villages;
 
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -134,7 +135,7 @@ public final class Petitions {
 	/** Puts the petition into the player's inventory (at their feet if it is full) and tells them who gave it. */
 	static UnionState give(ServerLevel level, BlockPos bell, UnionState state, UnionState.Rally rally, ServerPlayer culprit, Component from) {
 		UUID id = UUID.randomUUID();
-		ItemStack sheet = item(new Sheet(id, level.dimension(), bell, rally.culprit(), rally.culpritName(), rally.demands(),
+		ItemStack sheet = item(level, new Sheet(id, level.dimension(), bell, rally.culprit(), rally.culpritName(), rally.demands(),
 			UnionState.Petition.Status.HANDED, new int[0]));
 		ItemStack stamped = TabletModules.find(culprit.getInventory(), TabletModule.STAMP);
 		if ((stamped.isEmpty() || !TabletSheets.putOn(stamped, sheet)) && !culprit.getInventory().add(sheet)) {
@@ -142,7 +143,7 @@ public final class Petitions {
 		}
 
 		level.playSound(null, culprit.blockPosition(), SoundEvents.BOOK_PAGE_TURN, SoundSource.PLAYERS, 1.0F, 1.0F);
-		culprit.sendSystemMessage(ServerText.tr("fairtrade.petition.handed", from, bell.getX(), bell.getZ(), ConfigManager.get().rallies.petitionDays)
+		culprit.sendSystemMessage(ServerText.tr("fairtrade.petition.handed", from, Villages.whose(level, bell), Villages.at(bell), ConfigManager.get().rallies.petitionDays)
 			.withStyle(ChatFormatting.GOLD));
 		FairTrade.debug("The village at {} hands {} a petition", bell, rally.culpritName());
 		return UnionMath.handPetition(state, id, state.day(), Union.tick(level));
@@ -150,7 +151,7 @@ public final class Petitions {
 
 	// ---- The item ----------------------------------------------------------------------------------------------------
 
-	private static ItemStack item(Sheet sheet) {
+	private static ItemStack item(@Nullable ServerLevel level, Sheet sheet) {
 		ItemStack stack = new ItemStack(Items.PAPER);
 		CompoundTag data = new CompoundTag();
 		data.putString("id", sheet.id().toString());
@@ -172,7 +173,7 @@ public final class Petitions {
 		}
 
 		stack.set(DataComponents.LORE, new ItemLore(List.of(
-			ServerText.tr("fairtrade.petition.from", sheet.bell().getX(), sheet.bell().getZ()).withStyle(ChatFormatting.GRAY),
+			ServerText.tr("fairtrade.petition.of_village", Villages.whose(level, sheet.bell()), Villages.at(sheet.bell())).withStyle(ChatFormatting.GRAY),
 			ServerText.tr("fairtrade.petition.to", sheet.culpritName()).withStyle(ChatFormatting.GRAY),
 			ServerText.tr("fairtrade.petition.status." + sheet.status().key()).withStyle(statusColor(sheet.status())),
 			ServerText.tr("fairtrade.petition.how").withStyle(ChatFormatting.DARK_GRAY)
@@ -311,7 +312,7 @@ public final class Petitions {
 		UnionState.Grievance grievance = state != null ? state.grievance(sheet.culprit()) : UnionState.Grievance.NONE;
 		List<Component> demands = level != null ? demandLines(level, sheet.bell(), sheet.demands(), grievance) : List.of();
 		List<Integer> signature = Arrays.stream(sheet.signature()).boxed().toList();
-		return new PetitionScreenPayload(sheet.id(), ServerText.tr("fairtrade.petition.village", sheet.bell().getX(), sheet.bell().getZ()),
+		return new PetitionScreenPayload(sheet.id(), ServerText.tr("fairtrade.petition.village", Villages.whose(level, sheet.bell()), Villages.at(sheet.bell())),
 			ServerText.tr("fairtrade.petition.addressee", sheet.culpritName()), demands, term, shown.ordinal(),
 			PetitionAnswerPayload.valid(signature) ? signature : List.of());
 	}
@@ -415,9 +416,9 @@ public final class Petitions {
 			int days = ConfigManager.get().rallies.petitionDays;
 			Union.save(level, bell, UnionMath.sign(state, state.day(), Union.tick(level), days));
 			int[] signature = payload.signature().stream().mapToInt(Integer::intValue).toArray();
-			replace(player, item(new Sheet(sheet.id(), sheet.dimension(), bell, sheet.culprit(), sheet.culpritName(), sheet.demands(),
+			replace(player, item(level, new Sheet(sheet.id(), sheet.dimension(), bell, sheet.culprit(), sheet.culpritName(), sheet.demands(),
 				UnionState.Petition.Status.SIGNED, signature)));
-			player.sendSystemMessage(ServerText.tr("fairtrade.petition.signed", bell.getX(), bell.getZ(), days).withStyle(ChatFormatting.GREEN));
+			player.sendSystemMessage(ServerText.tr("fairtrade.petition.signed", Villages.whose(level, bell), Villages.at(bell), days).withStyle(ChatFormatting.GREEN));
 			if (near != null) {
 				near.makeSound(SoundEvents.VILLAGER_YES);
 				level.sendParticles(ParticleTypes.HAPPY_VILLAGER, near.getX(), near.getEyeY() + 0.3, near.getZ(), 5, 0.3, 0.2, 0.3, 0.0);
@@ -428,7 +429,7 @@ public final class Petitions {
 		}
 
 		Union.save(level, bell, UnionMath.refuse(state, state.day(), Union.tick(level)));
-		replace(player, item(new Sheet(sheet.id(), sheet.dimension(), bell, sheet.culprit(), sheet.culpritName(), sheet.demands(),
+		replace(player, item(level, new Sheet(sheet.id(), sheet.dimension(), bell, sheet.culprit(), sheet.culpritName(), sheet.demands(),
 			UnionState.Petition.Status.REFUSED, new int[0])));
 		Component reply = Speech.pick(SpeechLines.REFUSAL, level.getRandom());
 		if (near != null) {
@@ -437,7 +438,7 @@ public final class Petitions {
 			level.sendParticles(ParticleTypes.ANGRY_VILLAGER, near.getX(), near.getEyeY() + 0.3, near.getZ(), 3, 0.3, 0.2, 0.3, 0.0);
 			Speech.sayTo(player, Speech.line(near, reply).tone(ChatFormatting.RED));
 		} else {
-			player.sendSystemMessage(ServerText.tr("fairtrade.petition.refused_far", bell.getX(), bell.getZ(), reply).withStyle(ChatFormatting.RED));
+			player.sendSystemMessage(ServerText.tr("fairtrade.petition.refused_far", Villages.whose(level, bell), Villages.at(bell), reply).withStyle(ChatFormatting.RED));
 		}
 
 		FairTrade.debug("{} refused the petition of the village at {}", player.getScoreboardName(), bell);

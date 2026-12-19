@@ -11,6 +11,7 @@ import com.vvvlg.fairtrade.platform.Platform;
 import com.vvvlg.fairtrade.text.ServerText;
 import com.vvvlg.fairtrade.trust.Elders;
 import com.vvvlg.fairtrade.trust.VillageTrust;
+import com.vvvlg.fairtrade.village.Villages;
 
 import java.time.Year;
 import java.util.ArrayList;
@@ -150,7 +151,7 @@ public final class HolidayGifts {
 		given.values().removeIf(kept -> !kept.equals(season));
 		given.put(key(level, bell, player.getUUID()), season);
 		GIVEN.set(level.getServer().overworld(), new Given(given));
-		give(level, player, item(entry.holiday(), table, level.getRandom().nextInt(), villager.getName(), bell));
+		give(level, player, item(entry.holiday(), table, level.getRandom().nextInt(), villager.getName(), level, bell));
 		villager.makeSound(SoundEvents.VILLAGER_CELEBRATE);
 		level.sendParticles(player, ParticleTypes.FIREWORK, false, false, villager.getX(), villager.getEyeY() + 0.4, villager.getZ(), 12, 0.4, 0.3, 0.4, 0.05);
 		player.sendSystemMessage(ServerText.tr("fairtrade.holiday.gift.given", villager.getName(), ServerText.tr(entry.holiday().name()))
@@ -160,7 +161,7 @@ public final class HolidayGifts {
 	}
 
 	/** The wrapped gift: unwraps into a roll of the loot table with this seed. */
-	public static ItemStack item(Holiday holiday, Identifier table, int seed, Component giver, BlockPos bell) {
+	public static ItemStack item(Holiday holiday, Identifier table, int seed, Component giver, ServerLevel level, BlockPos bell) {
 		ItemStack stack = new ItemStack(Items.DYED_BUNDLE.green());
 		// Not a bundle to put things in: what is inside is the gift's own.
 		stack.remove(DataComponents.BUNDLE_CONTENTS);
@@ -174,7 +175,7 @@ public final class HolidayGifts {
 		stack.set(DataComponents.ENCHANTMENT_GLINT_OVERRIDE, true);
 		stack.set(DataComponents.ITEM_NAME, ServerText.tr("fairtrade.holiday.gift.name", ServerText.tr(holiday.name())).withStyle(ChatFormatting.GOLD));
 		stack.set(DataComponents.LORE, new ItemLore(List.of(
-			ServerText.tr("fairtrade.gift.from", giver, bell.getX(), bell.getZ()).withStyle(ChatFormatting.GRAY),
+			ServerText.tr("fairtrade.gift.of_village", giver, Villages.whose(level, bell), Villages.at(bell)).withStyle(ChatFormatting.GRAY),
 			ServerText.tr("fairtrade.gift.how").withStyle(ChatFormatting.DARK_GRAY))));
 		return stack;
 	}

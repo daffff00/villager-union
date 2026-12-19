@@ -105,6 +105,10 @@ plan); the 1.21.1 port rules.
   festival of the frame. Riskiest: if it is not solid by December it goes to 1.1.0.
 - No real snow, falling leaves or weather by season: that is the job of the existing season mods.
 
+## 0.7.0 "Name and rank" (before 1.0.0)
+Village names, village ranks, the town fair. The plan and what is done: `docs/plan-0.7.0.md`. It brings new mechanics, so
+the stable 1.0.0 comes after it, and its date moves with it (the owner sets the new one).
+
 ## 1.0.0 (end of December 2026)
 Stable, no big changes after it. Check: old saves 0.3.x and 0.4.x open; all six builds; hours of play by hand,
 especially 1.21.1; fixes from player reports; English and Russian texts match. At the very end: a new trailer

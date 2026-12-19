@@ -5,6 +5,7 @@ import com.vvvlg.fairtrade.advancement.FairTradeAdvancements;
 import com.vvvlg.fairtrade.config.ConfigManager;
 import com.vvvlg.fairtrade.config.FairTradeConfig;
 import com.vvvlg.fairtrade.text.ServerText;
+import com.vvvlg.fairtrade.village.Villages;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -184,7 +185,7 @@ final class GolemWarning {
 			player.hurtServer(level, level.damageSources().mobAttack(golem), damage);
 		}
 
-		player.sendSystemMessage(ServerText.tr(damage > 0.0F ? "fairtrade.union.golem" : "fairtrade.union.golem_spared", bell.getX(), bell.getZ())
+		player.sendSystemMessage(ServerText.tr(damage > 0.0F ? "fairtrade.union.golem" : "fairtrade.union.golem_spared", Villages.whose(level, bell), Villages.at(bell))
 			.withStyle(ChatFormatting.RED));
 		FairTradeAdvancements.award(player, FairTradeAdvancements.GOLEM_LESSON);
 	}

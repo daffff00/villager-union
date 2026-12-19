@@ -14,6 +14,8 @@
   themselves with `client.village_titles`. Without the mod on the client the name shows over the hotbar.
 - **Names everywhere.** The union tablet (its Villages page, its sheet in the hand and the compass), the ledger's village
   page, the market board, the elder's slate and Jade on a bell call a village by its name, not by the bell's coordinates.
+- **The village speaks by its name.** Rallies, boycotts, petitions, thanks, gifts, the golem's warning, a new elder and your
+  standing name the village and say where it is. A map made at a market board is the map of that village.
 - **Villages have ranks:** hamlet, village, market village, town. A village grows by its people and their shops: a market
   village needs 12 grown-ups and real shops of five trades with a church among them, a town 20 grown-ups, eight trades,
   four stores, laws at the bell, a market board and a week without a rally. With anybody locked up or in a boat it stays a
@@ -29,7 +31,8 @@
 - **Five advancements:** for naming a village, for being one of the villagers' own in a Village, a Market village and a Town,
   and a hidden one.
 - **The ledger says what to build next.** Its village page shows the rank and a list for the next one: what is there and
-  what is missing. The rank stands by the name on the title, the tablet, the board, the elder's slate and Jade.
+  what is missing. The rank stands by the name on the title, the tablet, the board, the elder's slate and Jade. The guide
+  has a chapter on names and ranks.
 - **Banned words for servers.** `villages.banned_words` in `config/fairtrade.json` (empty by default), then `/fairtrade
   reload`: nobody names a village with them, also inside other words, spaced out or with look-alike letters. A name
   given before shows as the made-up one.

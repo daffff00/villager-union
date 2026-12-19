@@ -65,7 +65,9 @@ public final class RankFeast {
 		Component line = ServerText.tr("fairtrade.village.rank.rose", Villages.called(level, bell), ServerText.tr(rank.name())).withStyle(ChatFormatting.GOLD);
 		for (ServerPlayer player : near(level, bell)) {
 			player.sendSystemMessage(line);
-			Arrivals.greet(player, level, bell);
+			if (ConfigManager.get().villages.announce) {
+				Arrivals.greet(player, level, bell);
+			}
 		}
 	}
 

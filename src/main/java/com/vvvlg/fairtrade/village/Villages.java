@@ -109,6 +109,22 @@ public final class Villages {
 		return Ranks.titled(level, bell, called(level, bell));
 	}
 
+	/**
+	 * Whose village, for a line about it: "the villagers of Old Alderbrook", "the villagers at the bell" for one without a
+	 * name. {@link #at} says where, beside it. Never loads the bell's chunk.
+	 *
+	 * @param level  the bell's level, null if it is gone
+	 */
+	public static Component whose(@Nullable ServerLevel level, BlockPos bell) {
+		Village village = level == null || !enabled() ? null : level.isLoaded(bell) ? village(level, bell) : kept(level, bell);
+		return village != null ? ServerText.tr("fairtrade.village.of", text(village.name(), bell)) : ServerText.tr("fairtrade.village.at_bell");
+	}
+
+	/** "120, -340": where the bell is. */
+	public static Component at(BlockPos bell) {
+		return Component.literal(bell.getX() + ", " + bell.getZ());
+	}
+
 	/** The player who gave the village the name it shows; "" for a made-up one. */
 	public static String namedBy(ServerLevel level, BlockPos bell) {
 		Village village = enabled() ? kept(level, bell) : null;

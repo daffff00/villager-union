@@ -171,7 +171,7 @@ public class HolidayGiftTest implements FabricClientGameTest {
 			Holiday holiday = Holidays.active();
 			require(holiday != null && holiday.gifts().size() == 4, "the New Year has no gift for every step: " + holiday);
 			for (Map.Entry<TrustMath.Step, Identifier> entry : holiday.gifts().entrySet()) {
-				List<ItemStack> inside = HolidayGifts.unwrap(level, player, HolidayGifts.item(holiday, entry.getValue(), 7, Component.literal("Elder"), BELL));
+				List<ItemStack> inside = HolidayGifts.unwrap(level, player, HolidayGifts.item(holiday, entry.getValue(), 7, Component.literal("Elder"), level, BELL));
 				require(!inside.isEmpty(), "the " + entry.getKey().key() + " gift is empty: " + entry.getValue());
 				if (entry.getKey() == TrustMath.Step.KEEPER) {
 					require(inside.stream().anyMatch(stack -> stack.is(Items.ENCHANTED_BOOK)), "the keeper's gift has no enchanted book: " + inside);

@@ -23,6 +23,7 @@ import com.vvvlg.fairtrade.speech.SpeechStyle;
 import com.vvvlg.fairtrade.text.ServerText;
 import com.vvvlg.fairtrade.trader.ConfinementCheck;
 import com.vvvlg.fairtrade.village.Ranks;
+import com.vvvlg.fairtrade.village.Villages;
 
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -848,7 +849,7 @@ public final class Union {
 				// Put right before the villagers got going: called off.
 				UnionState forgiven = UnionMath.end(state, UnionMath.Outcome.MET, today, tick(level), config);
 				save(level, bell, forgiven);
-				tell(level, bell, r.culprit(), ServerText.tr("fairtrade.union.called_off", bell.getX(), bell.getZ()).withStyle(ChatFormatting.GREEN));
+				tell(level, bell, r.culprit(), ServerText.tr("fairtrade.union.called_off", Villages.whose(level, bell), Villages.at(bell)).withStyle(ChatFormatting.GREEN));
 				return forgiven;
 			}
 
@@ -864,8 +865,9 @@ public final class Union {
 			}
 
 			int payoff = UnionMath.payoff(started, going, today, config);
-			tell(level, bell, r.culprit(), ServerText.tr(going.promiseBroken() ? "fairtrade.union.started_broken" : "fairtrade.union.started", bell.getX(),
-				bell.getZ(), r.culpritName(), demands(r.demands()), payoff).withStyle(going.promiseBroken() ? ChatFormatting.RED : ChatFormatting.GOLD));
+			tell(level, bell, r.culprit(), ServerText.tr(going.promiseBroken() ? "fairtrade.union.started_broken" : "fairtrade.union.started",
+				Villages.whose(level, bell), Villages.at(bell), r.culpritName(), demands(r.demands()), payoff)
+				.withStyle(going.promiseBroken() ? ChatFormatting.RED : ChatFormatting.GOLD));
 			return started;
 		}
 
@@ -1164,20 +1166,22 @@ public final class Union {
 			}
 		}
 
+		Component whose = Villages.whose(level, bell);
+		Component at = Villages.at(bell);
 		MutableComponent message = switch (outcome) {
-			case MET -> ServerText.tr("fairtrade.union.met", bell.getX(), bell.getZ()).withStyle(ChatFormatting.GREEN);
-			case KEPT -> ServerText.tr("fairtrade.union.kept", bell.getX(), bell.getZ()).withStyle(ChatFormatting.GREEN);
-			case FREED -> ServerText.tr("fairtrade.union.freed", bell.getX(), bell.getZ()).withStyle(ChatFormatting.GOLD);
-			case PAID -> ServerText.tr("fairtrade.union.paid", payer != null ? payer.getDisplayName() : Component.literal("?"), bell.getX(), bell.getZ())
+			case MET -> ServerText.tr("fairtrade.union.met", whose, at).withStyle(ChatFormatting.GREEN);
+			case KEPT -> ServerText.tr("fairtrade.union.kept", whose, at).withStyle(ChatFormatting.GREEN);
+			case FREED -> ServerText.tr("fairtrade.union.freed", whose, at).withStyle(ChatFormatting.GOLD);
+			case PAID -> ServerText.tr("fairtrade.union.paid", payer != null ? payer.getDisplayName() : Component.literal("?"), whose, at)
 				.withStyle(ChatFormatting.YELLOW);
 			case IGNORED -> {
 				UnionState.Grievance g = ended.grievance(rally.culprit());
 				yield g.boycotted(today)
-					? ServerText.tr("fairtrade.union.boycott_started", bell.getX(), bell.getZ(), rally.culpritName(), g.boycottUntil() - today)
+					? ServerText.tr("fairtrade.union.boycott_started", whose, at, rally.culpritName(), g.boycottUntil() - today)
 					.withStyle(ChatFormatting.DARK_RED)
-					: ServerText.tr("fairtrade.union.ignored", bell.getX(), bell.getZ(), g.ignored(), config.boycottAfter).withStyle(ChatFormatting.RED);
+					: ServerText.tr("fairtrade.union.ignored", whose, at, g.ignored(), config.boycottAfter).withStyle(ChatFormatting.RED);
 			}
-			case CALLED_OFF -> ServerText.tr("fairtrade.union.called_off", bell.getX(), bell.getZ()).withStyle(ChatFormatting.GRAY);
+			case CALLED_OFF -> ServerText.tr("fairtrade.union.called_off", whose, at).withStyle(ChatFormatting.GRAY);
 		};
 		tell(level, bell, rally.culprit(), message);
 		switch (outcome) {
@@ -1216,7 +1220,7 @@ public final class Union {
 			if (g.boycotted(state.day()) && demandsMet(level, bell, g.reasons(), g, Optional.empty())) {
 				state = UnionMath.forgive(state, entry.getKey(), UnionJournal.Kind.BOYCOTT_ENDED, state.day(), tick(level));
 				save(level, bell, state);
-				tell(level, bell, entry.getKey(), ServerText.tr("fairtrade.union.boycott_over", bell.getX(), bell.getZ()).withStyle(ChatFormatting.GREEN));
+				tell(level, bell, entry.getKey(), ServerText.tr("fairtrade.union.boycott_over", Villages.whose(level, bell), Villages.at(bell)).withStyle(ChatFormatting.GREEN));
 			}
 		}
 
@@ -1373,14 +1377,15 @@ public final class Union {
 		}
 
 		WARNED.put(key, today);
+		Component whose = Villages.whose(player.level(), bell);
 		if (rally.signed()) {
 			long left = rally.petition().orElseThrow().deadline() - today;
-			player.sendSystemMessage(ServerText.tr("fairtrade.union.waiting", bell.getX(), bell.getZ(), demands(rally.demands()), Math.max(0L, left))
+			player.sendSystemMessage(ServerText.tr("fairtrade.union.waiting", whose, Villages.at(bell), demands(rally.demands()), Math.max(0L, left))
 				.withStyle(ChatFormatting.YELLOW));
 			return;
 		}
 
-		player.sendSystemMessage(ServerText.tr("fairtrade.union.unrest", bell.getX(), bell.getZ(), demands(rally.demands())).withStyle(ChatFormatting.GOLD));
+		player.sendSystemMessage(ServerText.tr("fairtrade.union.unrest", whose, Villages.at(bell), demands(rally.demands())).withStyle(ChatFormatting.GOLD));
 	}
 
 	/** What the villagers demand, as a list: "free the prisoners, a fair working day". */
@@ -1455,8 +1460,9 @@ public final class Union {
 		UnionState thanking = UnionMath.thank(state, player.getUUID(), player.getScoreboardName(), state.day(), level.getGameTime() + THANKS_TICKS);
 		save(level, bell, thanking);
 		FairTrade.debug("The village at {} gathers to thank {}", bell, player.getScoreboardName());
-		tell(level, bell, player.getUUID(), ServerText.tr("fairtrade.union.thanks.gathering", bell.getX(), bell.getZ()).withStyle(ChatFormatting.GREEN),
-			ServerText.tr("fairtrade.union.thanks.gathering_others", bell.getX(), bell.getZ(), player.getDisplayName()).withStyle(ChatFormatting.GREEN));
+		Component whose = Villages.whose(level, bell);
+		tell(level, bell, player.getUUID(), ServerText.tr("fairtrade.union.thanks.gathering", whose, Villages.at(bell)).withStyle(ChatFormatting.GREEN),
+			ServerText.tr("fairtrade.union.thanks.gathering_others", whose, Villages.at(bell), player.getDisplayName()).withStyle(ChatFormatting.GREEN));
 		return thanking;
 	}
 
@@ -1590,7 +1596,7 @@ public final class Union {
 		if (giver == null || player == null) {
 			ServerPlayer thanked = level.getServer().getPlayerList().getPlayer(thanks.player());
 			if (thanked != null) {
-				thanked.sendSystemMessage(ServerText.tr("fairtrade.union.thanks.missed", bell.getX(), bell.getZ()).withStyle(ChatFormatting.GRAY));
+				thanked.sendSystemMessage(ServerText.tr("fairtrade.union.thanks.missed", Villages.whose(level, bell), Villages.at(bell)).withStyle(ChatFormatting.GRAY));
 			}
 
 			return ended;
@@ -1599,9 +1605,10 @@ public final class Union {
 		gift(level, bell, giver, player);
 		FairTradeAdvancements.award(player, FairTradeAdvancements.THANKED);
 		FairTradeAdvancements.awardNext(player, FairTradeAdvancements.THREE_THANKS);
-		tell(level, bell, player.getUUID(), ServerText.tr("fairtrade.union.thanks.given", giver.getDisplayName(), bell.getX(), bell.getZ())
-			.withStyle(ChatFormatting.GREEN), ServerText.tr("fairtrade.union.thanks.given_others", bell.getX(), bell.getZ(), player.getDisplayName())
-			.withStyle(ChatFormatting.GREEN));
+		Component whose = Villages.whose(level, bell);
+		tell(level, bell, player.getUUID(),
+			ServerText.tr("fairtrade.union.thanks.given", giver.getDisplayName(), whose, Villages.at(bell)).withStyle(ChatFormatting.GREEN),
+			ServerText.tr("fairtrade.union.thanks.given_others", whose, Villages.at(bell), player.getDisplayName()).withStyle(ChatFormatting.GREEN));
 		return ended;
 	}
 
@@ -1611,7 +1618,7 @@ public final class Union {
 	 */
 	private static void gift(ServerLevel level, BlockPos bell, Villager giver, ServerPlayer player) {
 		List<UnionMath.GiftItem> gift = UnionMath.gift(ConfigManager.get().rallies.thanksGift, level.getRandom()::nextInt);
-		ThanksGift.give(level, player, ThanksGift.item(giver.getDisplayName(), bell, gift));
+		ThanksGift.give(level, player, ThanksGift.item(giver.getDisplayName(), level, bell, gift));
 		giver.getLookControl().setLookAt(player);
 		WorkAnimation.swing(level, giver);
 		giver.playSound(SoundEvents.VILLAGER_CELEBRATE, 1.0F, 1.0F);
@@ -1792,7 +1799,7 @@ public final class Union {
 			.withThanks(Optional.empty(), state.nextThanksDay());
 		save(level, bell, started);
 		UPDATED.remove(GlobalPos.of(level.dimension(), bell));
-		tell(level, bell, culprit.getUUID(), ServerText.tr("fairtrade.union.started", bell.getX(), bell.getZ(), rally.culpritName(), demands(demands),
+		tell(level, bell, culprit.getUUID(), ServerText.tr("fairtrade.union.started", Villages.whose(level, bell), Villages.at(bell), rally.culpritName(), demands(demands),
 			UnionMath.payoff(started, rally, state.day(), ConfigManager.get().rallies)).withStyle(ChatFormatting.GOLD));
 		return true;
 	}

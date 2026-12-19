@@ -140,7 +140,8 @@ public final class Ranks {
 		// Nobody of it thought for a while: the village was out of sight.
 		boolean goesOn = sight != null && now >= sight.last() && now - sight.last() <= 2L * CHECK_TICKS;
 		SIGHT.put(at, new Sight(goesOn ? sight.since() : now, now));
-		if (village.rank().counted() != Days.today(level) && (byDay(level) || village.rank().rank().isEmpty()) && settled(level, bell) && VillageTrust.wholeInSight(level, bell)) {
+		if (village.rank().counted() != Days.today(level) && (byDay(level) || village.rank().rank().isEmpty())
+			&& settled(level, bell) && VillageTrust.wholeInSight(level, bell)) {
 			count(level, bell);
 		}
 	}

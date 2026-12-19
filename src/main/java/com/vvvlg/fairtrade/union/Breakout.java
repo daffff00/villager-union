@@ -7,6 +7,7 @@ import com.vvvlg.fairtrade.crafting.WorkAnimation;
 import com.vvvlg.fairtrade.platform.Platform;
 import com.vvvlg.fairtrade.text.ServerText;
 import com.vvvlg.fairtrade.trader.ConfinementCheck;
+import com.vvvlg.fairtrade.village.Villages;
 
 import it.unimi.dsi.fastutil.longs.LongSet;
 
@@ -266,7 +267,7 @@ public final class Breakout {
 			}
 
 			if (job.breaker() == null) {
-				Union.tell(level, bell, rally.culprit(), ServerText.tr("fairtrade.union.breaking", bell.getX(), bell.getZ()).withStyle(ChatFormatting.RED));
+				Union.tell(level, bell, rally.culprit(), ServerText.tr("fairtrade.union.breaking", Villages.whose(level, bell), Villages.at(bell)).withStyle(ChatFormatting.RED));
 			}
 
 			JOBS.put(key, job.sending(breaker.getUUID(), now));

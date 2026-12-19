@@ -12,6 +12,7 @@ import com.vvvlg.fairtrade.platform.Attachment;
 import com.vvvlg.fairtrade.platform.Platform;
 import com.vvvlg.fairtrade.text.ServerText;
 import com.vvvlg.fairtrade.union.Union;
+import com.vvvlg.fairtrade.village.Villages;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -208,7 +209,7 @@ public final class Elders {
 
 	/** Players about the bell hear who the new elder is. */
 	private static void announce(ServerLevel level, BlockPos bell, Villager elder) {
-		Component line = ServerText.tr("fairtrade.elder.new", bell.getX(), bell.getZ(), title(elder)).withStyle(ChatFormatting.GOLD);
+		Component line = ServerText.tr("fairtrade.elder.new", Villages.whose(level, bell), Villages.at(bell), title(elder)).withStyle(ChatFormatting.GOLD);
 		for (ServerPlayer player : level.players()) {
 			if (player.blockPosition().closerThan(bell, NEWS_RADIUS)) {
 				player.sendSystemMessage(line);

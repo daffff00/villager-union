@@ -3,6 +3,8 @@ package com.vvvlg.fairtrade.market;
 import com.vvvlg.fairtrade.config.FairTradeConfig;
 import com.vvvlg.fairtrade.content.FairTradeContent;
 import com.vvvlg.fairtrade.shop.ShopRegistry;
+import com.vvvlg.fairtrade.text.ServerText;
+import com.vvvlg.fairtrade.village.Villages;
 
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -77,7 +79,8 @@ public final class MarketMap {
 		shops.forEach((profession, count) -> legend.add(Component.translatable("fairtrade.map.flag",
 			profession.value().name(), count).withStyle(ChatFormatting.GRAY)));
 		map.set(DataComponents.LORE, new ItemLore(legend));
-		map.set(DataComponents.ITEM_NAME, Component.translatable("fairtrade.map.name"));
+		Component village = bell != null ? Villages.name(level, bell) : null;
+		map.set(DataComponents.ITEM_NAME, village != null ? ServerText.tr("fairtrade.map.name.of", village) : ServerText.tr("fairtrade.map.name"));
 
 		ItemStack empty = player.getItemInHand(hand);
 		if (!player.getAbilities().instabuild) {

@@ -15,6 +15,7 @@ import com.vvvlg.fairtrade.platform.Platform;
 import com.vvvlg.fairtrade.text.ServerText;
 import com.vvvlg.fairtrade.union.Union;
 import com.vvvlg.fairtrade.union.UnionState;
+import com.vvvlg.fairtrade.village.Villages;
 
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -436,7 +437,7 @@ public final class VillageTrust {
 		}
 
 		if (step != old.step() && near) {
-			announce(level, online, adults, old.step(), step);
+			announce(level, bell, online, adults, old.step(), step);
 		}
 
 		if (step != old.step() && online != null) {
@@ -447,7 +448,7 @@ public final class VillageTrust {
 	}
 
 	/** A step gained or lost: the nearest villager shows it, and a line over the hotbar names the step. No words spoken. */
-	private static void announce(ServerLevel level, ServerPlayer player, List<Villager> adults, TrustMath.Step old, TrustMath.Step step) {
+	private static void announce(ServerLevel level, BlockPos bell, ServerPlayer player, List<Villager> adults, TrustMath.Step old, TrustMath.Step step) {
 		boolean up = step.ordinal() > old.ordinal();
 		adults.stream().min(Comparator.comparingDouble(player::distanceToSqr)).filter(villager -> villager.distanceToSqr(player) < 32.0 * 32.0).ifPresent(villager -> {
 			villager.makeSound(up ? SoundEvents.VILLAGER_YES : SoundEvents.VILLAGER_NO);
@@ -455,7 +456,8 @@ public final class VillageTrust {
 				level.sendParticles(ParticleTypes.HAPPY_VILLAGER, villager.getX(), villager.getEyeY() + 0.4, villager.getZ(), 6, 0.3, 0.2, 0.3, 0.0);
 			}
 		});
-		player.sendOverlayMessage(ServerText.tr(up ? "fairtrade.trust.up" : "fairtrade.trust.down", ServerText.tr("fairtrade.trust.step." + step.key()))
+		player.sendOverlayMessage(ServerText.tr(up ? "fairtrade.trust.up" : "fairtrade.trust.down", ServerText.tr("fairtrade.trust.step." + step.key()),
+				Villages.whose(level, bell))
 			.withStyle(up ? ChatFormatting.GREEN : ChatFormatting.GRAY));
 		FairTrade.debug("{} is now {} to the village (was {})", player.getScoreboardName(), step, old);
 	}

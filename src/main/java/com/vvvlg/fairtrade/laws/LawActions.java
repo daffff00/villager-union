@@ -19,6 +19,7 @@ import com.vvvlg.fairtrade.text.ServerText;
 import com.vvvlg.fairtrade.trust.ElderCall;
 import com.vvvlg.fairtrade.trust.ElderSlate;
 import com.vvvlg.fairtrade.trust.Elders;
+import com.vvvlg.fairtrade.village.Villages;
 
 import java.util.List;
 import java.util.Locale;
@@ -341,7 +342,7 @@ public final class LawActions {
 			return;
 		}
 
-		Component line = ServerText.tr("fairtrade.laws.keeps_laws", player.getDisplayName(), bell.getX(), bell.getZ()).withStyle(ChatFormatting.GOLD);
+		Component line = ServerText.tr("fairtrade.laws.keeps_laws", player.getDisplayName(), Villages.whose(level, bell), Villages.at(bell)).withStyle(ChatFormatting.GOLD);
 		for (ServerPlayer other : level.players()) {
 			if (other != player && other.blockPosition().closerThan(bell, 48.0)) {
 				other.sendSystemMessage(line);

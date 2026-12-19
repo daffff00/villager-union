@@ -6,6 +6,9 @@ import com.vvvlg.fairtrade.config.ConfigManager;
 import com.vvvlg.fairtrade.core.PriceMath;
 import com.vvvlg.fairtrade.core.VillageNameMath;
 import com.vvvlg.fairtrade.core.WorkSchedule;
+import com.vvvlg.fairtrade.holiday.Fair;
+import com.vvvlg.fairtrade.holiday.HolidayFair;
+import com.vvvlg.fairtrade.holiday.TownFairs;
 import com.vvvlg.fairtrade.laws.Laws;
 import com.vvvlg.fairtrade.laws.Ownership;
 import com.vvvlg.fairtrade.laws.PersonalSchedule;
@@ -262,6 +265,9 @@ public final class SmokeTest {
 		Ranks.Count count = Ranks.count(level, BELL);
 		this.check(count != null && count.facts().adults() >= 1 && count.reached() == 0, "a village of one is counted as a hamlet: " + count);
 		this.check(Ranks.give(level, NAMED, TOWN), "a village gets a rank");
+		Fair fair = TownFairs.of(level, NAMED);
+		List<HolidayFair.Offer> bad = fair == null ? List.of() : fair.offers().stream().filter(offer -> HolidayFair.offer(level, NAMED, offer) == null).toList();
+		this.check(fair != null && bad.isEmpty(), "a town has a fair, and every offer of it is a trade in this version: " + bad);
 
 		player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.IRON_PICKAXE));
 		player.gameMode.destroyBlock(NAMED);

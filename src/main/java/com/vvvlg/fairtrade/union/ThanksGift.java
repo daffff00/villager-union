@@ -1,6 +1,7 @@
 package com.vvvlg.fairtrade.union;
 
 import com.vvvlg.fairtrade.text.ServerText;
+import com.vvvlg.fairtrade.village.Villages;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -46,13 +47,13 @@ public final class ThanksGift {
 	}
 
 	/** The gift from the giver of the village at the bell, with these things in it. */
-	public static ItemStack item(Component giver, BlockPos bell, List<UnionMath.GiftItem> gift) {
+	public static ItemStack item(Component giver, ServerLevel level, BlockPos bell, List<UnionMath.GiftItem> gift) {
 		CompoundTag data = new CompoundTag();
 		data.putString("items", UnionMath.writeGift(gift));
 		ItemStack stack = wrapped(MARK, data);
 		stack.set(DataComponents.ITEM_NAME, ServerText.tr("fairtrade.gift.name").withStyle(ChatFormatting.GOLD));
 		List<Component> lore = new ArrayList<>();
-		lore.add(ServerText.tr("fairtrade.gift.from", giver, bell.getX(), bell.getZ()).withStyle(ChatFormatting.GRAY));
+		lore.add(ServerText.tr("fairtrade.gift.of_village", giver, Villages.whose(level, bell), Villages.at(bell)).withStyle(ChatFormatting.GRAY));
 		lore.add(ServerText.tr("fairtrade.gift.for").withStyle(ChatFormatting.GRAY));
 		if (rare(gift)) {
 			// A hint, not what it is.

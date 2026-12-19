@@ -104,10 +104,10 @@ public final class HolidayFair {
 		return (hour - 6) * 1000L;
 	}
 
-	/** The fair the bell has today: the holiday's, else the town's own; null without one. */
-	public static @Nullable Fair today(ServerLevel level, BlockPos bell) {
+	/** The fair of the holiday that is on, the same for every bell; null without one. */
+	private static @Nullable Fair ofHoliday() {
 		Holiday holiday = enabled() ? Holidays.active() : null;
-		return holiday != null && !holiday.fair().isEmpty() ? Fair.of(holiday, ConfigManager.get().holidays.fairTraders) : TownFairs.today(level, bell);
+		return holiday != null && !holiday.fair().isEmpty() ? Fair.of(holiday, ConfigManager.get().holidays.fairTraders) : null;
 	}
 
 	/** Every tick of a villager: once a second, in the fair's hours of a day that has one, opens its village's fair if it hasn't today. */
@@ -118,6 +118,11 @@ public final class HolidayFair {
 
 		long time = Math.floorMod(level.getOverworldClockTime(), DAY);
 		if (!hours(time) || late(time)) {
+			return;
+		}
+
+		Fair feast = ofHoliday();
+		if (feast == null && !TownFairs.anyToday(level)) {
 			return;
 		}
 
@@ -132,7 +137,7 @@ public final class HolidayFair {
 			return;
 		}
 
-		Fair fair = today(level, bell);
+		Fair fair = feast != null ? feast : TownFairs.today(level, bell);
 		if (fair == null) {
 			return;
 		}

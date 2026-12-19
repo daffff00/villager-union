@@ -11,6 +11,7 @@ import com.vvvlg.fairtrade.core.WorkSchedule;
 import com.vvvlg.fairtrade.laws.BellMemory;
 import com.vvvlg.fairtrade.laws.Laws;
 import com.vvvlg.fairtrade.laws.VillageLaws;
+import com.vvvlg.fairtrade.union.ThanksGift;
 import com.vvvlg.fairtrade.village.VillageNameManager;
 import com.vvvlg.fairtrade.village.Villages;
 
@@ -136,6 +137,10 @@ public class VillageNamesTest implements FabricClientGameTest {
 					"the village is " + this.kept(level, BELL));
 				require(!first.equals("Morkovkino"), "it was called so already");
 				AdvancementsTest.require(player, FairTradeAdvancements.NAME_ON_THE_MAP);
+				// What the village says and gives goes by its name; a bell nobody lives by has none.
+				String from = ThanksGift.item(Component.literal("Ann"), level, BELL, List.of()).get(DataComponents.LORE).lines().getFirst().getString();
+				require(from.equals("From Ann, the village of Morkovkino (" + BELL.getX() + ", " + BELL.getZ() + ")"), "the gift is \"" + from + "\"");
+				require(Villages.whose(level, CENTER.above(50)).getString().equals("at the bell"), "no bell there, yet " + Villages.whose(level, CENTER.above(50)).getString());
 
 				// The server bans the word later: the made-up name shows, and the given one is kept for when the word is off the list.
 				config.bannedWords = new ArrayList<>(List.of("morkov"));
