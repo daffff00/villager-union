@@ -41,6 +41,7 @@ import com.vvvlg.fairtrade.union.Petitions;
 import com.vvvlg.fairtrade.union.ThanksGift;
 import com.vvvlg.fairtrade.union.Union;
 import com.vvvlg.fairtrade.union.UnionTablet;
+import com.vvvlg.fairtrade.village.Villages;
 
 import net.minecraft.commands.CommandBuildContext;
 import net.minecraft.commands.CommandSourceStack;
@@ -77,6 +78,10 @@ public final class GameEvents {
 	public static InteractionResult useBlock(Player player, Level level, InteractionHand hand, BlockHitResult hit) {
 		// First: a corner picked with a stick may be a bell or a workstation.
 		InteractionResult result = BlueprintSelection.onUseBlock(player, level, hand, hit);
+		if (result == InteractionResult.PASS) {
+			result = Villages.onUseBlock(player, level, hand, hit);
+		}
+
 		if (result == InteractionResult.PASS) {
 			result = LawActions.onUseBlock(player, level, hand, hit);
 		}
@@ -216,10 +221,11 @@ public final class GameEvents {
 		HolidayGarlands.serverTick(server);
 		BusyPlayers.tick(server);
 		if (server.getTickCount() % 6000 == 0) {
-			// Every five minutes: unions and trust left where a bell is gone for good.
+			// Every five minutes: unions, trust and names left where a bell is gone for good.
 			Union.forgetLostBells(server);
 			VillageTrust.forgetLostBells(server);
 			Elders.forgetLostBells(server);
+			Villages.forgetLostBells(server);
 		}
 		Speech.tick(server);
 		ModProfiler.onTick(server);

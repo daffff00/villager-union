@@ -396,7 +396,8 @@ public class ConfigScreen extends Screen {
 
 			if (type == int.class || type == double.class || type == String.class || type == List.class) {
 				EditBox box = new EditBox(screen.font, 0, 0, WIDGET_WIDTH, 20, label);
-				box.setMaxLength(256);
+				// Text past the limit is cut off and lost on Done: a list may be long.
+				box.setMaxLength(type == List.class ? 8192 : 256);
 				ConfigValues.Kind kind = type == double.class ? ConfigValues.kind(key) : ConfigValues.Kind.NUMBER;
 				box.setValue(type == double.class ? ConfigValues.format(kind, (Double) value) : text(value));
 				widget = box;

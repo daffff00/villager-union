@@ -4,6 +4,7 @@ import com.vvvlg.fairtrade.FairTrade;
 import com.vvvlg.fairtrade.blueprint.BlueprintManager;
 import com.vvvlg.fairtrade.config.ConfigManager;
 import com.vvvlg.fairtrade.core.PriceMath;
+import com.vvvlg.fairtrade.core.VillageNameMath;
 import com.vvvlg.fairtrade.core.WorkSchedule;
 import com.vvvlg.fairtrade.laws.Laws;
 import com.vvvlg.fairtrade.laws.Ownership;
@@ -15,6 +16,9 @@ import com.vvvlg.fairtrade.shop.rule.ShopRuleManager;
 import com.vvvlg.fairtrade.trader.FairTradeMerchant;
 import com.vvvlg.fairtrade.trader.TradeController;
 import com.vvvlg.fairtrade.trader.TradeSession;
+import com.vvvlg.fairtrade.union.ChildTrace;
+import com.vvvlg.fairtrade.union.Union;
+import com.vvvlg.fairtrade.village.Villages;
 
 import java.io.IOException;
 import java.io.Reader;
@@ -30,25 +34,32 @@ import java.util.UUID;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.GlobalPos;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.Mth;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.ai.memory.MemoryModuleType;
 import net.minecraft.world.entity.ai.village.poi.PoiTypes;
+import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.npc.villager.Villager;
 import net.minecraft.world.entity.npc.villager.VillagerProfession;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.item.component.ItemLore;
 import net.minecraft.world.item.trading.ItemCost;
 import net.minecraft.world.item.trading.MerchantOffer;
 import net.minecraft.world.item.trading.MerchantOffers;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
 
@@ -79,6 +90,9 @@ public final class SmokeTest {
 	private static final Identifier STICK = BuiltInRegistries.ITEM.getKey(Items.STICK);
 	private static final UUID SOMEONE = UUID.fromString("5a3d4c2b-1e0f-4a9b-8c7d-6e5f4a3b2c1d");
 	private static final WorkSchedule SCHEDULE = new WorkSchedule(6, 9, 15, 20);
+	private static final BlockPos NAMED = BASE.offset(-4, 0, -4);
+	private static final BlockPos MOVED = BASE.offset(4, 0, -4);
+	private static final String NAME = "Smoke by the River";
 	private static final long SEEN_AT = 1_234_567L;
 	private static final Path EXPECTED = Path.of("fairtrade-smoke.properties");
 
@@ -221,6 +235,72 @@ public final class SmokeTest {
 		Laws.setVillageLaws(level, BELL, new VillageLaws(WorkSchedule.VANILLA, Optional.of(SOMEONE), "Someone"));
 		boolean broken = player.gameMode.destroyBlock(BELL);
 		this.check(!broken && level.getBlockState(BELL).is(Blocks.BELL), "someone else's bell (block break event) can't be broken");
+		this.names(level, player);
+		this.vehicles(level, player);
+	}
+
+	/** A village's name by the player's own hands: the tag on the bell, the bell taken down with a pick and put up again. */
+	private void names(ServerLevel level, FakePlayer player) {
+		this.check(Villages.name(level, BELL) != null, "a village has a made-up name");
+		for (BlockPos spot : List.of(NAMED, MOVED)) {
+			level.setBlockAndUpdate(spot.below(), Blocks.STONE.defaultBlockState());
+			level.setBlockAndUpdate(spot, Blocks.AIR.defaultBlockState());
+		}
+
+		level.setBlockAndUpdate(NAMED, Blocks.BELL.defaultBlockState());
+		Laws.setVillageLaws(level, NAMED, new VillageLaws(WorkSchedule.VANILLA, Optional.of(player.getUUID()), "Smoke"));
+		ItemStack tag = new ItemStack(Items.NAME_TAG);
+		tag.set(DataComponents.CUSTOM_NAME, Component.literal(NAME));
+		this.use(level, player, tag, NAMED, true);
+		this.check(this.isNamed(level, NAMED) && tag.isEmpty(), "the owner's name tag renames the village: " + Villages.kept(level, NAMED) + ", tag " + tag);
+
+		player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.IRON_PICKAXE));
+		player.gameMode.destroyBlock(NAMED);
+		List<ItemEntity> drops = level.getEntitiesOfClass(ItemEntity.class, new AABB(NAMED).inflate(2), item -> item.getItem().is(Items.BELL));
+		ItemStack bell = drops.isEmpty() ? ItemStack.EMPTY : drops.getFirst().getItem().copy();
+		drops.forEach(ItemEntity::discard);
+		this.check(bell.getOrDefault(DataComponents.LORE, ItemLore.EMPTY).lines().stream().anyMatch(line -> line.getString().contains(NAME)),
+			"the bell taken down tells its village: " + bell + " " + bell.get(DataComponents.LORE));
+		this.use(level, player, bell, MOVED.below(), false);
+		this.check(this.isNamed(level, MOVED) && Villages.kept(level, NAMED) == null, "put up again the bell brings the name: " + Villages.kept(level, MOVED));
+	}
+
+	/** A boat and a minecart remember who put them down: the village blames them for a child shut in one. */
+	private void vehicles(ServerLevel level, FakePlayer player) {
+		BlockPos ground = BASE.offset(-8, -1, -8);
+		for (BlockPos pos : BlockPos.betweenClosed(ground.offset(-2, 0, -2), ground.offset(2, 0, 2))) {
+			level.setBlockAndUpdate(pos, Blocks.STONE.defaultBlockState());
+			level.setBlockAndUpdate(pos.above(), Blocks.AIR.defaultBlockState());
+		}
+
+		player.snapTo(ground.getX() + 0.5, ground.getY() + 1.0, ground.getZ() + 0.5);
+		player.setXRot(90.0F);
+		ItemStack boat = new ItemStack(Items.OAK_BOAT);
+		player.setItemInHand(InteractionHand.MAIN_HAND, boat);
+		player.gameMode.useItem(player, level, boat, InteractionHand.MAIN_HAND);
+		this.placed(level, player, ground, "a boat");
+		level.setBlockAndUpdate(ground.above(), Blocks.RAIL.defaultBlockState());
+		this.use(level, player, new ItemStack(Items.MINECART), ground.above(), false);
+		this.placed(level, player, ground, "a minecart");
+	}
+
+	private void placed(ServerLevel level, FakePlayer player, BlockPos at, String what) {
+		List<Entity> vehicles = level.getEntitiesOfClass(Entity.class, new AABB(at).inflate(2.5), entity -> !(entity instanceof Player));
+		ChildTrace placer = vehicles.size() == 1 ? Union.placerOf(vehicles.getFirst()) : null;
+		this.check(placer != null && placer.player().equals(player.getUUID()), what + " remembers who put it down: " + vehicles + ", " + placer);
+		vehicles.forEach(Entity::discard);
+	}
+
+	private boolean isNamed(ServerLevel level, BlockPos bell) {
+		VillageNameMath.Village village = Villages.kept(level, bell);
+		return village != null && village.name().text().equals(NAME);
+	}
+
+	private void use(ServerLevel level, FakePlayer player, ItemStack stack, BlockPos on, boolean sneaking) {
+		player.setItemInHand(InteractionHand.MAIN_HAND, stack);
+		player.setShiftKeyDown(sneaking);
+		player.gameMode.useItemOn(player, level, stack, InteractionHand.MAIN_HAND, new BlockHitResult(Vec3.atCenterOf(on).add(0.0, 0.5, 0.0), Direction.UP, on, false));
+		player.setShiftKeyDown(false);
 	}
 
 	private boolean reload(MinecraftServer server) throws IOException {
@@ -235,6 +315,7 @@ public final class SmokeTest {
 			this.check(Ownership.lastSeen(server, SOMEONE).orElse(0L) == SEEN_AT, "the level keeps when a player was last seen");
 			VillageLaws laws = Laws.villageLaws(level, BELL);
 			this.check(laws != null && laws.isOwner(SOMEONE), "the bell keeps its laws: " + laws);
+			this.check(this.isNamed(level, MOVED), "the level keeps the village's name: " + Villages.kept(level, MOVED));
 			VillageMarket market = Markets.at(level, BELL);
 			String sticks = expected.getProperty("sticks");
 			this.check(market != null && String.valueOf(market.goods().get(STICK).stock()).equals(sticks),

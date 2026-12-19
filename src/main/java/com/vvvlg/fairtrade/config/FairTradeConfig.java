@@ -12,6 +12,8 @@ import com.vvvlg.fairtrade.core.MarketMath;
 import com.vvvlg.fairtrade.core.OwnershipMath;
 import com.vvvlg.fairtrade.core.PricingSettings;
 import com.vvvlg.fairtrade.core.TrustMath;
+import com.vvvlg.fairtrade.core.VillageNameMath;
+import com.vvvlg.fairtrade.core.WordFilter;
 import com.vvvlg.fairtrade.core.VehicleBehavior;
 import com.vvvlg.fairtrade.core.VillageCalendar;
 import com.vvvlg.fairtrade.laws.SchedulePermission;
@@ -51,6 +53,7 @@ public final class FairTradeConfig {
 	public Trust trust = new Trust();
 	public Elder elder = new Elder();
 	public Ownership ownership = new Ownership();
+	public Villages villages = new Villages();
 	public Witness witness = new Witness();
 	public Outcast outcast = new Outcast();
 	public Gifts gifts = new Gifts();
@@ -722,6 +725,21 @@ public final class FairTradeConfig {
 		}
 	}
 
+	/** What villages are called: made-up names from the lang files (fairtrade/village_names.json says how many), or a player's. */
+	public static final class Villages {
+		public boolean enabled = true;
+		/** No two villages this close, in blocks, have the same made-up name, while there are names left. */
+		public int uniqueRadius = 2000;
+		/** Who renames a village: a signed name tag, sneaking, on its bell. */
+		public VillageNameMath.RenameRight rename = VillageNameMath.RenameRight.COUNCIL;
+		/** Days of the game until a village may be renamed again. */
+		public int renameDays = 7;
+		/** The most characters of a name a player gives. */
+		public int nameLength = 32;
+		/** Words no player may name a village with, also inside other words (see {@link WordFilter}); empty allows any. */
+		public List<String> bannedWords = new ArrayList<>();
+	}
+
 	/** Some bad deeds count only if a villager saw them: a home wrecked; a killing counts in full only then. */
 	public static final class Witness {
 		public boolean enabled = true;
@@ -1059,6 +1077,17 @@ public final class FairTradeConfig {
 		}
 
 		this.elder.absentDays = Math.clamp(this.elder.absentDays, 1, 100);
+
+		if (this.villages == null) {
+			this.villages = new Villages();
+		}
+
+		this.villages.rename = this.villages.rename == null ? VillageNameMath.RenameRight.COUNCIL : this.villages.rename;
+		this.villages.uniqueRadius = Math.clamp(this.villages.uniqueRadius, 0, 100000);
+		this.villages.renameDays = Math.clamp(this.villages.renameDays, 0, 365);
+		this.villages.nameLength = Math.clamp(this.villages.nameLength, 3, 50);
+		this.villages.bannedWords = this.villages.bannedWords == null ? new ArrayList<>()
+			: new ArrayList<>(this.villages.bannedWords.stream().filter(word -> word != null && !word.isBlank()).toList());
 
 		if (this.ownership == null) {
 			this.ownership = new Ownership();

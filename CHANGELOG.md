@@ -2,7 +2,24 @@
 
 ## 0.7.0 (in work)
 
+### New
+- **Villages have names.** Every village with a bell gets a made-up name by its type (plains, desert, savanna, snow, taiga,
+  jungle, swamp), and villages close to each other get different ones. Each player reads it in their own language.
+- **Rename your village.** Sign a name tag on an anvil, sneak and right-click the village's bell. The owner of the bell and
+  its council may, once in 7 days of the game; the tag is spent. The villagers take the name to their next bell, and a
+  cracked bell remembers it: its tooltip says whose bell it is. Settings are under Village names. For operators:
+  `/fairtrade village name`, `... name <name>`, `... name reset`.
+- **Banned words for servers.** `villages.banned_words` in `config/fairtrade.json` (empty by default), then `/fairtrade
+  reload`: nobody names a village with them, also inside other words, spaced out or with look-alike letters. A name
+  given before shows as the made-up one.
+- **For datapacks:** `data/<namespace>/fairtrade/village_names.json` says how many names a type of village has; the names are
+  in the lang files, `fairtrade.village.name.<type>.<number>`.
+
 ### Fixed
+- **1.21.1: a village's bell taken down remembers its village again.** It came out as a plain bell: no cracks, no laws, no
+  owner.
+- **1.21.1: a boat and a minecart remember who put them down**, so the village knows whom to blame for a child shut in one.
+- The settings screen cut a list longer than 256 characters when saved.
 - **1.21.1: papers and showcases look like themselves.** A petition and the order and repair tickets are no longer plain
   paper in the inventory, in the hand and in the advancements' icons, and each of the 13 showcases shows its own trade's
   goods, as on 26.x. Papers made before the update keep the plain look until the mod writes them anew.

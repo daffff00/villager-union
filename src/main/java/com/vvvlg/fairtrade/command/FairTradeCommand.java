@@ -11,6 +11,7 @@ import com.vvvlg.fairtrade.blueprint.BlueprintManager;
 import com.vvvlg.fairtrade.blueprint.BlueprintSelection;
 import com.vvvlg.fairtrade.config.ConfigManager;
 import com.vvvlg.fairtrade.content.FairTradeContent;
+import com.vvvlg.fairtrade.core.VillageNameMath;
 import com.vvvlg.fairtrade.debug.ModProfiler;
 import com.vvvlg.fairtrade.inspect.InspectService;
 import com.vvvlg.fairtrade.laws.Laws;
@@ -21,6 +22,7 @@ import com.vvvlg.fairtrade.shop.ShopRegistry;
 import com.vvvlg.fairtrade.text.ServerText;
 import com.vvvlg.fairtrade.union.Petitions;
 import com.vvvlg.fairtrade.union.Union;
+import com.vvvlg.fairtrade.village.Villages;
 
 import java.util.Comparator;
 import java.util.List;
@@ -80,6 +82,14 @@ public final class FairTradeCommand {
 				.then(Commands.literal("clear")
 					.then(Commands.argument("bell", BlockPosArgument.blockPos())
 						.executes(ctx -> releaseBell(ctx.getSource(), namedBell(ctx), true)))))
+			.then(Commands.literal("village")
+				.requires(Commands.hasPermission(Commands.LEVEL_GAMEMASTERS))
+				.then(Commands.literal("name")
+					.executes(ctx -> nearBell(ctx.getSource(), bell -> villageName(ctx.getSource(), bell)))
+					.then(Commands.literal("reset")
+						.executes(ctx -> nearBell(ctx.getSource(), bell -> resetVillageName(ctx.getSource(), bell))))
+					.then(Commands.argument("name", StringArgumentType.greedyString())
+						.executes(ctx -> nearBell(ctx.getSource(), bell -> renameVillage(ctx.getSource(), bell, StringArgumentType.getString(ctx, "name")))))))
 			.then(Commands.literal("rally")
 				.requires(Commands.hasPermission(Commands.LEVEL_GAMEMASTERS))
 				// Without coordinates: the nearest bell.
@@ -279,6 +289,44 @@ public final class FairTradeCommand {
 	}
 
 	/** Op tool for a bell whose owner is gone for good: frees it (laws stay), or removes its laws altogether. */
+	private static int villageName(CommandSourceStack source, BlockPos bell) {
+		Component name = Villages.name(source.getLevel(), bell);
+		if (name == null) {
+			source.sendFailure(ServerText.tr("fairtrade.command.village.none"));
+			return 0;
+		}
+
+		VillageNameMath.Village village = Villages.kept(source.getLevel(), bell);
+		source.sendSuccess(() -> village != null && Villages.showsGiven(village.name()) ? ServerText.tr("fairtrade.command.village.named", name, village.namedBy())
+			: ServerText.tr("fairtrade.command.village.name", name), false);
+		return 1;
+	}
+
+	private static int renameVillage(CommandSourceStack source, BlockPos bell, String words) {
+		if (!Villages.enabled()) {
+			return villageName(source, bell);
+		}
+
+		String name = VillageNameMath.clean(words);
+		Component wrong = Villages.wrong(name);
+		if (wrong != null) {
+			source.sendFailure(wrong);
+			return 0;
+		}
+
+		// The owner and the council may name it again at once.
+		Villages.rename(source.getLevel(), bell, name, source.getTextName(), -1L);
+		return villageName(source, bell);
+	}
+
+	private static int resetVillageName(CommandSourceStack source, BlockPos bell) {
+		if (Villages.enabled()) {
+			Villages.reset(source.getLevel(), bell, source.getTextName());
+		}
+
+		return villageName(source, bell);
+	}
+
 	private static int releaseBell(CommandSourceStack source, BlockPos bell, boolean clear) {
 		ServerLevel level = source.getLevel();
 		if (!(level.getBlockEntity(bell) instanceof BellBlockEntity)) {

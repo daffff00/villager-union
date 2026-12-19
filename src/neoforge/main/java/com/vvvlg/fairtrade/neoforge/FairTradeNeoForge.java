@@ -8,6 +8,7 @@ import com.vvvlg.fairtrade.config.ConfigManager;
 import com.vvvlg.fairtrade.content.FairTradeContent;
 import com.vvvlg.fairtrade.network.FairTradeNetwork;
 import com.vvvlg.fairtrade.shop.rule.ShopRuleManager;
+import com.vvvlg.fairtrade.village.VillageNameManager;
 
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
@@ -61,6 +62,7 @@ public final class FairTradeNeoForge {
 			event.addListener(FairTrade.id("shop_rules"), ShopRuleManager.INSTANCE);
 			event.addListener(FairTrade.id("blueprints"), BlueprintManager.INSTANCE);
 			event.addListener(FairTrade.id("holidays"), HolidayManager.INSTANCE);
+			event.addListener(FairTrade.id("village_names"), VillageNameManager.INSTANCE);
 		});
 		game.addListener(RegisterCommandsEvent.class,
 			event -> GameEvents.registerCommands(event.getDispatcher(), event.getBuildContext(), event.getCommandSelection()));

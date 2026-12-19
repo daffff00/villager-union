@@ -2843,6 +2843,33 @@ Mod Menu / Cloth Config — пока не сделано, опционально
   `outcast` (`VillageTrust.awards` при смене ступени), `bell_given` (`LawActions.handOver`, только когда колокол
   передал староста), `redeemed` (`Outcasts.takeBack`). `outcast` и `redeemed` скрытые.
 
+### Имена деревень (0.7.0, этап 1)
+
+- `village/Villages` хранит записи `VillageNameMath.Village` вложением уровня `fairtrade:villages` (позиция колокола →
+  `{format, id, name, named_by, named_day, gone_day}`), отдельно от доверия и профсоюза: их выключение имён не стирает.
+  `id` случайный, по нему деревни отличаются друг от друга: у далёких имя может совпасть.
+- Имя `{type, index, text}`: номер в списке (текст только в lang, `fairtrade.village.name.<type>.<index>`, каждый игрок
+  читает на своём языке) и поверх него слова игрока. Номер под словами остаётся, к нему возвращает `reset`. Нет такой
+  строки: «колокол на X, Z».
+- `Villages.name(level, bell)` отдаёт имя и выдаёт его, если ещё нет. Без загруженных жителей имени нет: тип деревни это
+  тип большинства жителей. `Villages.tick` (миксин жителя, после `BellLink.tick`, раз в 100 тиков) выдаёт имя сам.
+  Номер случайный из тех, которых нет у деревень ближе `villages.unique_radius`.
+- Сколько имён у типа: `village/VillageNameManager`, файлы `data/<ns>/fairtrade/village_names.json`. Слушатель
+  перезагрузки подключён в трёх местах: Fabric, NeoForge и свой `FairTradeFabric` у 1.21.1.
+- Бирка: `Villages.onUseBlock`, только на сервере, Shift+ПКМ подписанной биркой по колоколу. Права
+  `VillageNameMath.RenameRight` (`villages.rename`), ожидание `villages.rename_days`, длина `villages.name_length`. Отказ
+  бирку не тратит. Каждое переименование в логе сервера.
+- Запрещённые слова: `villages.banned_words` (по умолчанию пусто), сравнение в `core/WordFilter` (регистр, похожие латинские
+  и русские буквы, знаки и пробелы между буквами; слово ищется и внутри других). Действует и на команду. Уже данное имя с
+  таким словом не стирается, но `Villages.text` показывает вместо него придуманное.
+- Переезд: `BellLink` зовёт `Villages.carry` раньше доверия (сравнивает размеры деревень по `VillageTrust.adultsAt`).
+  Правило слияния в `VillageNameMath.merge`: имя от игрока важнее придуманного, дальше имя большей деревни.
+- Треснувший колокол помнит запись в `BellMemory` (ключ `village`). Поставили: `Villages.placed` переносит имя, если
+  деревня с этим `id` не живёт уже у другого колокола.
+- У 1.21.1 свой `fairtrade.mixins.json`: новый общий миксин вписывай и туда, иначе он там молча не работает
+  (`MixinListsTest` следит).
+- Тесты: `WordFilterTest`, `VillageNameMathTest` (и что у каждого номера есть имя в обоих языках), игровой `VillageNamesTest`.
+
 ### Колокол деревни нужно заслужить (0.5.0, шаг 5)
 
 - Правило `core/OwnershipMath` (JUnit `OwnershipMathTest`): занять свободный колокол (сохранить законы, пока их никто

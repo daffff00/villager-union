@@ -39,6 +39,7 @@ new DustParticleOptions\((0x[0-9A-Fa-f]+), => new DustParticleOptions(net.minecr
 \.sendParticles\((\w+), ([\w.]+), (true|false), (true|false), => .sendParticles($1, $2, $3,
 
 # --- Villagers: the profession is the object itself, not a holder or a key
+{**/Villages.java} (\w+)\.getVillagerData\(\)\.type\(\)\.unwrapKey\(\)\.map\(key -> key\.(?:identifier|location)\(\)\.getPath\(\)\)\.orElse\(""\) => net.minecraft.core.registries.BuiltInRegistries.VILLAGER_TYPE.getKey($1.getVillagerData().getType()).getPath()
 (\w+)\.getVillagerData\(\)\.profession\(\) => com.vvvlg.fairtrade.version.Compat.profession($1)
 \.getVillagerData\(\)\.level\(\) => .getVillagerData().getLevel()
 (\w+)\.getVillagerData\(\)\.type\(\)\.is\((VillagerType\.\w+)\) => ($1.getVillagerData().getType() == $2)

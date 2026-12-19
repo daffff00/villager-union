@@ -31,6 +31,7 @@ import com.vvvlg.fairtrade.trader.TradeController;
 import com.vvvlg.fairtrade.trust.Elders;
 import com.vvvlg.fairtrade.trust.VillageTrust;
 import com.vvvlg.fairtrade.union.Union;
+import com.vvvlg.fairtrade.village.Villages;
 
 import net.minecraft.resources.Identifier;
 
@@ -78,6 +79,7 @@ public final class FairTrade {
 		Markets.init();
 		Demand.init();
 		Union.init();
+		Villages.init();
 		BellLink.init();
 		Counter.init();
 		Gates.init();

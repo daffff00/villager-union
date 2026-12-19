@@ -5,10 +5,12 @@ import com.mojang.serialization.DynamicOps;
 import com.vvvlg.fairtrade.FairTrade;
 import com.vvvlg.fairtrade.config.ConfigManager;
 import com.vvvlg.fairtrade.content.FairTradeContent;
+import com.vvvlg.fairtrade.core.VillageNameMath;
 import com.vvvlg.fairtrade.platform.Attachment;
 import com.vvvlg.fairtrade.text.ServerText;
 import com.vvvlg.fairtrade.union.Union;
 import com.vvvlg.fairtrade.version.VersionBridge;
+import com.vvvlg.fairtrade.village.Villages;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -38,7 +40,7 @@ import org.jspecify.annotations.Nullable;
 
 /**
  * A bell carries its village's laws with it: broken (by a player, an explosion, anything that drops it), the bell item
- * keeps the laws, the owner and the council; put down again, the new bell has them. What the union holds against
+ * keeps the laws, the owner, the council and the village's name; put down again, the new bell has them. What the union holds against
  * players stays with the villagers instead (see {@link BellLink}): a crafted bell in its place gets it all the same.
  *
  * <p>A village's bell taken down comes out cracked (see {@link CrackedBell}): its item shows cracks and doesn't stack
@@ -49,6 +51,8 @@ import org.jspecify.annotations.Nullable;
  */
 public final class BellMemory {
 	static final String KEY = "fairtrade_village";
+	/** In it, what is kept of the village itself: its name (see {@link Villages}). */
+	private static final String NAME = "village";
 	/** The layout of what the item keeps; raise it and read the old one when the layout changes. */
 	static final int FORMAT = 1;
 	/** The model of a cracked bell's item. */
@@ -96,7 +100,8 @@ public final class BellMemory {
 		}
 
 		VillageLaws laws = Laws.VILLAGE_LAWS.get(bell);
-		if (laws == null && !CrackedBell.is(bell) && !Union.keeps(level, bell.getBlockPos()) && !hasVillagers(level, bell.getBlockPos())) {
+		VillageNameMath.Village named = Villages.enabled() ? Villages.kept(level, bell.getBlockPos()) : null;
+		if (laws == null && (named == null || !named.name().given()) && !CrackedBell.is(bell) && !Union.keeps(level, bell.getBlockPos()) && !hasVillagers(level, bell.getBlockPos())) {
 			return;
 		}
 
@@ -107,12 +112,17 @@ public final class BellMemory {
 			piece.save(bell, ops, village);
 		}
 
+		if (named != null) {
+			VillageNameMath.Village.CODEC.encodeStart(ops, named).ifSuccess(tag -> village.put(NAME, tag))
+				.ifError(error -> FairTrade.LOGGER.warn("Couldn't keep the village's name: {}", error.message()));
+		}
+
 		for (ItemStack drop : drops) {
 			if (drop.is(Items.BELL) && drop.getCount() == 1) {
 				CompoundTag data = drop.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY).copyTag();
 				data.put(KEY, village);
 				drop.set(DataComponents.CUSTOM_DATA, CustomData.of(data));
-				drop.set(DataComponents.LORE, new ItemLore(lore(laws)));
+				drop.set(DataComponents.LORE, new ItemLore(lore(laws, named != null ? Villages.text(named.name(), bell.getBlockPos()) : null)));
 				if (FairTradeContent.isRegistered()) {
 					// Every client has the mod's models then.
 					VersionBridge.bellModel(drop, CRACKED_MODEL);
@@ -130,9 +140,13 @@ public final class BellMemory {
 			v -> v.isAlive() && v.getBrain().getMemory(MemoryModuleType.MEETING_POINT).filter(spot::equals).isPresent()).isEmpty();
 	}
 
-	private static List<Component> lore(@Nullable VillageLaws laws) {
+	private static List<Component> lore(@Nullable VillageLaws laws, @Nullable Component name) {
 		List<Component> lines = new ArrayList<>();
 		lines.add(ServerText.tr("fairtrade.bell_memory.cracked").withStyle(ChatFormatting.GOLD));
+		if (name != null) {
+			lines.add(ServerText.tr("fairtrade.bell_memory.name", name).withStyle(ChatFormatting.YELLOW));
+		}
+
 		String owner = laws != null && laws.isOwned() ? laws.ownerName() : "";
 		lines.add((owner.isEmpty() ? ServerText.tr("fairtrade.bell_memory.village") : ServerText.tr("fairtrade.bell_memory.owner", owner))
 			.withStyle(ChatFormatting.GRAY));
@@ -155,6 +169,12 @@ public final class BellMemory {
 		DynamicOps<Tag> ops = level.registryAccess().createSerializationContext(NbtOps.INSTANCE);
 		for (Carried<?> piece : carried()) {
 			piece.load(bell, ops, village);
+		}
+
+		Tag named = village.get(NAME);
+		if (named != null && Villages.enabled()) {
+			VillageNameMath.Village.CODEC.parse(ops, named).ifSuccess(value -> Villages.placed(level, bell.getBlockPos(), value))
+				.ifError(error -> FairTrade.LOGGER.warn("Couldn't read the village's name: {}", error.message()));
 		}
 
 		((CrackedBell) bell).fairtrade$setCracked(true);

@@ -55,6 +55,7 @@
 			"com.vvvlg.fairtrade.gametest.MarketExtrasTest",
 			"com.vvvlg.fairtrade.gametest.JobSitesTest",
 			"com.vvvlg.fairtrade.gametest.PersistenceTest",
+			"com.vvvlg.fairtrade.gametest.VillageNamesTest",
 			"com.vvvlg.fairtrade.gametest.DedicatedServerTest",
 			"com.vvvlg.fairtrade.gametest.StressTest",
 			"com.vvvlg.fairtrade.gametest.VillageSurveyTest",

@@ -24,6 +24,7 @@ import com.vvvlg.fairtrade.repair.Repairs;
 import com.vvvlg.fairtrade.trust.Greetings;
 import com.vvvlg.fairtrade.trust.VillageTrust;
 import com.vvvlg.fairtrade.union.Union;
+import com.vvvlg.fairtrade.village.Villages;
 
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -73,6 +74,7 @@ public abstract class VillagerMixin {
 	private void fairtrade$tickFatigue(ServerLevel level, CallbackInfo ci) {
 		Laws.tick((Villager) (Object) this, level);
 		BellLink.tick((Villager) (Object) this, level);
+		Villages.tick((Villager) (Object) this, level);
 		Leisure.tick((Villager) (Object) this, level);
 		long started = ModProfiler.start();
 		Crafting.tick((Villager) (Object) this, level);

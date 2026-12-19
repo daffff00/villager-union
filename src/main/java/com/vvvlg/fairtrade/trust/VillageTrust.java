@@ -201,6 +201,12 @@ public final class VillageTrust {
 		return VILLAGES.getOrElse(level, Map.of()).get(key(bell));
 	}
 
+	/** The grown-ups last counted at this spot, whether a bell still stands there or not; 0 if nothing is kept. */
+	public static int adultsAt(ServerLevel level, BlockPos bell) {
+		TrustMath.Village village = kept(level, bell);
+		return village != null ? village.adults() : 0;
+	}
+
 	/** Keeps the memory of the bell there in the level; null drops it. */
 	private static void store(ServerLevel level, BlockPos bell, TrustMath.@Nullable Village village) {
 		Map<String, TrustMath.Village> villages = new HashMap<>(VILLAGES.getOrElse(level, Map.of()));
