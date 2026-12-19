@@ -3,6 +3,7 @@ package com.vvvlg.fairtrade.gametest;
 import static com.vvvlg.fairtrade.gametest.Arena.player;
 import static com.vvvlg.fairtrade.gametest.Arena.require;
 
+import com.vvvlg.fairtrade.advancement.FairTradeAdvancements;
 import com.vvvlg.fairtrade.config.ConfigManager;
 import com.vvvlg.fairtrade.config.FairTradeConfig;
 import com.vvvlg.fairtrade.core.VillageNameMath.Village;
@@ -134,6 +135,7 @@ public class VillageNamesTest implements FabricClientGameTest {
 				require(text(level, BELL).equals("Morkovkino") && this.kept(level, BELL).namedBy().equals(player.getScoreboardName()),
 					"the village is " + this.kept(level, BELL));
 				require(!first.equals("Morkovkino"), "it was called so already");
+				AdvancementsTest.require(player, FairTradeAdvancements.NAME_ON_THE_MAP);
 
 				// The server bans the word later: the made-up name shows, and the given one is kept for when the word is off the list.
 				config.bannedWords = new ArrayList<>(List.of("morkov"));

@@ -42,6 +42,7 @@ import com.vvvlg.fairtrade.union.ThanksGift;
 import com.vvvlg.fairtrade.union.Union;
 import com.vvvlg.fairtrade.union.UnionTablet;
 import com.vvvlg.fairtrade.village.Arrivals;
+import com.vvvlg.fairtrade.village.RankFeast;
 import com.vvvlg.fairtrade.village.Ranks;
 import com.vvvlg.fairtrade.village.Villages;
 
@@ -224,6 +225,7 @@ public final class GameEvents {
 		HolidayGarlands.serverTick(server);
 		BusyPlayers.tick(server);
 		Arrivals.serverTick(server);
+		RankFeast.serverTick(server);
 		if (server.getTickCount() % 6000 == 0) {
 			// Every five minutes: unions, trust and names left where a bell is gone for good.
 			Union.forgetLostBells(server);
@@ -253,6 +255,7 @@ public final class GameEvents {
 		BusyPlayers.clear();
 		Arrivals.clear();
 		Ranks.clear();
+		RankFeast.clear();
 		Perks.clear();
 		Repairs.clear();
 		BellLocks.clear();

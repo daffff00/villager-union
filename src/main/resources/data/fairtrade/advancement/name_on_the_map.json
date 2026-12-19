@@ -1,0 +1,13 @@
+{
+	"parent": "fairtrade:bell_law",
+	"criteria": {
+		"fairtrade": { "trigger": "minecraft:impossible" }
+	},
+	"display": {
+		"description": { "translate": "advancements.fairtrade.name_on_the_map.description", "fallback": "Give a village a name with a name tag on its bell" },
+		"icon": { "id": "minecraft:name_tag" },
+		"title": { "translate": "advancements.fairtrade.name_on_the_map.title", "fallback": "Name on the Map" }
+	},
+	"requirements": [["fairtrade"]],
+	"rewards": { "experience": 15 }
+}

@@ -3,6 +3,7 @@ package com.vvvlg.fairtrade.neoforge;
 import com.vvvlg.fairtrade.FairTrade;
 import com.vvvlg.fairtrade.GameEvents;
 import com.vvvlg.fairtrade.blueprint.BlueprintManager;
+import com.vvvlg.fairtrade.holiday.FairManager;
 import com.vvvlg.fairtrade.holiday.HolidayManager;
 import com.vvvlg.fairtrade.config.ConfigManager;
 import com.vvvlg.fairtrade.content.FairTradeContent;
@@ -65,6 +66,7 @@ public final class FairTradeNeoForge {
 			event.addListener(FairTrade.id("holidays"), HolidayManager.INSTANCE);
 			event.addListener(FairTrade.id("village_names"), VillageNameManager.INSTANCE);
 			event.addListener(FairTrade.id("village_ranks"), RankManager.INSTANCE);
+			event.addListener(FairTrade.id("fairs"), FairManager.INSTANCE);
 		});
 		game.addListener(RegisterCommandsEvent.class,
 			event -> GameEvents.registerCommands(event.getDispatcher(), event.getBuildContext(), event.getCommandSelection()));

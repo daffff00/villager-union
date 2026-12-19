@@ -2,5 +2,9 @@
 	"order": 10,
 	"name": "fairtrade.village.rank.village",
 	"adults": 6,
-	"professions": 3
+	"professions": 3,
+	"perks": {
+		"trader_chance": 1.5
+	},
+	"advancement": "fairtrade:rank_village"
 }

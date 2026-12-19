@@ -2,6 +2,8 @@ package com.vvvlg.fairtrade.calendar;
 
 import com.vvvlg.fairtrade.config.ConfigManager;
 import com.vvvlg.fairtrade.core.VillageCalendar;
+import com.vvvlg.fairtrade.holiday.Fair;
+import com.vvvlg.fairtrade.holiday.TownFairs;
 import com.vvvlg.fairtrade.laws.Laws;
 import com.vvvlg.fairtrade.laws.VillageLaws;
 import com.vvvlg.fairtrade.text.ServerText;
@@ -50,7 +52,27 @@ public final class VillageNews {
 			lines.add(news);
 		}
 
+		Component fair = bell != null ? fairIn(level, bell) : null;
+		if (fair != null) {
+			lines.add(fair);
+		}
+
 		return lines;
+	}
+
+	/** How long to the town's fair, or what it lacks; null where the village's rank gives none, and from the day before (the news say it). */
+	private static @Nullable Component fairIn(ServerLevel level, BlockPos bell) {
+		Fair fair = TownFairs.of(level, bell);
+		if (fair == null) {
+			return null;
+		}
+
+		if (!TownFairs.keepsCalendar(level, bell)) {
+			return ServerText.tr("fairtrade.calendar.fair_no_calendar", ServerText.tr(fair.name()));
+		}
+
+		int days = ConfigManager.get().calendar.math().untilMonthEnd(Days.today(level));
+		return days > 1 ? ServerText.tr("fairtrade.calendar.fair_in", ServerText.tr(fair.name()), days) : null;
 	}
 
 	/** "Farmer's Day, January 1, year 1": the names from the language files, numbered past the ones they have. */
@@ -71,9 +93,19 @@ public final class VillageNews {
 		if (laws.calendar()) {
 			long today = Days.today(level);
 			VillageCalendar calendar = ConfigManager.get().calendar.math();
+			Fair fair = TownFairs.today(level, bell);
+			if (fair != null) {
+				return ServerText.tr("fairtrade.calendar.news.today_fair", ServerText.tr(fair.name()));
+			}
+
 			VillageCalendar.DayType now = calendar.type(today);
 			if (now != VillageCalendar.DayType.WORK) {
 				return ServerText.tr("fairtrade.calendar.news.today_" + now.key());
+			}
+
+			Fair coming = TownFairs.on(level, bell, today + 1);
+			if (coming != null) {
+				return ServerText.tr("fairtrade.calendar.news.tomorrow_fair", ServerText.tr(coming.name()));
 			}
 
 			VillageCalendar.DayType tomorrow = calendar.type(today + 1);

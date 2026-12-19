@@ -1,0 +1,14 @@
+{
+	"parent": "fairtrade:rank_village",
+	"criteria": {
+		"fairtrade": { "trigger": "minecraft:impossible" }
+	},
+	"display": {
+		"frame": "goal",
+		"description": { "translate": "advancements.fairtrade.rank_market_village.description", "fallback": "Be one of the villagers' own in a Market village" },
+		"icon": { "id": "minecraft:barrel" },
+		"title": { "translate": "advancements.fairtrade.rank_market_village.title", "fallback": "Talk of the Market" }
+	},
+	"requirements": [["fairtrade"]],
+	"rewards": { "experience": 30 }
+}

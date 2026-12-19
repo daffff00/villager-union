@@ -15,29 +15,20 @@ import com.vvvlg.fairtrade.platform.Attachment;
 import com.vvvlg.fairtrade.platform.Platform;
 import com.vvvlg.fairtrade.text.ServerText;
 
-import it.unimi.dsi.fastutil.ints.IntList;
-
 import java.time.MonthDay;
 import java.util.ArrayList;
 import java.util.List;
 
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.component.DataComponents;
+import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
-import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.npc.villager.Villager;
-import net.minecraft.world.entity.projectile.FireworkRocketEntity;
-import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.Items;
-import net.minecraft.world.item.component.FireworkExplosion;
-import net.minecraft.world.item.component.Fireworks;
 import net.minecraft.world.level.block.entity.BellBlockEntity;
-import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.phys.Vec3;
 
 import org.jspecify.annotations.Nullable;
@@ -54,11 +45,6 @@ public final class Holidays {
 	/** Players this close to the bell hear it and read the news; with nobody near, the bell waits for them. */
 	static final double NEWS_RADIUS = 48.0;
 	private static final int ROCKETS = 4;
-	/** Blocks from the bell the rockets go up, at most. */
-	private static final int ROCKET_SPREAD = 4;
-	private static final FireworkExplosion.Shape[] SHAPES = {
-		FireworkExplosion.Shape.LARGE_BALL, FireworkExplosion.Shape.STAR, FireworkExplosion.Shape.BURST, FireworkExplosion.Shape.SMALL_BALL
-	};
 	private static final long SECOND = 1000L;
 
 	/** The date given at start (-Dfairtrade.holidayDate=06-15, so game tests never meet a real holiday), or null. */
@@ -214,14 +200,9 @@ public final class Holidays {
 
 	// ---- Noon --------------------------------------------------------------------------------------------------------
 
-	/** Every tick of a villager: once a second, at noon on a holiday, rings its village's bell if it hasn't today. */
+	/** Every tick of a villager: once a second, at noon on a holiday or on the day of its town's fair, rings its village's bell if it hasn't today. */
 	public static void tick(Villager villager, ServerLevel level) {
-		if ((villager.tickCount + villager.getId()) % UPDATE_INTERVAL != 0) {
-			return;
-		}
-
-		Holiday holiday = active();
-		if (holiday == null || !holiday.fireworks() || !ConfigManager.get().holidays.fireworks || !HolidayMath.noonHour(level.getOverworldClockTime())) {
+		if ((villager.tickCount + villager.getId()) % UPDATE_INTERVAL != 0 || !HolidayMath.noonHour(level.getOverworldClockTime())) {
 			return;
 		}
 
@@ -236,9 +217,20 @@ public final class Holidays {
 			return;
 		}
 
+		Holiday holiday = active();
+		boolean feast = holiday != null && holiday.fireworks() && ConfigManager.get().holidays.fireworks;
+		Fair fair = feast ? null : TownFairs.today(level, bell);
+		if (!feast && (fair == null || !fair.fireworks() || !ConfigManager.get().ranks.fireworks)) {
+			return;
+		}
+
 		RUNG.set(entity, new Rung(today));
 		entity.setChanged();
-		celebrate(level, bell, holiday);
+		if (feast) {
+			celebrate(level, bell, holiday);
+		} else {
+			celebrate(level, bell, ServerText.tr("fairtrade.fair.noon", ServerText.tr(fair.name())), fair.colors());
+		}
 	}
 
 	static boolean nobodyNear(ServerLevel level, BlockPos bell) {
@@ -259,39 +251,20 @@ public final class Holidays {
 	 * @return how many rockets went up
 	 */
 	public static int celebrate(ServerLevel level, BlockPos bell, Holiday holiday) {
+		return celebrate(level, bell, ServerText.tr("fairtrade.holiday.noon", ServerText.tr(holiday.name())), holiday.colors());
+	}
+
+	/** As {@link #celebrate(ServerLevel, BlockPos, Holiday)}, with this line for the players and fireworks of these colors. */
+	public static int celebrate(ServerLevel level, BlockPos bell, MutableComponent line, List<Integer> colors) {
 		level.playSound(null, bell, SoundEvents.BELL_BLOCK, SoundSource.BLOCKS, 2.0F, 1.0F);
 		level.playSound(null, bell, SoundEvents.BELL_BLOCK, SoundSource.BLOCKS, 2.0F, 1.2F);
 		Vec3 center = Vec3.atCenterOf(bell);
 		for (ServerPlayer player : level.players()) {
 			if (player.position().closerThan(center, NEWS_RADIUS)) {
-				player.sendOverlayMessage(ServerText.tr("fairtrade.holiday.noon", ServerText.tr(holiday.name())).withStyle(ChatFormatting.GOLD));
+				player.sendOverlayMessage(line.copy().withStyle(ChatFormatting.GOLD));
 			}
 		}
 
-		RandomSource random = level.getRandom();
-		int launched = 0;
-		for (int i = 0; i < ROCKETS; i++) {
-			BlockPos from = bell.offset(random.nextIntBetweenInclusive(-ROCKET_SPREAD, ROCKET_SPREAD), 1, random.nextIntBetweenInclusive(-ROCKET_SPREAD, ROCKET_SPREAD));
-			// Under a roof a rocket would burst over the villagers' heads, and hurt them.
-			if (level.getHeight(Heightmap.Types.MOTION_BLOCKING, from.getX(), from.getZ()) > from.getY() || !level.getBlockState(from).isAir()) {
-				continue;
-			}
-
-			level.addFreshEntity(new FireworkRocketEntity(level, from.getX() + 0.5, from.getY(), from.getZ() + 0.5, rocket(holiday, random)));
-			launched++;
-		}
-
-		return launched;
-	}
-
-	private static ItemStack rocket(Holiday holiday, RandomSource random) {
-		List<Integer> colors = holiday.colors();
-		int color = colors.get(random.nextInt(colors.size()));
-		int fade = colors.get(random.nextInt(colors.size()));
-		FireworkExplosion explosion = new FireworkExplosion(SHAPES[random.nextInt(SHAPES.length)], IntList.of(color), IntList.of(fade),
-			random.nextBoolean(), random.nextBoolean());
-		ItemStack stack = new ItemStack(Items.FIREWORK_ROCKET);
-		stack.set(DataComponents.FIREWORKS, new Fireworks(1 + random.nextInt(2), List.of(explosion)));
-		return stack;
+		return Rockets.launch(level, bell, colors, ROCKETS);
 	}
 }

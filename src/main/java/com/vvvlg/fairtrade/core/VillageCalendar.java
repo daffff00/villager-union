@@ -72,6 +72,21 @@ public record VillageCalendar(int daysPerWeek, int daysPerMonth, int monthsPerYe
 		return isLast(days, this.dayOffEvery) ? DayType.DAY_OFF : DayType.WORK;
 	}
 
+	/** The last day of its month: a town's fair. */
+	public boolean lastOfMonth(long day) {
+		return isLast(Math.max(0, day), this.daysPerMonth);
+	}
+
+	/** Days until the last day of the month, 0 on that day. */
+	public int untilMonthEnd(long day) {
+		return this.daysPerMonth - this.date(day).dayOfMonth();
+	}
+
+	/** Which market day of the world this one is, counted from 1; 0 for a day that is none. */
+	public long marketNumber(long day) {
+		return this.type(day) == DayType.MARKET ? Math.max(0, day) / this.marketEvery + 1 : 0;
+	}
+
 	/** The first day after {@code day} (not counting it) that is of this type, or -1 if there is none. */
 	public long next(long day, DayType type) {
 		long period = switch (type) {

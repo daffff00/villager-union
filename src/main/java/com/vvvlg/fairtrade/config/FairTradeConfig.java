@@ -755,6 +755,12 @@ public final class FairTradeConfig {
 		public boolean enabled = true;
 		/** A village below its rank keeps it for this many days, to put things right; then it falls by one rank. */
 		public int fallDays = 3;
+		/** A rank gives what its file says: traders on market days, a huge fir for a holiday, a fair. Off: a rank is only a name. */
+		public boolean perks = true;
+		/** A town holds a fair on the last day of its month (needs perks, and a bell that keeps the calendar). */
+		public boolean fair = true;
+		/** Fireworks over a village that has risen, and at noon of a town's fair. */
+		public boolean fireworks = true;
 	}
 
 	/** Some bad deeds count only if a villager saw them: a home wrecked; a killing counts in full only then. */

@@ -56,11 +56,18 @@ public final class FairTradeAdvancements {
 	public static final Identifier BELL_GIVEN = FairTrade.id("bell_given");
 	public static final Identifier OUTCAST = FairTrade.id("outcast");
 	public static final Identifier REDEEMED = FairTrade.id("redeemed");
+	public static final Identifier NAME_ON_THE_MAP = FairTrade.id("name_on_the_map");
+	/** Of the ranks of villages: the files of fairtrade/village_ranks name them. */
+	public static final Identifier RANK_VILLAGE = FairTrade.id("rank_village");
+	public static final Identifier RANK_MARKET_VILLAGE = FairTrade.id("rank_market_village");
+	public static final Identifier RANK_TOWN = FairTrade.id("rank_town");
+	public static final Identifier ALMOST_A_TOWN = FairTrade.id("almost_a_town");
 	/** Every advancement of the mod's but the root, for the tests. */
 	public static final List<Identifier> ALL = List.of(EXPLOITER, HONEST_BUSINESS, UNION_APPROVES, WHERE_IS_MY_LIBRARIAN, OPEN_STALL, PROPER_SHOP,
 		HIRED_HAND, SPECIAL_ORDER, MASTERPIECE, FIRST_RALLY, PAID_OFF, DEMANDS_MET, KEPT_WORD, BROKEN_PROMISE, BOYCOTT, GOLEM_LESSON, JAILBREAK, THANKED,
 		THREE_THANKS, UNION_TABLET, FINE_PRINT, BELL_LAW, COUNCIL, BY_THE_BLUEPRINT, QUIET_WEEK, GENEROUS, LUNCH_BREAK, IN_DEMAND, FIRST_FRIEND, CLOSE_FRIEND,
-		ACQUAINTANCE, REGULAR, ONE_OF_US, KEEPER, TWO_VILLAGES, BELL_GIVEN, OUTCAST, REDEEMED);
+		ACQUAINTANCE, REGULAR, ONE_OF_US, KEEPER, TWO_VILLAGES, BELL_GIVEN, OUTCAST, REDEEMED,
+		NAME_ON_THE_MAP, RANK_VILLAGE, RANK_MARKET_VILLAGE, RANK_TOWN, ALMOST_A_TOWN);
 
 	/** Criterion name used by every advancement granted from code at once. */
 	private static final String CRITERION = "fairtrade";

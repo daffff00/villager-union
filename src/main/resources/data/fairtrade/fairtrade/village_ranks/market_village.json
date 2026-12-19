@@ -5,5 +5,11 @@
 	"professions": 5,
 	"profession_tier": 2,
 	"required_professions": ["minecraft:cleric"],
-	"max_prisoners": 0
+	"max_prisoners": 0,
+	"perks": {
+		"trader_chance": 1.5,
+		"trader_every": 2,
+		"village_fir": true
+	},
+	"advancement": "fairtrade:rank_market_village"
 }

@@ -2,6 +2,7 @@ package com.vvvlg.fairtrade.village;
 
 import com.mojang.serialization.Codec;
 import com.vvvlg.fairtrade.FairTrade;
+import com.vvvlg.fairtrade.advancement.FairTradeAdvancements;
 import com.vvvlg.fairtrade.calendar.Days;
 import com.vvvlg.fairtrade.config.ConfigManager;
 import com.vvvlg.fairtrade.config.FairTradeConfig;
@@ -226,6 +227,7 @@ public final class Villages {
 		}
 
 		rename(serverLevel, bell, name, serverPlayer.getScoreboardName(), Days.today(serverLevel));
+		FairTradeAdvancements.award(serverPlayer, FairTradeAdvancements.NAME_ON_THE_MAP);
 		tag.consume(1, player);
 		return InteractionResult.SUCCESS;
 	}

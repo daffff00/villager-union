@@ -1,0 +1,18 @@
+{
+	"name": "fairtrade.fair.town",
+	"traders": 2,
+	"fireworks": true,
+	"colors": ["#DECF2A", "#6689D3", "#F0F0F0"],
+	"offers": [
+		{ "item": "minecraft:golden_apple", "count": 2, "price": 24, "uses": 2 },
+		{ "item": "minecraft:experience_bottle", "count": 16, "price": 20, "uses": 3 },
+		{ "item": "minecraft:ender_pearl", "count": 8, "price": 16, "uses": 2 },
+		{ "item": "minecraft:saddle", "price": 14, "uses": 1 },
+		{ "item": "minecraft:diamond_horse_armor", "price": 28, "uses": 1 },
+		{ "item": "minecraft:nautilus_shell", "count": 2, "price": 14, "uses": 4 },
+		{ "item": "minecraft:sponge", "count": 2, "price": 18, "uses": 2 },
+		{ "item": "minecraft:trident", "price": 48, "uses": 1 },
+		{ "item": "minecraft:wayfinder_armor_trim_smithing_template", "price": 30, "uses": 1 },
+		{ "item": "minecraft:music_disc_wait", "price": 16, "uses": 1 }
+	]
+}

@@ -1,6 +1,8 @@
 package com.vvvlg.fairtrade.core;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.vvvlg.fairtrade.core.VillageCalendar.Date;
 import com.vvvlg.fairtrade.core.VillageCalendar.DayType;
@@ -36,6 +38,28 @@ class VillageCalendarTest {
 		assertEquals(DayType.MARKET, DEFAULTS.type(5));
 		assertEquals(DayType.DAY_OFF, DEFAULTS.type(6));
 		assertEquals(DayType.DAY_OFF, DEFAULTS.type(13));
+	}
+
+	@Test
+	void theLastDayOfAMonth() {
+		assertTrue(DEFAULTS.lastOfMonth(29));
+		assertTrue(DEFAULTS.lastOfMonth(359));
+		assertFalse(DEFAULTS.lastOfMonth(28));
+		assertFalse(DEFAULTS.lastOfMonth(30));
+		assertEquals(0, DEFAULTS.untilMonthEnd(29));
+		assertEquals(1, DEFAULTS.untilMonthEnd(28));
+		assertEquals(29, DEFAULTS.untilMonthEnd(30));
+		// With the defaults it is a market day, the tenth of its month.
+		assertEquals(DayType.MARKET, DEFAULTS.type(29));
+		assertEquals(10, DEFAULTS.marketNumber(29));
+	}
+
+	@Test
+	void marketDaysAreNumbered() {
+		assertEquals(1, DEFAULTS.marketNumber(2));
+		assertEquals(2, DEFAULTS.marketNumber(5));
+		assertEquals(0, DEFAULTS.marketNumber(3));
+		assertEquals(0, new VillageCalendar(7, 30, 12, 0, 7).marketNumber(2));
 	}
 
 	@Test

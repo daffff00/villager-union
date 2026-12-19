@@ -13,6 +13,10 @@ import com.vvvlg.fairtrade.config.ConfigManager;
 import com.vvvlg.fairtrade.content.FairTradeContent;
 import com.vvvlg.fairtrade.core.VillageNameMath;
 import com.vvvlg.fairtrade.debug.ModProfiler;
+import com.vvvlg.fairtrade.holiday.Fair;
+import com.vvvlg.fairtrade.holiday.FairManager;
+import com.vvvlg.fairtrade.holiday.HolidayFair;
+import com.vvvlg.fairtrade.holiday.TownFairs;
 import com.vvvlg.fairtrade.inspect.InspectService;
 import com.vvvlg.fairtrade.laws.Laws;
 import com.vvvlg.fairtrade.laws.VillageLaws;
@@ -51,7 +55,7 @@ import net.minecraft.world.level.block.entity.BellBlockEntity;
 
 /**
  * /fairtrade inspect [target], config, reload, demo [force], laws release|clear &lt;bell&gt;, village name [&lt;name&gt;|reset],
- * village rank [set &lt;rank&gt;], village title,
+ * village rank [set &lt;rank&gt;], village fair, village title,
  * rally [bell] [start &lt;player&gt;|stop|debug|forgive &lt;player&gt;] (the nearest bell without one), rally petition &lt;player&gt;, rally thanks &lt;player&gt;, rally demo [force], blueprint save &lt;name&gt; [&lt;from&gt; &lt;to&gt;] (without them, the corners picked with a stick), blueprint clear,
  * debug village [radius], debug perf [seconds], and the debug panel's commands (see {@link DebugCommands}).
  */
@@ -103,6 +107,8 @@ public final class FairTradeCommand {
 						.then(Commands.argument("rank", StringArgumentType.greedyString())
 							.suggests((ctx, builder) -> SharedSuggestionProvider.suggest(RankManager.INSTANCE.ladder().ids(), builder))
 							.executes(ctx -> nearBell(ctx.getSource(), bell -> setVillageRank(ctx.getSource(), bell, StringArgumentType.getString(ctx, "rank")))))))
+				.then(Commands.literal("fair")
+					.executes(ctx -> nearBell(ctx.getSource(), bell -> villageFair(ctx.getSource(), bell))))
 				.then(Commands.literal("title")
 					.executes(ctx -> nearBell(ctx.getSource(), bell -> villageTitle(ctx.getSource(), bell)))))
 			.then(Commands.literal("rally")
@@ -370,6 +376,20 @@ public final class FairTradeCommand {
 
 		source.sendSuccess(() -> ServerText.tr("fairtrade.command.village.rank_set", Villages.title(source.getLevel(), bell)), true);
 		return 1;
+	}
+
+	/** The village's own fair comes now, whatever the day and its rank: until it would close, or for an hour in the evening. */
+	private static int villageFair(CommandSourceStack source, BlockPos bell) {
+		Fair own = TownFairs.of(source.getLevel(), bell);
+		Fair fair = own != null ? own : FairManager.INSTANCE.byId(FairTrade.MOD_ID + ":town");
+		if (fair == null) {
+			source.sendFailure(ServerText.tr("fairtrade.command.village.no_fair"));
+			return 0;
+		}
+
+		int came = HolidayFair.openNow(source.getLevel(), bell, fair);
+		source.sendSuccess(() -> ServerText.tr("fairtrade.command.village.fair", came), true);
+		return came;
 	}
 
 	/** Shows the player the title of the village once more. */

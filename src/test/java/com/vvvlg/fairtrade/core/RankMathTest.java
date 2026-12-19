@@ -111,6 +111,21 @@ class RankMathTest {
 	}
 
 	@Test
+	void whatEachRankGives() {
+		assertEquals(RankMath.Perks.NONE, RANKS.get(HAMLET).perks());
+		assertEquals(new RankMath.Perks(1.5, 0, false, ""), RANKS.get(VILLAGE).perks());
+		assertEquals(new RankMath.Perks(1.5, 2, true, ""), RANKS.get(MARKET).perks());
+		assertEquals(new RankMath.Perks(1.5, 2, true, "fairtrade:town"), RANKS.get(TOWN).perks());
+		assertTrue(Files.exists(ProjectFiles.of("src/main/resources/data/fairtrade/fairtrade/fairs/town.json")));
+		for (Rank rank : RANKS) {
+			for (String advancement : List.of(rank.advancement(), rank.fallAdvancement())) {
+				assertTrue(advancement.isEmpty() || Files.exists(ProjectFiles.of("src/main/resources/data/fairtrade/advancement/"
+					+ advancement.replace("fairtrade:", "") + ".json")), rank.name() + " names an advancement that isn't there: " + advancement);
+			}
+		}
+	}
+
+	@Test
 	void twoShopsOfOneTradeAreOneTrade() {
 		List<Shop> bakers = List.of(new Shop("a", 1), new Shop("a", 2), new Shop("b", 3));
 		assertEquals(HAMLET, reached(-1, new Facts(10, bakers, true, true, 0, RankMath.NEVER)));

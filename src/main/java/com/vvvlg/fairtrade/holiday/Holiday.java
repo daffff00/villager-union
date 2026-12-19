@@ -58,7 +58,7 @@ public record Holiday(String name, MonthDay from, MonthDay to, double discount, 
 		return DataResult.error(() -> "Not a trust step like acquaintance: " + text);
 	}, TrustMath.Step::key);
 
-	private static final Codec<Integer> COLOR = Codec.STRING.comapFlatMap(text -> {
+	static final Codec<Integer> COLOR = Codec.STRING.comapFlatMap(text -> {
 		Integer color = HolidayMath.color(text);
 		return color != null ? DataResult.success(color) : DataResult.error(() -> "Not a color like #B3312C: " + text);
 	}, color -> String.format("#%06X", color));

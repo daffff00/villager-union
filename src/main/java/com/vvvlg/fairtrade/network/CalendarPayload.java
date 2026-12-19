@@ -18,7 +18,8 @@ import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
  * @param today     the in-game day now (0 is the world's first)
  * @param village   the nearest bell keeps the calendar: its days off and market days show
  * @param bell      there is a bell near: days can be marked (the marks are kept on it)
- * @param settings  the server's calendar: days a week, a month, months a year, market every, day off every
+ * @param settings  the server's calendar: days a week, a month, months a year, market every, day off every; 1 if the town
+ *                  holds a fair on the last day of the month, else 0
  * @param marks     the days marked at that bell
  */
 public record CalendarPayload(BlockPos calendar, long today, boolean village, boolean bell, List<Integer> settings, List<Long> marks)
@@ -35,11 +36,16 @@ public record CalendarPayload(BlockPos calendar, long today, boolean village, bo
 		CalendarPayload::new
 	);
 
-	public static List<Integer> settings(VillageCalendar calendar) {
-		return List.of(calendar.daysPerWeek(), calendar.daysPerMonth(), calendar.monthsPerYear(), calendar.marketEvery(), calendar.dayOffEvery());
+	public static List<Integer> settings(VillageCalendar calendar, boolean fair) {
+		return List.of(calendar.daysPerWeek(), calendar.daysPerMonth(), calendar.monthsPerYear(), calendar.marketEvery(), calendar.dayOffEvery(), fair ? 1 : 0);
 	}
 
-	/** The server's calendar, as {@link #settings(VillageCalendar)} sent it. */
+	/** The town holds a fair on the last day of every month. */
+	public boolean fair() {
+		return this.settings.size() > 5 && this.settings.get(5) == 1;
+	}
+
+	/** The server's calendar, as {@link #settings(VillageCalendar, boolean)} sent it. */
 	public VillageCalendar math() {
 		List<Integer> s = this.settings;
 		return s.size() < 5 ? new VillageCalendar(7, 30, 12, 0, 0) : new VillageCalendar(s.get(0), s.get(1), s.get(2), s.get(3), s.get(4));

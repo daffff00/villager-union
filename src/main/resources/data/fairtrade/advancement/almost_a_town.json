@@ -1,0 +1,14 @@
+{
+	"parent": "fairtrade:rank_market_village",
+	"criteria": {
+		"fairtrade": { "trigger": "minecraft:impossible" }
+	},
+	"display": {
+		"hidden": true,
+		"description": { "translate": "advancements.fairtrade.almost_a_town.description", "fallback": "Watch a Town become a Market village again" },
+		"icon": { "id": "minecraft:cracked_stone_bricks" },
+		"title": { "translate": "advancements.fairtrade.almost_a_town.title", "fallback": "Almost a Town" }
+	},
+	"requirements": [["fairtrade"]],
+	"rewards": { "experience": 5 }
+}

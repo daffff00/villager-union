@@ -1,0 +1,14 @@
+{
+	"parent": "fairtrade:rank_market_village",
+	"criteria": {
+		"fairtrade": { "trigger": "minecraft:impossible" }
+	},
+	"display": {
+		"frame": "challenge",
+		"description": { "translate": "advancements.fairtrade.rank_town.description", "fallback": "Be one of the villagers' own in a Town" },
+		"icon": { "id": "minecraft:bricks" },
+		"title": { "translate": "advancements.fairtrade.rank_town.title", "fallback": "We Built This Town" }
+	},
+	"requirements": [["fairtrade"]],
+	"rewards": { "experience": 100 }
+}

@@ -19,6 +19,15 @@
   four stores, laws at the bell, a market board and a week without a rally. With anybody locked up or in a boat it stays a
   village. It rises at once and falls only after three days below (`ranks.fall_days`), one rank at a time. Ranks change no
   prices.
+- **What a rank gives.** To a village a wandering trader comes on market days more often; to a market village every second
+  market day for sure, and for the New Year it puts up a huge fir, as rich villages do. A new rank is celebrated: the bell
+  rings three times, fireworks go up and the new title shows. Settings are under Village ranks (`ranks.perks`,
+  `ranks.fireworks`).
+- **Town fairs.** On the last day of the month two traders with rare goods come to a town's bell until evening: golden
+  apples, bottles o' enchanting, a trident, an armor trim and more. Fireworks at noon. The bell has to keep the calendar; the
+  wall calendar, the market board and the ledger show the day. Setting `ranks.fair`.
+- **Five advancements:** for naming a village, for being one of the villagers' own in a Village, a Market village and a Town,
+  and a hidden one.
 - **The ledger says what to build next.** Its village page shows the rank and a list for the next one: what is there and
   what is missing. The rank stands by the name on the title, the tablet, the board, the elder's slate and Jade.
 - **Banned words for servers.** `villages.banned_words` in `config/fairtrade.json` (empty by default), then `/fairtrade
@@ -26,7 +35,8 @@
   given before shows as the made-up one.
 - **For datapacks:** `data/<namespace>/fairtrade/village_names.json` says how many names a type of village has; the names are
   in the lang files, `fairtrade.village.name.<type>.<number>`. The ranks are in
-  `data/<namespace>/fairtrade/village_ranks/`: what each asks for, and a pack can add its own.
+  `data/<namespace>/fairtrade/village_ranks/`: what each asks for and gives, and a pack can add its own. A town's
+  fair is `data/<namespace>/fairtrade/fairs/town.json`, its offers are written as a holiday's.
 
 ### Fixed
 - **1.21.1: a village's bell taken down remembers its village again.** It came out as a plain bell: no cracks, no laws, no

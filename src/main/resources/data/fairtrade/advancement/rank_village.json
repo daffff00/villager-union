@@ -1,0 +1,13 @@
+{
+	"parent": "fairtrade:one_of_us",
+	"criteria": {
+		"fairtrade": { "trigger": "minecraft:impossible" }
+	},
+	"display": {
+		"description": { "translate": "advancements.fairtrade.rank_village.description", "fallback": "Be one of the villagers' own in a place that is a Village" },
+		"icon": { "id": "minecraft:hay_block" },
+		"title": { "translate": "advancements.fairtrade.rank_village.title", "fallback": "It Takes a Village" }
+	},
+	"requirements": [["fairtrade"]],
+	"rewards": { "experience": 15 }
+}

@@ -9,5 +9,13 @@
 	"laws": true,
 	"board": true,
 	"max_prisoners": 0,
-	"quiet_days": 7
+	"quiet_days": 7,
+	"perks": {
+		"trader_chance": 1.5,
+		"trader_every": 2,
+		"village_fir": true,
+		"fair": "fairtrade:town"
+	},
+	"advancement": "fairtrade:rank_town",
+	"fall_advancement": "fairtrade:almost_a_town"
 }

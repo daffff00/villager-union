@@ -220,6 +220,11 @@ final class LedgerPages {
 			flow.bullet(Component.literal(need.met() ? "\u2714" : "\u2718"), need.met() ? LedgerBookScreen.GOOD : LedgerBookScreen.BAD, need.text(),
 				need.met() ? LedgerBookScreen.INK_MUTED : LedgerBookScreen.INK);
 		}
+
+		if (!rank.gives().isEmpty()) {
+			flow.text(rank.giving(), LedgerBookScreen.INK);
+			rank.gives().forEach(gift -> flow.bullet(Component.literal("\u2605"), LedgerBookScreen.GOOD, gift, LedgerBookScreen.INK_MUTED));
+		}
 	}
 
 	/** One trader: its photo, how it is doing, the report on its shop, then its offers. */

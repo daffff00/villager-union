@@ -12,6 +12,8 @@ import com.vvvlg.fairtrade.core.RankMath.Rank;
 import com.vvvlg.fairtrade.core.RankMath.Standing;
 import com.vvvlg.fairtrade.core.VillageNameMath.Village;
 import com.vvvlg.fairtrade.debug.ModProfiler;
+import com.vvvlg.fairtrade.holiday.Fair;
+import com.vvvlg.fairtrade.holiday.FairManager;
 import com.vvvlg.fairtrade.laws.Laws;
 import com.vvvlg.fairtrade.ledger.RankView;
 import com.vvvlg.fairtrade.market.BoardSignal;
@@ -100,6 +102,12 @@ public final class Ranks {
 		return village != null ? RankManager.INSTANCE.ladder().byId(village.rank().rank()) : null;
 	}
 
+	/** What the village of this bell gets for its rank; nothing with the setting or ranks off. */
+	public static RankMath.Perks perks(ServerLevel level, BlockPos bell) {
+		Rank rank = ConfigManager.get().ranks.perks ? of(level, bell) : null;
+		return rank != null ? rank.perks() : RankMath.Perks.NONE;
+	}
+
 	/** "Town"; null without a rank. */
 	public static @Nullable Component name(ServerLevel level, BlockPos bell) {
 		Rank rank = of(level, bell);
@@ -185,11 +193,26 @@ public final class Ranks {
 				place = reached;
 			} else if (place != held) {
 				FairTrade.debug("The village at {} is now {} (was \"{}\"): {}", bell, after.rank(), before.rank(), facts);
+				changed(level, bell, ladder, held, place);
+			}
+
+			// A village that was a town before the player was one of its own is their town too, once they are.
+			if (after.counted() != before.counted() || place != held) {
+				RankFeast.awards(level, bell, ladder.ranks(), place);
 			}
 
 			return new Count(ladder, facts, after, place, reached, unrest);
 		} finally {
 			ModProfiler.stop(ModProfiler.Section.RANKS, started);
+		}
+	}
+
+	/** The first rank is nothing new: the village was this before anybody counted it. */
+	private static void changed(ServerLevel level, BlockPos bell, RankManager.Ladder ladder, int held, int place) {
+		if (held >= 0 && place > held) {
+			RankFeast.rose(level, bell, ladder.ranks().get(place));
+		} else if (place < held) {
+			RankFeast.fell(level, bell, ladder.ranks().get(held), ladder.ranks().get(place));
 		}
 	}
 
@@ -233,14 +256,19 @@ public final class Ranks {
 		}
 	}
 
-	/** Gives the village a rank by hand (a command), the lowest counts as its own rank tomorrow if it hasn't earned more. */
+	/** Gives the village a rank by hand (a command), as if it had just risen or fallen to it. From tomorrow on it is counted as ever. */
 	public static boolean give(ServerLevel level, BlockPos bell, String id) {
 		Village village = enabled() ? Villages.village(level, bell) : null;
-		if (village == null || RankManager.INSTANCE.ladder().byId(id) == null) {
+		RankManager.Ladder ladder = RankManager.INSTANCE.ladder();
+		int place = ladder.ids().indexOf(id);
+		if (village == null || place < 0) {
 			return false;
 		}
 
+		int held = ladder.ids().indexOf(village.rank().rank());
 		Villages.store(level, bell, village.ranked(village.rank().given(id, Days.today(level))));
+		changed(level, bell, ladder, held, place);
+		RankFeast.awards(level, bell, ladder.ranks(), place);
 		return true;
 	}
 
@@ -273,15 +301,45 @@ public final class Ranks {
 
 		if (count.below()) {
 			return new RankView(rank, notes, ServerText.tr("fairtrade.village.rank.stay", rank),
-				lines(RankMath.missing(count.ladder().ranks(), count.place(), count.place(), count.facts())));
+				lines(RankMath.missing(count.ladder().ranks(), count.place(), count.place(), count.facts())), Component.empty(), List.of());
 		}
 
 		if (count.top()) {
-			return new RankView(rank, notes, ServerText.tr("fairtrade.village.rank.top"), List.of());
+			return new RankView(rank, notes, ServerText.tr("fairtrade.village.rank.top"), List.of(),
+				ServerText.tr("fairtrade.village.rank.gives"), gives(count.rank().perks(), RankMath.Perks.NONE));
 		}
 
 		Rank next = count.ladder().ranks().get(count.place() + 1);
-		return new RankView(rank, notes, ServerText.tr("fairtrade.village.rank.next", ServerText.tr(next.name())), lines(RankMath.needs(next, count.facts())));
+		return new RankView(rank, notes, ServerText.tr("fairtrade.village.rank.next", ServerText.tr(next.name())), lines(RankMath.needs(next, count.facts())),
+			ServerText.tr("fairtrade.village.rank.will_give", ServerText.tr(next.name())), gives(next.perks(), count.rank().perks()));
+	}
+
+	/** What a rank gives that another doesn't, as far as it is switched on here. */
+	private static List<Component> gives(RankMath.Perks perks, RankMath.Perks than) {
+		FairTradeConfig config = ConfigManager.get();
+		List<Component> gives = new ArrayList<>();
+		if (!config.ranks.perks) {
+			return gives;
+		}
+
+		if (config.calendar.enabled && config.calendar.marketEvery > 0) {
+			if (perks.traderEvery() > 0 && perks.traderEvery() != than.traderEvery()) {
+				gives.add(ServerText.tr("fairtrade.village.rank.perk.trader_every", perks.traderEvery()));
+			} else if (perks.traderChance() > than.traderChance()) {
+				gives.add(ServerText.tr("fairtrade.village.rank.perk.trader_chance"));
+			}
+		}
+
+		if (perks.villageFir() && !than.villageFir() && config.holidays.enabled && config.holidays.villageFir) {
+			gives.add(ServerText.tr("fairtrade.village.rank.perk.village_fir"));
+		}
+
+		Fair fair = config.ranks.fair && config.calendar.enabled && !perks.fair().equals(than.fair()) ? FairManager.INSTANCE.byId(perks.fair()) : null;
+		if (fair != null) {
+			gives.add(ServerText.tr("fairtrade.village.rank.perk.fair", ServerText.tr(fair.name())));
+		}
+
+		return gives;
 	}
 
 	private static List<RankView.Line> lines(List<Need> needs) {

@@ -12,6 +12,7 @@ import com.vvvlg.fairtrade.core.DataFormat;
 import com.vvvlg.fairtrade.laws.Laws;
 import com.vvvlg.fairtrade.platform.Attachment;
 import com.vvvlg.fairtrade.platform.Platform;
+import com.vvvlg.fairtrade.village.Ranks;
 
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -37,7 +38,7 @@ import net.minecraft.world.phys.AABB;
 import org.jspecify.annotations.Nullable;
 
 /**
- * A rich village's huge fir on a holiday that has one ({@code "village_fir"} in its file, setting
+ * The huge fir of a rich village, or of one whose rank gives it ({@code perks.village_fir}), on a holiday that has one ({@code "village_fir"} in its file, setting
  * {@code holidays.villageFir}). The first time a player is near the village's bell on the holiday, the village puts the
  * fir up on a free, level place near the bell ({@code holidays.villageFirRadius}), dressed: the star, lights and tinsel
  * round its tiers, balls and canes on two places of three. Its own ornaments stay on (Ornaments.locked) and only
@@ -87,7 +88,7 @@ public final class VillageFir {
 
 		BlockPos bell = Laws.bellOf(villager, level);
 		if (bell != null && level.getBlockEntity(bell) instanceof BellBlockEntity && !Holidays.nobodyNear(level, bell)) {
-			update(level, bell, () -> rich(level, bell));
+			update(level, bell, () -> rich(level, bell) || Ranks.perks(level, bell).villageFir());
 		}
 	}
 

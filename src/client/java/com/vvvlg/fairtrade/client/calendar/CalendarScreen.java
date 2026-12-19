@@ -32,6 +32,7 @@ public class CalendarScreen extends Screen {
 	private static final int MARKET = 0xFFB8862A;
 	private static final int DAY_OFF = 0xFF3A5FA0;
 	private static final int MARK = 0xFFE04040;
+	private static final int FAIR = 0xFF9A3FA8;
 	private static final int PAST = 0xFF262626;
 
 	private final CalendarPayload data;
@@ -150,6 +151,11 @@ public class CalendarScreen extends Screen {
 			legendY += 14;
 		}
 
+		if (this.data.fair()) {
+			this.legend(graphics, this.width / 2 - 100, legendY, FAIR, Component.translatable("fairtrade.calendar.day_type.fair"));
+			legendY += 14;
+		}
+
 		Component hint = !this.data.bell() ? Component.translatable("fairtrade.calendar.screen.no_bell")
 			: Component.translatable(this.data.village() ? "fairtrade.calendar.screen.hint" : "fairtrade.calendar.screen.hint_no_calendar");
 		graphics.centeredText(this.font, hint, this.width / 2, legendY, GRAY);
@@ -163,6 +169,10 @@ public class CalendarScreen extends Screen {
 	private int color(long day) {
 		if (!this.data.village()) {
 			return day < this.data.today() ? PAST : WORK;
+		}
+
+		if (this.data.fair() && this.math.lastOfMonth(day)) {
+			return FAIR;
 		}
 
 		return switch (this.math.type(day)) {

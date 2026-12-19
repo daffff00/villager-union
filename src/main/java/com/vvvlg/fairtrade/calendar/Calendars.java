@@ -8,6 +8,7 @@ import com.vvvlg.fairtrade.config.FairTradeConfig;
 import com.vvvlg.fairtrade.content.CalendarBlock;
 import com.vvvlg.fairtrade.core.DataFormat;
 import com.vvvlg.fairtrade.core.VillageCalendar;
+import com.vvvlg.fairtrade.holiday.TownFairs;
 import com.vvvlg.fairtrade.laws.Laws;
 import com.vvvlg.fairtrade.laws.VillageLaws;
 import com.vvvlg.fairtrade.market.Markets;
@@ -83,7 +84,7 @@ public final class Calendars {
 		BlockPos bell = bell(level, calendar);
 		VillageLaws laws = bell != null ? Laws.villageLaws(level, bell) : null;
 		Platform.INSTANCE.send(player, new CalendarPayload(calendar, today, laws != null && laws.calendar(), bell != null,
-			CalendarPayload.settings(config.calendar.math()), bell != null ? marks(level, bell, today) : List.of()));
+			CalendarPayload.settings(config.calendar.math(), bell != null && TownFairs.keepsCalendar(level, bell) && TownFairs.of(level, bell) != null), bell != null ? marks(level, bell, today) : List.of()));
 		level.playSound(null, calendar, SoundEvents.BOOK_PAGE_TURN, SoundSource.BLOCKS, 0.8F, 1.2F);
 	}
 

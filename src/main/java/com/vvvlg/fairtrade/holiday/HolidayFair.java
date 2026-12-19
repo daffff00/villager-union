@@ -49,10 +49,11 @@ import net.minecraft.world.phys.Vec3;
 import org.jspecify.annotations.Nullable;
 
 /**
- * The holiday fair (config {@code holidays.fair}): once a day on a holiday, in the fair's hours, a couple of wandering
- * traders come to a village's bell when a player is near, each with a wandering trader's wares, one of them swapped
- * for a rare offer from the holiday's file ({@link Holiday#fair}), and leave in the evening (vanilla's despawn delay,
- * so a restart doesn't keep them). They carry a tag and the holiday's hat; ordinary wandering traders are left as they
+ * The fair at a village's bell: a holiday's (config {@code holidays.fair}), once a day while the holiday lasts, or a
+ * town's own on the last day of its month ({@link TownFairs}); a day has one of them, the holiday's goes first. In the
+ * fair's hours a couple of wandering traders come to the bell when a player is near, each with a wandering trader's
+ * wares, one of them swapped for a rare offer from the fair's file, and leave in the evening (vanilla's despawn delay,
+ * so a restart doesn't keep them). They carry a tag and the fair's hat; ordinary wandering traders are left as they
  * are. The day of the last fair is kept on the bell.
  */
 public final class HolidayFair {
@@ -103,14 +104,15 @@ public final class HolidayFair {
 		return (hour - 6) * 1000L;
 	}
 
-	/** Every tick of a villager: once a second, in the fair's hours on a holiday, opens its village's fair if it hasn't today. */
-	public static void tick(Villager villager, ServerLevel level) {
-		if ((villager.tickCount + villager.getId()) % UPDATE_INTERVAL != 0 || !enabled()) {
-			return;
-		}
+	/** The fair the bell has today: the holiday's, else the town's own; null without one. */
+	public static @Nullable Fair today(ServerLevel level, BlockPos bell) {
+		Holiday holiday = enabled() ? Holidays.active() : null;
+		return holiday != null && !holiday.fair().isEmpty() ? Fair.of(holiday, ConfigManager.get().holidays.fairTraders) : TownFairs.today(level, bell);
+	}
 
-		Holiday holiday = Holidays.active();
-		if (holiday == null || holiday.fair().isEmpty()) {
+	/** Every tick of a villager: once a second, in the fair's hours of a day that has one, opens its village's fair if it hasn't today. */
+	public static void tick(Villager villager, ServerLevel level) {
+		if ((villager.tickCount + villager.getId()) % UPDATE_INTERVAL != 0) {
 			return;
 		}
 
@@ -130,9 +132,14 @@ public final class HolidayFair {
 			return;
 		}
 
+		Fair fair = today(level, bell);
+		if (fair == null) {
+			return;
+		}
+
 		HELD.set(entity, new Holidays.Rung(today));
 		entity.setChanged();
-		open(level, bell, holiday, (int) (hourTicks(ConfigManager.get().holidays.fairUntil) - time));
+		open(level, bell, fair, (int) (hourTicks(ConfigManager.get().holidays.fairUntil) - time));
 	}
 
 	/** Forgets the day of the bell's last fair, so it opens again today: for tests and the debug command. */
@@ -142,12 +149,18 @@ public final class HolidayFair {
 		}
 	}
 
+	/** The fair comes to the bell now, whatever the hour (a command), and stays until a fair closes, at least an hour. */
+	public static int openNow(ServerLevel level, BlockPos bell, Fair fair) {
+		long left = hourTicks(ConfigManager.get().holidays.fairUntil) - Math.floorMod(level.getOverworldClockTime(), DAY);
+		return open(level, bell, fair, (int) Math.max(DAY / 24, left));
+	}
+
 	/** The fair comes to the bell and stays this many ticks; how many traders came. */
-	public static int open(ServerLevel level, BlockPos bell, Holiday holiday, int ticks) {
+	public static int open(ServerLevel level, BlockPos bell, Fair fair, int ticks) {
 		RandomSource random = level.getRandom();
-		List<Offer> pool = new ArrayList<>(holiday.fair());
+		List<Offer> pool = new ArrayList<>(fair.offers());
 		Collections.shuffle(pool, new java.util.Random(random.nextLong()));
-		int traders = Math.min(ConfigManager.get().holidays.fairTraders, pool.size());
+		int traders = Math.min(fair.traders(), pool.size());
 		int came = 0;
 		for (int i = 0; i < traders; i++) {
 			MerchantOffer offer = offer(level, bell, pool.get(i));
@@ -167,7 +180,7 @@ public final class HolidayFair {
 			}
 			trader.setDespawnDelay(Math.max(1, ticks));
 			trader.setWanderTarget(bell);
-			ItemStack hat = hat(holiday);
+			ItemStack hat = hat(fair.hat());
 			if (!hat.isEmpty()) {
 				// A real item on its head, seen by every client; it goes with the trader and never drops.
 				trader.setItemSlot(EquipmentSlot.HEAD, hat);
@@ -185,7 +198,7 @@ public final class HolidayFair {
 			Vec3 center = Vec3.atCenterOf(bell);
 			for (ServerPlayer player : level.players()) {
 				if (player.position().closerThan(center, Holidays.NEWS_RADIUS)) {
-					player.sendOverlayMessage(ServerText.tr("fairtrade.holiday.fair.opened", ServerText.tr(holiday.name())).withStyle(ChatFormatting.GOLD));
+					player.sendOverlayMessage(ServerText.tr(fair.opened(), ServerText.tr(fair.name())).withStyle(ChatFormatting.GOLD));
 				}
 			}
 
@@ -197,7 +210,11 @@ public final class HolidayFair {
 
 	/** The holiday's hat as an item, or empty if it has none (or the mod's content is off). */
 	public static ItemStack hat(Holiday holiday) {
-		Identifier id = holiday.hat().isEmpty() ? null : Identifier.tryParse(holiday.hat());
+		return hat(holiday.hat());
+	}
+
+	private static ItemStack hat(String hat) {
+		Identifier id = hat.isEmpty() ? null : Identifier.tryParse(hat);
 		Optional<Item> item = id != null ? BuiltInRegistries.ITEM.getOptional(id) : Optional.empty();
 		return item.isEmpty() || item.get() == Items.AIR ? ItemStack.EMPTY : new ItemStack(item.get());
 	}
