@@ -882,6 +882,8 @@ public class LedgerBookScreen extends Screen {
 
 	/** Lays elements out top to bottom, starting a new page when one doesn't fit. */
 	static final class Flow {
+		/** More lines than this are no short item: they may go on over the page. */
+		private static final int KEPT_LINES = 5;
 		private final Font font;
 		private final List<Page> pages = new ArrayList<>();
 		private List<Placed> current = new ArrayList<>();
@@ -914,10 +916,26 @@ public class LedgerBookScreen extends Screen {
 			}
 		}
 
+		/** The line above a list: goes to the next page along with the list's first item. */
+		void lead(Component text, int color, Component prefix, Component first) {
+			int indent = Math.max(12, this.font.width(prefix) + 4);
+			this.keep(this.font.split(text, TEXT_W).size() + this.font.split(first, TEXT_W - indent).size());
+			this.text(text, color);
+		}
+
+		/** Starts a new page if these few lines of text don't fit on this one. */
+		private void keep(int lines) {
+			if (lines <= KEPT_LINES && this.y > 0 && this.y + lines * LINE_H > TEXT_BOTTOM - TEXT_TOP) {
+				this.breakPage();
+			}
+		}
+
 		/** A list line: the prefix in a column of its own, the text wrapped beside it. */
 		void bullet(Component prefix, int prefixColor, Component text, int color) {
 			int indent = Math.max(12, this.font.width(prefix) + 4);
 			List<FormattedCharSequence> lines = this.font.split(text, TEXT_W - indent);
+			// A short item isn't torn between two pages.
+			this.keep(lines.size());
 			for (int i = 0; i < lines.size(); i++) {
 				this.add(new LedgerPages.Bullet(i == 0 ? prefix : null, prefixColor, lines.get(i), color, indent));
 			}

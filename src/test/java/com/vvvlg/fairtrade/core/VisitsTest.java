@@ -1,5 +1,6 @@
 package com.vvvlg.fairtrade.core;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -47,5 +48,21 @@ class VisitsTest {
 		visits.leave(1001L + STAY, STAY, place -> false);
 		assertFalse(visits.visiting(1L));
 		assertTrue(visits.arrive(1L, 1300L));
+	}
+
+	@Test
+	void whoComesBackWaitsAnew() {
+		Visits visits = new Visits();
+		assertEquals(0L, visits.waited(1L, 100L, 40L));
+		assertEquals(40L, visits.waited(1L, 140L, 40L));
+		// A look at another place in between is no going away.
+		assertEquals(0L, visits.waited(2L, 160L, 40L));
+		assertEquals(80L, visits.waited(1L, 180L, 40L));
+		// Gone for half a minute.
+		assertEquals(0L, visits.waited(1L, 780L, 40L));
+		assertEquals(20L, visits.waited(1L, 800L, 40L));
+		// The visit began: the next wait is another one.
+		assertTrue(visits.arrive(1L, 820L));
+		assertEquals(0L, visits.waited(1L, 830L, 40L));
 	}
 }

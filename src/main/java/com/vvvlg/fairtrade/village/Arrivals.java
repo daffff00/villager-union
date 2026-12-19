@@ -37,8 +37,8 @@ public final class Arrivals {
 	/** By the player. */
 	private static final Map<UUID, Traveller> TRAVELLERS = new HashMap<>();
 
-	/** A player on the way: the world they are in, the villages they visit there, and since when they wait for the rank of one. */
-	private record Traveller(ResourceKey<Level> world, Visits visits, Map<Long, Long> waiting) {
+	/** A player on the way: the world they are in and the villages they visit there. */
+	private record Traveller(ResourceKey<Level> world, Visits visits) {
 	}
 
 	private Arrivals() {
@@ -71,7 +71,7 @@ public final class Arrivals {
 		ServerLevel level = player.level();
 		Traveller traveller = TRAVELLERS.get(player.getUUID());
 		if (traveller == null || !traveller.world().equals(level.dimension())) {
-			traveller = new Traveller(level.dimension(), new Visits(), new HashMap<>());
+			traveller = new Traveller(level.dimension(), new Visits());
 			TRAVELLERS.put(player.getUUID(), traveller);
 		}
 
@@ -83,11 +83,10 @@ public final class Arrivals {
 			return null;
 		}
 
-		if (!Ranks.known(level, bell) && now - traveller.waiting().computeIfAbsent(bell.asLong(), key -> now) < PATIENCE) {
+		if (!Ranks.known(level, bell) && traveller.visits().waited(bell.asLong(), now, 2L * CHECK_TICKS) < PATIENCE) {
 			return null;
 		}
 
-		traveller.waiting().remove(bell.asLong());
 		return traveller.visits().arrive(bell.asLong(), now) ? bell : null;
 	}
 

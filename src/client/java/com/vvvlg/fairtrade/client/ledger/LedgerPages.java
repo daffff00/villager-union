@@ -215,14 +215,19 @@ final class LedgerPages {
 			flow.text(note, LedgerBookScreen.INK_MUTED);
 		}
 
-		flow.text(rank.heading(), LedgerBookScreen.INK);
+		if (rank.needs().isEmpty()) {
+			flow.text(rank.heading(), LedgerBookScreen.INK);
+		} else {
+			flow.lead(rank.heading(), LedgerBookScreen.INK, Component.literal("\u2714"), rank.needs().getFirst().text());
+		}
+
 		for (RankView.Line need : rank.needs()) {
 			flow.bullet(Component.literal(need.met() ? "\u2714" : "\u2718"), need.met() ? LedgerBookScreen.GOOD : LedgerBookScreen.BAD, need.text(),
 				need.met() ? LedgerBookScreen.INK_MUTED : LedgerBookScreen.INK);
 		}
 
 		if (!rank.gives().isEmpty()) {
-			flow.text(rank.giving(), LedgerBookScreen.INK);
+			flow.lead(rank.giving(), LedgerBookScreen.INK, Component.literal("\u2605"), rank.gives().getFirst());
 			rank.gives().forEach(gift -> flow.bullet(Component.literal("\u2605"), LedgerBookScreen.GOOD, gift, LedgerBookScreen.INK_MUTED));
 		}
 	}
