@@ -1062,6 +1062,11 @@ public final class Union {
 		}
 	}
 
+	/** Who put this boat or minecart down; null if no player did, or nobody knows. */
+	public static @Nullable ChildTrace placerOf(Entity vehicle) {
+		return PLACED_BY.get(vehicle);
+	}
+
 	/**
 	 * Holds the child locked up against the player who shut it in (see {@link UnionMath#childCulprit}): who put down the
 	 * boat or minecart it sits in, else who last put a block close to it, or, for a newborn, close to a grown-up beside
@@ -1076,7 +1081,7 @@ public final class Union {
 				.stream().map(BUILT_NEAR::get).max(Comparator.comparingLong(ChildTrace::day)).orElse(null);
 		}
 
-		Optional<ChildTrace> culprit = UnionMath.childCulprit(vehicle != null ? PLACED_BY.get(vehicle) : null, vehicle != null, own, state.day(),
+		Optional<ChildTrace> culprit = UnionMath.childCulprit(vehicle != null ? placerOf(vehicle) : null, vehicle != null, own, state.day(),
 			config.childTraceDays);
 		if (culprit.isEmpty() || points <= 0) {
 			return state;
