@@ -125,7 +125,6 @@ super\.updateShape\(state, level, ticks, pos, direction, neighborPos, neighborSt
 protected int ownSignal\(BlockState state, BlockGetter level, BlockPos pos\) \{ => protected int getSignal(BlockState state, BlockGetter level, BlockPos pos, Direction direction) {
 protected int getAnalogOutputSignal\(BlockState state, Level level, BlockPos pos, Direction direction\) \{ => protected int getAnalogOutputSignal(BlockState state, Level level, BlockPos pos) {
 \.noCollision\(\) => .noCollission()
-stack\.set\(DataComponents\.ITEM_MODEL, MODEL\); => // 1.21.1 has no item model component (1.21.2+): the models come from the resource pack by item id.
 Items\.BANNER\.pick\( => com.vvvlg.fairtrade.version.Colors.bannerItem(
 @Accessor\("litTimeRemaining"\) => @Accessor("litTime")
 

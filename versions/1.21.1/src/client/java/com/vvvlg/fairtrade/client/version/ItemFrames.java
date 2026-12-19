@@ -8,6 +8,7 @@ import com.vvvlg.fairtrade.FairTrade;
 import com.vvvlg.fairtrade.client.HandAnimations;
 import com.vvvlg.fairtrade.content.FairTradeContent;
 import com.vvvlg.fairtrade.content.TabletModules;
+import com.vvvlg.fairtrade.version.VersionBridge;
 
 import java.io.Reader;
 import java.util.ArrayList;
@@ -33,26 +34,31 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.item.component.BlockItemStateProperties;
 import net.minecraft.world.item.component.CustomModelData;
 
 import org.jspecify.annotations.Nullable;
 
 /**
- * 26.x's item model definitions (assets/fairtrade/items/ledger.json and union_tablet.json) read on 1.21.1, which has
- * none: the frames of the ledger and the tablet in the hand (HandAnimations), their papers and the modules on the
- * tablet's frame. The models they name are loaded beside the items' own (the loaders' extra models; BlockModelAngleMixin
+ * 26.x's item model definitions (assets/fairtrade/items) of a few items read on 1.21.1, which has none: the frames of the
+ * ledger and the tablet in the hand (HandAnimations), their papers and the modules on the tablet's frame, the showcase
+ * of each trade, and the mod's papers (the petition and the tickets, VersionBridge.PAPERS). The models they name are loaded beside the items' own (the loaders' extra models; BlockModelAngleMixin
  * lets them turn by any angle, as 26.x does), and ItemRendererMixin draws them in place of the item's own model.
  *
- * <p>The part of the format these two files use: composite, select on the display context, range_dispatch on the custom
+ * <p>The part of the format these files use: composite, select on the display context or on the stack's block state, range_dispatch on the custom
  * model data's number or on fairtrade:hand_animation, condition on a custom model data flag, model and empty. 1.21.1's
  * custom model data is one number: the tablet's paper picture (VersionBridge.tabletPicture); the flags are its modules
  * (TabletModules.flags), as 26.x's tablet carries them. Another type leaves the item to its own model.
  */
 public final class ItemFrames {
-	private static final List<ResourceKey<Item>> ITEMS = List.of(FairTradeContent.LEDGER_ITEM, FairTradeContent.UNION_TABLET_ITEM);
+	private static final List<ResourceKey<Item>> ITEMS = List.of(FairTradeContent.LEDGER_ITEM, FairTradeContent.UNION_TABLET_ITEM,
+		FairTradeContent.SHOWCASE_ITEM);
 	/** The loader's extra models by their ids; set by the loader's client entry point. */
 	public static Function<ResourceLocation, @Nullable BakedModel> models = id -> null;
 	private static final Map<Item, Node> DEFINITIONS = new HashMap<>();
+	/** The mod's papers by their custom model data. */
+	private static final Map<Integer, Node> PAPERS = new HashMap<>();
 	/** Who holds the item being drawn: the item renderer is asked for its model, with the holder, right before it draws it. */
 	private static @Nullable LivingEntity owner;
 
@@ -62,26 +68,41 @@ public final class ItemFrames {
 	/** Reads the definitions anew, as the models are loaded: the models they name, for the loader to load too. */
 	public static List<ResourceLocation> load(ResourceManager resources) {
 		DEFINITIONS.clear();
+		PAPERS.clear();
 		Set<ResourceLocation> named = new LinkedHashSet<>();
 		for (ResourceKey<Item> key : ITEMS) {
-			ResourceLocation id = key.location();
-			Optional<Resource> resource = resources.getResource(ResourceLocation.fromNamespaceAndPath(id.getNamespace(), "items/" + id.getPath() + ".json"));
-			Optional<Item> item = BuiltInRegistries.ITEM.getOptional(id);
-			if (resource.isEmpty() || item.isEmpty()) {
-				continue;
-			}
-
-			try (Reader reader = resource.get().openAsReader()) {
-				Set<ResourceLocation> models = new LinkedHashSet<>();
-				Node node = parse(JsonParser.parseReader(reader).getAsJsonObject().getAsJsonObject("model"), models);
+			Optional<Item> item = BuiltInRegistries.ITEM.getOptional(key.location());
+			Node node = item.isPresent() ? read(resources, key.location(), named) : null;
+			if (node != null) {
 				DEFINITIONS.put(item.get(), node);
-				named.addAll(models);
-			} catch (Exception e) {
-				FairTrade.LOGGER.warn("The item model definition of {} can't be read on 1.21.1, it keeps its own model", id, e);
 			}
 		}
 
+		VersionBridge.PAPERS.forEach((id, number) -> {
+			Node node = read(resources, id, named);
+			if (node != null) {
+				PAPERS.put(number, node);
+			}
+		});
 		return List.copyOf(named);
+	}
+
+	/** The definition of this id, the models it names added; null when there is none or it can't be read here. */
+	private static @Nullable Node read(ResourceManager resources, ResourceLocation id, Set<ResourceLocation> named) {
+		Optional<Resource> resource = resources.getResource(ResourceLocation.fromNamespaceAndPath(id.getNamespace(), "items/" + id.getPath() + ".json"));
+		if (resource.isEmpty()) {
+			return null;
+		}
+
+		try (Reader reader = resource.get().openAsReader()) {
+			Set<ResourceLocation> models = new LinkedHashSet<>();
+			Node node = parse(JsonParser.parseReader(reader).getAsJsonObject().getAsJsonObject("model"), models);
+			named.addAll(models);
+			return node;
+		} catch (Exception e) {
+			FairTrade.LOGGER.warn("The item model definition of {} can't be read on 1.21.1, it keeps its own model", id, e);
+			return null;
+		}
 	}
 
 	public static void owner(@Nullable LivingEntity holder) {
@@ -90,7 +111,7 @@ public final class ItemFrames {
 
 	/** The models to draw for this item in this place, in their order; null to leave it to its own model. */
 	public static @Nullable List<BakedModel> models(ItemStack stack, ItemDisplayContext context) {
-		Node node = DEFINITIONS.get(stack.getItem());
+		Node node = stack.is(Items.PAPER) ? paper(stack) : DEFINITIONS.get(stack.getItem());
 		if (node == null) {
 			return null;
 		}
@@ -109,6 +130,11 @@ public final class ItemFrames {
 		}
 
 		return result;
+	}
+
+	private static @Nullable Node paper(ItemStack stack) {
+		CustomModelData data = stack.get(DataComponents.CUSTOM_MODEL_DATA);
+		return data != null ? PAPERS.get(data.value()) : null;
 	}
 
 	private record Asked(ItemStack stack, ItemDisplayContext context, @Nullable LivingEntity owner) {
@@ -145,7 +171,7 @@ public final class ItemFrames {
 				return (asked, models) -> parts.forEach(part -> part.collect(asked, models));
 			}
 			case "select": {
-				property(json, "minecraft:display_context");
+				Function<Asked, String> value = text(json);
 				Map<String, Node> cases = new HashMap<>();
 				for (JsonElement element : json.getAsJsonArray("cases")) {
 					JsonObject entry = element.getAsJsonObject();
@@ -160,7 +186,7 @@ public final class ItemFrames {
 				}
 
 				Node fallback = fallback(json, named);
-				return (asked, models) -> cases.getOrDefault(asked.context().getSerializedName(), fallback).collect(asked, models);
+				return (asked, models) -> cases.getOrDefault(value.apply(asked), fallback).collect(asked, models);
 			}
 			case "range_dispatch": {
 				Function<Asked, Float> value = number(json);
@@ -195,6 +221,17 @@ public final class ItemFrames {
 			default:
 				throw new IllegalArgumentException("no item model type " + type + " on 1.21.1");
 		}
+	}
+
+	/** What a select goes by; "" for nothing (a showcase of no trade). */
+	private static Function<Asked, String> text(JsonObject json) {
+		if (json.get("property").getAsString().equals("minecraft:block_state")) {
+			String name = json.get("block_state_property").getAsString();
+			return asked -> asked.stack().getOrDefault(DataComponents.BLOCK_STATE, BlockItemStateProperties.EMPTY).properties().getOrDefault(name, "");
+		}
+
+		property(json, "minecraft:display_context");
+		return asked -> asked.context().getSerializedName();
 	}
 
 	private static Function<Asked, Float> number(JsonObject json) {

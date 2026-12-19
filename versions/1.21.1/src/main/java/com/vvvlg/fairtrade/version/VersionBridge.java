@@ -1,8 +1,10 @@
 package com.vvvlg.fairtrade.version;
 
 import com.mojang.serialization.MapCodec;
+import com.vvvlg.fairtrade.FairTrade;
 
 import java.util.List;
+import java.util.Map;
 import java.util.function.Function;
 
 import net.minecraft.core.component.DataComponents;
@@ -39,16 +41,26 @@ public final class VersionBridge {
 	}
 
 	/**
-	 * 1.21.1 has no item model component (1.21.2+): the item keeps the model of its kind (paper). Only a garland's strand
-	 * (a model named ..._strand) and a hung ornament (..._hung) are shown, by custom model data their item's model switches on.
+	 * 1.21.1 has no item model component (1.21.2+): the model is shown by custom model data. For a garland's strand (a
+	 * model named ..._strand) and a hung ornament (..._hung) their item's model switches on it; the mod's papers (PAPERS)
+	 * are vanilla paper, and ItemFrames draws them, so paper's own model stays as it is for resource packs.
 	 */
 	public static void itemModel(ItemStack stack, ResourceLocation model) {
 		if (model.getPath().endsWith("_strand")) {
 			stack.set(DataComponents.CUSTOM_MODEL_DATA, new CustomModelData(STRAND));
 		} else if (model.getPath().endsWith("_hung")) {
 			stack.set(DataComponents.CUSTOM_MODEL_DATA, new CustomModelData(HUNG));
+		} else if (PAPERS.containsKey(model)) {
+			stack.set(DataComponents.CUSTOM_MODEL_DATA, new CustomModelData(PAPERS.get(model)));
 		}
 	}
+
+	/**
+	 * The mod's papers by their item model definitions (assets/fairtrade/items), with the custom model data each is known
+	 * by. The advancements' icons name the same numbers (port.resources.replace).
+	 */
+	public static final Map<ResourceLocation, Integer> PAPERS = Map.of(FairTrade.id("petition"), 73_201, FairTrade.id("order_ticket"), 73_202,
+		FairTrade.id("order_ticket_done"), 73_203);
 
 	/** The custom model data of a cracked bell: the bell model (assets/minecraft/models/item/bell.json here) switches to the mod's. */
 	public static final int CRACKED_BELL = 73_001;

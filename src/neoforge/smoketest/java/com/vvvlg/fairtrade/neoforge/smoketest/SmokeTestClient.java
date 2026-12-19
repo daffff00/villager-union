@@ -25,6 +25,7 @@ import com.vvvlg.fairtrade.content.TabletModules;
 import com.vvvlg.fairtrade.content.TabletSheets;
 import com.vvvlg.fairtrade.content.ShowcaseBlock;
 import com.vvvlg.fairtrade.content.ShowcaseBlockEntity;
+import com.vvvlg.fairtrade.content.ShowcaseTrade;
 import com.vvvlg.fairtrade.content.Showcases;
 import com.vvvlg.fairtrade.holiday.HolidayGarlands;
 import com.vvvlg.fairtrade.laws.CrackedBell;
@@ -34,6 +35,7 @@ import com.vvvlg.fairtrade.network.GarlandsPayload;
 import com.vvvlg.fairtrade.network.TraderStatusPayload;
 import com.vvvlg.fairtrade.network.UnionTabletPayload;
 import com.vvvlg.fairtrade.platform.Platform;
+import com.vvvlg.fairtrade.version.VersionBridge;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -41,6 +43,7 @@ import java.util.Set;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.Screenshot;
+import net.minecraft.client.gui.screens.inventory.InventoryScreen;
 import net.minecraft.client.gui.screens.inventory.MerchantScreen;
 import net.minecraft.client.server.IntegratedServer;
 import net.minecraft.core.BlockPos;
@@ -53,6 +56,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.npc.villager.Villager;
+import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Block;
@@ -311,7 +315,14 @@ public final class SmokeTestClient {
 					this.screenshot(minecraft, "smoke_winter");
 					server.execute(() -> this.unwrap(server));
 				}
-				case 635 -> this.finish(minecraft);
+				case 635 -> server.execute(() -> this.looks(server));
+				case 640 -> minecraft.gui.setScreen(new InventoryScreen(minecraft.player));
+				case 650 -> {
+					// Each showcase with its own trade's goods, the petition and the two tickets not plain paper.
+					this.screenshot(minecraft, "smoke_item_looks");
+					minecraft.gui.setScreen(null);
+				}
+				case 655 -> this.finish(minecraft);
 				default -> {
 				}
 			}
@@ -320,6 +331,25 @@ public final class SmokeTestClient {
 			this.failures.add("exception: " + t);
 			this.finish(minecraft);
 		}
+	}
+
+	/** The showcases of all trades and the mod's papers in the player's inventory. */
+	private void looks(IntegratedServer server) {
+		Inventory inventory = server.getPlayerList().getPlayers().getFirst().getInventory();
+		int slot = 9;
+		for (ShowcaseTrade trade : ShowcaseTrade.values()) {
+			inventory.setItem(slot++, FairTradeContent.showcase(trade));
+		}
+
+		// The bottom row: the tooltip of what is under the mouse would hide them.
+		slot = 27;
+		for (String model : List.of("petition", "order_ticket", "order_ticket_done")) {
+			ItemStack paper = new ItemStack(Items.PAPER);
+			VersionBridge.itemModel(paper, FairTrade.id(model));
+			inventory.setItem(slot++, paper);
+		}
+
+		inventory.setItem(slot, new ItemStack(Items.PAPER));
 	}
 
 	/** North of the village: a wall with a calendar and a board, the desk calendar, a garland over it and one round a block. */

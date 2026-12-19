@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.7.0 (in work)
+
+### Fixed
+- **1.21.1: papers and showcases look like themselves.** A petition and the order and repair tickets are no longer plain
+  paper in the inventory, in the hand and in the advancements' icons, and each of the 13 showcases shows its own trade's
+  goods, as on 26.x. Papers made before the update keep the plain look until the mod writes them anew.
+
 ## 0.6.0: New Year in the village, and a union tablet alive in your hand
 
 For Minecraft **26.2**, **26.3** and **1.21.1**, on Fabric and NeoForge. Worlds from 0.5.1 and older load as they are.

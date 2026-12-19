@@ -30,7 +30,10 @@ iconFile = => logoFile =
 {**/models/block/calendar.json} \A\{\r?\n => {\n\t"render_type": "minecraft:cutout",\n
 {**/models/block/showcase_*.json} \A\{\r?\n => {\n\t"render_type": "minecraft:cutout",\n
 # 1.21.1 has no item_model component (1.21.2+): an advancement icon with one is dropped whole, with the advancements under
-# it. The icon is plain paper there. (masterpiece used to have a file of its own for this.)
+# it. The mod's papers are known by custom model data there (VersionBridge.PAPERS); any other icon is its plain item.
+{**/advancement/*.json} "minecraft:item_model": "fairtrade:petition" => "minecraft:custom_model_data": 73201
+{**/advancement/*.json} "minecraft:item_model": "fairtrade:order_ticket" => "minecraft:custom_model_data": 73202
+{**/advancement/*.json} "minecraft:item_model": "fairtrade:order_ticket_done" => "minecraft:custom_model_data": 73203
 {**/advancement/*.json} , "components": \{ "minecraft:item_model": "[^"]*" \} =>
 # The advancement tab's background: 1.21.1 wants the texture file's path (26.x, 1.21.2+, the texture's id). Without it the tab is
 # the purple and black checkerboard.

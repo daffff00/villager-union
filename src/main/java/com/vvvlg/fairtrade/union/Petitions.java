@@ -14,6 +14,7 @@ import com.vvvlg.fairtrade.platform.Platform;
 import com.vvvlg.fairtrade.speech.Speech;
 import com.vvvlg.fairtrade.speech.SpeechLines;
 import com.vvvlg.fairtrade.text.ServerText;
+import com.vvvlg.fairtrade.version.VersionBridge;
 
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -167,7 +168,7 @@ public final class Petitions {
 		stack.set(DataComponents.ITEM_NAME, ServerText.tr("fairtrade.petition.name").withStyle(ChatFormatting.GOLD));
 		if (FairTradeContent.isRegistered()) {
 			// Every client has the mod's models then.
-			stack.set(DataComponents.ITEM_MODEL, MODEL);
+			VersionBridge.itemModel(stack, MODEL);
 		}
 
 		stack.set(DataComponents.LORE, new ItemLore(List.of(

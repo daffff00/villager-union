@@ -21,8 +21,9 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 /**
- * 1.21.1: the ledger and the union tablet are drawn from their 26.x item model definitions (ItemFrames): the frames of
- * the hand's animations, the paper on top and the modules on the frame, each model with its own display. The renderer
+ * 1.21.1: the ledger, the union tablet, the showcases and the mod's papers are drawn from their 26.x item model
+ * definitions (ItemFrames): the frames of the hand's animations, the paper on top and the modules on the frame, the
+ * showcase of the stack's trade, each model with its own display. The renderer
  * is asked for an item's model, with who holds it, right before it draws it: the holder is kept for the frames, which
  * move only in the player's own hands.
  */
