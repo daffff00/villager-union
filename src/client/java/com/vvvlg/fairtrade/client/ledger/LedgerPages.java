@@ -138,7 +138,7 @@ final class LedgerPages {
 	 * the traders on the right; a click on one opens its page.
 	 */
 	static void village(LedgerBookScreen screen, Flow flow, VillageInfo village) {
-		flow.add(new Heading(Component.translatable("fairtrade.ledger.tab.village")));
+		flow.add(new Title(screen.font().split(village.name().orElseGet(() -> Component.translatable("fairtrade.ledger.tab.village")), LedgerBookScreen.TEXT_W)));
 		// Today in the calendar: the date, and at a bell that keeps the calendar what day it is and what comes.
 		for (Component line : village.calendar()) {
 			flow.text(Component.literal(line.getString()), LedgerBookScreen.INK);
@@ -500,6 +500,25 @@ final class LedgerPages {
 		public void draw(LedgerBookScreen screen, LedgerCanvas canvas, int x, int y, int mouseX, int mouseY) {
 			canvas.text(screen.font(), this.text, x, y + 1, LedgerBookScreen.HEADING);
 			canvas.fill(x, y + 11, x + LedgerBookScreen.TEXT_W, y + 12, 0x5025306A);
+		}
+	}
+
+	/** A heading that may be too long for one line: a player's name for a village. */
+	record Title(List<FormattedCharSequence> lines) implements Element {
+		@Override
+		public int height() {
+			return 5 + LedgerBookScreen.LINE_H * Math.max(1, this.lines.size());
+		}
+
+		@Override
+		public void draw(LedgerBookScreen screen, LedgerCanvas canvas, int x, int y, int mouseX, int mouseY) {
+			int lineY = y + 1;
+			for (FormattedCharSequence line : this.lines) {
+				canvas.text(screen.font(), line, x, lineY, LedgerBookScreen.HEADING);
+				lineY += LedgerBookScreen.LINE_H;
+			}
+
+			canvas.fill(x, lineY, x + LedgerBookScreen.TEXT_W, lineY + 1, 0x5025306A);
 		}
 	}
 

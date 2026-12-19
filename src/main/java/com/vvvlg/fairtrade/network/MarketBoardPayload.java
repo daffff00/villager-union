@@ -22,8 +22,10 @@ import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
  * @param radius  search radius, for the title
  * @param market  the warehouse of the nearest village, if it has one and the market is on
  * @param news    the village calendar's news for the board, if any (see VillageNews)
+ * @param village what the nearest village is called, if there is one
  */
-public record MarketBoardPayload(BlockPos board, int radius, List<MarketListing> listings, Optional<MarketView> market, Optional<Component> news) implements CustomPacketPayload {
+public record MarketBoardPayload(BlockPos board, int radius, List<MarketListing> listings, Optional<MarketView> market, Optional<Component> news,
+	Optional<Component> village) implements CustomPacketPayload {
 	public static final CustomPacketPayload.Type<MarketBoardPayload> TYPE = new CustomPacketPayload.Type<>(FairTrade.id("market_board"));
 
 	public static final StreamCodec<RegistryFriendlyByteBuf, MarketBoardPayload> CODEC = StreamCodec.composite(
@@ -32,6 +34,7 @@ public record MarketBoardPayload(BlockPos board, int radius, List<MarketListing>
 		MarketListing.STREAM_CODEC.apply(ByteBufCodecs.list()), MarketBoardPayload::listings,
 		ByteBufCodecs.optional(MarketView.STREAM_CODEC), MarketBoardPayload::market,
 		ByteBufCodecs.optional(ComponentSerialization.TRUSTED_STREAM_CODEC), MarketBoardPayload::news,
+		ByteBufCodecs.optional(ComponentSerialization.TRUSTED_STREAM_CODEC), MarketBoardPayload::village,
 		MarketBoardPayload::new
 	);
 

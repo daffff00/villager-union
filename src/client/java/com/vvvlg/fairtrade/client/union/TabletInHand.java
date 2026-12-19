@@ -93,7 +93,9 @@ public final class TabletInHand {
 	private static final int GLANCE_W = 80;
 	private static final int GLANCE_H = 110;
 	private static final int GLANCE_TOP = 14;
-	private static final int GLANCE_CHART = 32;
+	private static final int GLANCE_CHART = 24;
+	/** Where the village's name starts, just under the clips. */
+	private static final int NAME_TOP = 11;
 	private static final int GLANCE_LINE = 10;
 	/** Put down on its map: the map's box on the sheet (its sides' edge; its top under the clip), a shop's sign, a block's pixels. */
 	private static final int HELD_MAP_EDGE = 3;
@@ -568,7 +570,7 @@ public final class TabletInHand {
 			if (glance != null && !glance.blank()) {
 				layOut(sketch, font, glance);
 			} else if (glance != null && glance.compass().isPresent() && minecraftPlayer() != null) {
-				far(sketch, font, glance.compass().get(), minecraftPlayer());
+				far(sketch, font, glance, glance.compass().get(), minecraftPlayer());
 			}
 
 			marks = sketch.marks();
@@ -638,24 +640,36 @@ public final class TabletInHand {
 		ink.submit(poseStack, collector, sheet, 3, light);
 	}
 
-	/** No bell near, but the compass knows one: how far off it was when the tablet was taken up. */
-	private static void far(ChalkSketch sketch, Font font, BlockPos bell, Player player) {
+	/** No bell near, but the compass knows a village: which, and how far off it was when the tablet was taken up. */
+	private static void far(ChalkSketch sketch, Font font, UnionGlancePayload glance, BlockPos bell, Player player) {
 		int blocks = (int) Math.round(Math.hypot(bell.getX() + 0.5 - player.getX(), bell.getZ() + 0.5 - player.getZ()));
-		int y = GLANCE_TOP + 20;
-		for (String part : ChalkMath.wrap(Component.translatable("fairtrade.tablet.compass.far", blocks).getString(), GLANCE_W - 8,
-			text -> font.width(Component.literal(text)))) {
-			sketch.text(part, (GLANCE_W - font.width(Component.literal(part))) / 2, y, PaperBoard.PENCIL);
-			y += GLANCE_LINE;
-		}
+		int y = centered(sketch, font, glance.village(), GLANCE_TOP + 20, 4, PaperBoard.PENCIL);
+		centered(sketch, font, Component.translatable("fairtrade.tablet.villages.blocks", blocks), y + 2, 4, PaperBoard.PENCIL);
 	}
 
-	/** The week as a line and the two levels in red, then in a few words: who the player is there, the mood, a rally. */
+	/** A text in the middle of the sheet, in as many lines as it takes, this many at most; returns the y under it. */
+	private static int centered(ChalkSketch sketch, Font font, Component text, int y, int most, int rgb) {
+		List<String> parts = ChalkMath.wrap(text.getString(), GLANCE_W - 8, part -> font.width(Component.literal(part)));
+		for (String part : parts.subList(0, Math.min(most, parts.size()))) {
+			if (y + GLANCE_LINE > GLANCE_H) {
+				break;
+			}
+
+			sketch.text(part, (GLANCE_W - font.width(Component.literal(part))) / 2, y, rgb);
+			y += GLANCE_LINE;
+		}
+
+		return y;
+	}
+
+	/** Which village, the week as a line and the two levels in red, then in a few words: who the player is there, the mood, a rally. */
 	private static void layOut(ChalkSketch sketch, Font font, UnionGlancePayload glance) {
 		int left = 8;
 		int right = GLANCE_W - 8;
-		TabletChart chart = TabletChart.of(glance.history(), glance.murmur(), glance.rally(), left, GLANCE_TOP, right - left, GLANCE_CHART);
+		int top = centered(sketch, font, glance.village(), NAME_TOP, 2, PaperBoard.PENCIL) + 2;
+		TabletChart chart = TabletChart.of(glance.history(), glance.murmur(), glance.rally(), left, top, right - left, GLANCE_CHART);
 		int bottom = chart.bottom();
-		sketch.stroke(left, bottom, left, GLANCE_TOP - 2, PaperBoard.PENCIL);
+		sketch.stroke(left, bottom, left, top - 2, PaperBoard.PENCIL);
 		sketch.stroke(left, bottom, right + 2, bottom, PaperBoard.PENCIL);
 		if (glance.murmur() < glance.rally()) {
 			sketch.dashed(left + 1, chart.y(glance.murmur()), right + 1, chart.y(glance.murmur()), PaperBoard.RED);
@@ -682,18 +696,9 @@ public final class TabletInHand {
 			lines.add(new Line("fairtrade.tablet.word." + glance.when(), PaperBoard.RED));
 		}
 
-		int y = bottom + 7;
+		int y = bottom + 5;
 		for (Line line : lines) {
-			for (String part : ChalkMath.wrap(Component.translatable(line.key()).getString(), GLANCE_W - 8, text -> font.width(Component.literal(text)))) {
-				if (y + GLANCE_LINE > GLANCE_H) {
-					return;
-				}
-
-				sketch.text(part, (GLANCE_W - font.width(Component.literal(part))) / 2, y, line.rgb());
-				y += GLANCE_LINE;
-			}
-
-			y += 2;
+			y = centered(sketch, font, Component.translatable(line.key()), y, 4, line.rgb()) + 1;
 		}
 	}
 

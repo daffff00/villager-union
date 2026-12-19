@@ -117,7 +117,9 @@ public class MarketBoardScreen extends Screen {
 	@Override
 	public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float a) {
 		super.extractRenderState(graphics, mouseX, mouseY, a);
-		Component title = Component.translatable("fairtrade.board.title", this.data.listings().size(), this.data.radius());
+		// Whose board it is, when the village has a name.
+		Component title = this.data.village().map(village -> Component.translatable("fairtrade.board.title.village", village, this.data.listings().size(), this.data.radius()))
+			.orElseGet(() -> Component.translatable("fairtrade.board.title", this.data.listings().size(), this.data.radius()));
 		graphics.centeredText(this.font, title, this.width / 2, 8, WHITE);
 		if (this.list != null && this.list.children().isEmpty()) {
 			Component empty = Component.translatable(this.query.isEmpty() ? "fairtrade.board.empty" : "fairtrade.board.no_match");
@@ -139,6 +141,11 @@ public class MarketBoardScreen extends Screen {
 	/** Traders currently listed (after the search filter), for tests. */
 	public List<MarketListing> visibleListings() {
 		return this.list == null ? List.of() : this.list.children().stream().map(entry -> entry.row.listing()).toList();
+	}
+
+	/** What the village is called in the title, for tests. */
+	public Optional<Component> village() {
+		return this.data.village();
 	}
 
 	/** The village warehouse shown, for tests. */

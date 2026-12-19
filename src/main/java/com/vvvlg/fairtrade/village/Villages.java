@@ -94,6 +94,21 @@ public final class Villages {
 	}
 
 	/**
+	 * The village at this bell, for a line that names it, wherever the player is: what is kept of it answers while its bell
+	 * isn't loaded (nothing loads it for this). "The bell at X, Z" for one without a name.
+	 */
+	public static Component called(ServerLevel level, BlockPos bell) {
+		Village village = !enabled() ? null : level.isLoaded(bell) ? village(level, bell) : kept(level, bell);
+		return village != null ? text(village.name(), bell) : ServerText.tr("fairtrade.village.unnamed", bell.getX(), bell.getZ());
+	}
+
+	/** The player who gave the village the name it shows; "" for a made-up one. */
+	public static String namedBy(ServerLevel level, BlockPos bell) {
+		Village village = enabled() ? kept(level, bell) : null;
+		return village != null && showsGiven(village.name()) ? village.namedBy() : "";
+	}
+
+	/**
 	 * Whether players read the words a player gave. Not while one of them is on the server's list of banned words: the
 	 * made-up name shows instead, and the words are back once the server takes theirs off the list.
 	 */

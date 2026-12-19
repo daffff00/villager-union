@@ -41,6 +41,7 @@ import com.vvvlg.fairtrade.union.Petitions;
 import com.vvvlg.fairtrade.union.ThanksGift;
 import com.vvvlg.fairtrade.union.Union;
 import com.vvvlg.fairtrade.union.UnionTablet;
+import com.vvvlg.fairtrade.village.Arrivals;
 import com.vvvlg.fairtrade.village.Villages;
 
 import net.minecraft.commands.CommandBuildContext;
@@ -204,6 +205,7 @@ public final class GameEvents {
 		Ownership.seen(server, player.getUUID());
 		SharedGhosts.left(server, player.getUUID());
 		BlueprintSelection.left(player.getUUID());
+		Arrivals.left(player.getUUID());
 		if (player instanceof ServerPlayer serverPlayer) {
 			Speech.forget(serverPlayer);
 		}
@@ -220,6 +222,7 @@ public final class GameEvents {
 		Holidays.serverTick(server);
 		HolidayGarlands.serverTick(server);
 		BusyPlayers.tick(server);
+		Arrivals.serverTick(server);
 		if (server.getTickCount() % 6000 == 0) {
 			// Every five minutes: unions, trust and names left where a bell is gone for good.
 			Union.forgetLostBells(server);
@@ -247,6 +250,7 @@ public final class GameEvents {
 		Holidays.clear();
 		HolidayGarlands.clear();
 		BusyPlayers.clear();
+		Arrivals.clear();
 		Perks.clear();
 		Repairs.clear();
 		BellLocks.clear();

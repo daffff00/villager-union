@@ -927,6 +927,10 @@ public class UnionTabletScreen extends Screen {
 		String after = exact && !top ? village.trust() + " / " + village.nextAt() : next.getString();
 		sketch.text(this.fit(after, x + GRID_W - nextX), nextX, y + 11, PaperBoard.PENCIL);
 		List<Component> hint = new ArrayList<>(List.of(village.where(), name, next));
+		if (!village.namedBy().isEmpty()) {
+			hint.add(1, Component.translatable("fairtrade.tablet.villages.named_by", village.namedBy()));
+		}
+
 		if (exact && !top) {
 			hint.add(Component.translatable("fairtrade.tablet.villages.trust", village.trust(), village.nextAt()));
 		}

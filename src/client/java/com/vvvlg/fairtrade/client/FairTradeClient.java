@@ -39,6 +39,8 @@ import com.vvvlg.fairtrade.network.TraderStatusPayload;
 import com.vvvlg.fairtrade.network.UnionJournalPayload;
 import com.vvvlg.fairtrade.network.UnionGlancePayload;
 import com.vvvlg.fairtrade.network.UnionTabletPayload;
+import com.vvvlg.fairtrade.network.VillageTitlePayload;
+import com.vvvlg.fairtrade.client.village.VillageTitle;
 import com.vvvlg.fairtrade.network.ElderSlatePayload;
 import com.vvvlg.fairtrade.client.union.ElderSlateScreen;
 
@@ -64,6 +66,7 @@ public final class FairTradeClient {
 		new Handler<>(HolidayPayload.TYPE, HolidayHats::receive),
 		new Handler<>(GarlandsPayload.TYPE, Garlands::receive),
 		new Handler<>(PlayerBusyPayload.TYPE, BusyPoses::receive),
+		new Handler<>(VillageTitlePayload.TYPE, VillageTitle::receive),
 		new Handler<>(CalendarPayload.TYPE, payload -> Minecraft.getInstance().gui.setScreen(
 			Minecraft.getInstance().gui.screen() instanceof CalendarScreen open && open.shows(payload) ? new CalendarScreen(payload, open.monthStart())
 				: new CalendarScreen(payload))),
@@ -117,6 +120,7 @@ public final class FairTradeClient {
 		BlueprintGhost.tick(minecraft);
 		VoiceChoice.tick(minecraft);
 		HandAnimations.tick(minecraft);
+		VillageTitle.tick(minecraft);
 	}
 
 	/** Adds what the mod shows in the level to the frame being drawn; the pose stack is relative to the camera. */
@@ -126,9 +130,10 @@ public final class FairTradeClient {
 		SpeechBubbles.submit(collector, poseStack, camera);
 	}
 
-	/** Draws the mod's part of the HUD: the panel of materials a blueprint's ghost still needs. */
+	/** Draws the mod's part of the HUD: the panel of materials a blueprint's ghost still needs, the village one has come to. */
 	public static void drawHud(GuiGraphicsExtractor graphics, DeltaTracker delta) {
 		MaterialsPanel.draw(graphics, delta);
+		VillageTitle.draw(graphics, delta);
 	}
 
 	/** The player left the world or the server. */
@@ -140,6 +145,7 @@ public final class FairTradeClient {
 		HolidayHats.clear();
 		Garlands.clear();
 		HandAnimations.clear();
+		VillageTitle.clear();
 	}
 
 	/** @param handle  runs on the client thread */

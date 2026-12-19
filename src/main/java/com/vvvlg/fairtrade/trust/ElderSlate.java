@@ -15,6 +15,7 @@ import com.vvvlg.fairtrade.network.PlayerCooldown;
 import com.vvvlg.fairtrade.platform.Platform;
 import com.vvvlg.fairtrade.text.ServerText;
 import com.vvvlg.fairtrade.union.Union;
+import com.vvvlg.fairtrade.village.Villages;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -113,7 +114,7 @@ public final class ElderSlate {
 		VillageLaws laws = Ownership.isSolo(level.getServer()) ? null : Ownership.current(level, bell);
 		Component keeper = laws != null && laws.owner().isPresent() ? Component.literal(laws.ownerName()) : Component.empty();
 		TrustMath.Penance penance = Outcasts.penance(level, bell, player);
-		return new ElderSlatePayload(ServerText.tr("fairtrade.tablet.village", bell.getX(), bell.getZ()), Elders.title(elder), exact, keeper, needs,
+		return new ElderSlatePayload(Villages.called(level, bell), Elders.title(elder), exact, keeper, needs,
 			market != null ? market.demand() : List.of(), you(level, bell, player, exact, config), penance != null ? Outcasts.missing(penance) : List.of(),
 			(int) Outcasts.scarDaysLeft(level, bell, player.getUUID()), gifts);
 	}

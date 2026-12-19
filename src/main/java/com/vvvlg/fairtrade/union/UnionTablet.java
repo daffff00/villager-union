@@ -20,6 +20,7 @@ import com.vvvlg.fairtrade.network.UnionTabletPayload;
 import com.vvvlg.fairtrade.platform.Platform;
 import com.vvvlg.fairtrade.text.ServerText;
 import com.vvvlg.fairtrade.trust.VillageTrust;
+import com.vvvlg.fairtrade.village.Villages;
 
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -175,7 +176,7 @@ public final class UnionTablet {
 			BlockPos known = holdsWith(player, TabletModule.COMPASS) ? nearestKnown(level, player) : null;
 			if (known != null) {
 				int way = Math.floorMod(Math.round((float) Math.toDegrees(Math.atan2(known.getX() + 0.5 - player.getX(), player.getZ() - known.getZ() - 0.5)) / 45.0F), 8);
-				player.sendOverlayMessage(ServerText.tr("fairtrade.tablet.compass.way", (int) Math.round(distance(player, known)),
+				player.sendOverlayMessage(ServerText.tr("fairtrade.tablet.compass.way", Villages.called(level, known), (int) Math.round(distance(player, known)),
 					ServerText.tr("fairtrade.tablet.compass." + WAYS.get(way))).withStyle(ChatFormatting.GOLD));
 				return;
 			}
@@ -188,10 +189,12 @@ public final class UnionTablet {
 		BlockPos bell = found.get();
 		if (!bell.closerThan(player.blockPosition(), BELL_RADIUS)) {
 			// Heard over the antenna: from afar the tablet knows the village's affairs, not who stands where.
-			player.sendOverlayMessage(ServerText.tr("fairtrade.tablet.link.far", (int) Math.round(distance(player, bell))).withStyle(ChatFormatting.AQUA));
+			player.sendOverlayMessage(ServerText.tr("fairtrade.tablet.link.far", Villages.called(level, bell), (int) Math.round(distance(player, bell)))
+				.withStyle(ChatFormatting.AQUA));
 		}
+
 		boolean exact = player.isCreative();
-		Component village = ServerText.tr("fairtrade.tablet.village", bell.getX(), bell.getZ());
+		Component village = Villages.called(level, bell);
 		if (Platform.INSTANCE.canSend(player, UnionTabletPayload.TYPE)) {
 			UnionTabletPayload payload = payload(level, bell, state, player, village, exact);
 			// The map's page: the village from above, sent first so that the page has it when it opens.
@@ -372,7 +375,7 @@ public final class UnionTablet {
 		Optional<BlockPos> compass = !holdsWith(player, TabletModule.COMPASS) ? Optional.empty()
 			: Optional.ofNullable(state != null ? bell : nearestKnown(level, player));
 		if (state == null) {
-			return UnionGlancePayload.BLANK.pointing(compass);
+			return UnionGlancePayload.BLANK.pointing(compass, compass.map(known -> Villages.called(level, known)).orElse(Component.empty()));
 		}
 
 		int threshold = ConfigManager.get().rallies.threshold;
@@ -383,7 +386,7 @@ public final class UnionTablet {
 		VillageTrust.View trust = VillageTrust.heard(level, bell, player);
 		return new UnionGlancePayload(state.historyOf(player.getUUID()).week(today, g.points()), TabletWords.murmurAt(threshold), threshold,
 			trust != null ? trust.step().key() : "", mood(state, player).key(),
-			TabletWords.when(rally.isPresent(), active, today, rallyDay(rally, today)).key(), compass);
+			TabletWords.when(rally.isPresent(), active, today, rallyDay(rally, today)).key(), compass, Villages.called(level, bell));
 	}
 
 	/** The day the rally comes: its own, or a signed petition's deadline. */
@@ -472,7 +475,7 @@ public final class UnionTablet {
 
 		TrustMath math = ConfigManager.get().trust.math();
 		List<UnionTabletPayload.Known> villages = new ArrayList<>();
-		villages.add(known(math, here, bell, 0, exact));
+		villages.add(known(math, here, level, bell, 0, exact));
 		List<VillageTrust.Known> others = new ArrayList<>(VillageTrust.known(player));
 		others.removeIf(other -> other.level() == level && other.bell().equals(bell));
 		others.sort(Comparator.comparingDouble(other -> other.level() == player.level() ? distance(player, other.bell()) : Double.MAX_VALUE));
@@ -482,17 +485,17 @@ public final class UnionTablet {
 			}
 
 			int distance = other.level() == player.level() ? Math.max(1, (int) Math.round(distance(player, other.bell()))) : UnionTabletPayload.Known.ELSEWHERE;
-			villages.add(known(math, other.view(), other.bell(), distance, exact));
+			villages.add(known(math, other.view(), other.level(), other.bell(), distance, exact));
 		}
 
 		return villages;
 	}
 
-	private static UnionTabletPayload.Known known(TrustMath math, VillageTrust.View view, BlockPos bell, int distance, boolean exact) {
+	private static UnionTabletPayload.Known known(TrustMath math, VillageTrust.View view, ServerLevel level, BlockPos bell, int distance, boolean exact) {
 		boolean top = view.step() == TrustMath.Step.KEEPER;
-		return new UnionTabletPayload.Known(ServerText.tr("fairtrade.tablet.village", bell.getX(), bell.getZ()), view.step().key(),
+		return new UnionTabletPayload.Known(Villages.called(level, bell), view.step().key(),
 			(int) Math.round(view.progress() * 100.0), exact ? (int) Math.floor(view.trust()) : 0,
-			exact && !top ? (int) Math.ceil(math.threshold(view.step().next())) : 0, distance);
+			exact && !top ? (int) Math.ceil(math.threshold(view.step().next())) : 0, distance, Villages.namedBy(level, bell));
 	}
 
 	/** Blocks from the player to the bell, across the ground. */

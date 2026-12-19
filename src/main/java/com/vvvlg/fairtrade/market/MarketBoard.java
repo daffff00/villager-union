@@ -18,6 +18,7 @@ import com.vvvlg.fairtrade.shop.rule.ShopRuleManager;
 import com.vvvlg.fairtrade.text.ServerText;
 import com.vvvlg.fairtrade.trader.TraderInspector;
 import com.vvvlg.fairtrade.union.Union;
+import com.vvvlg.fairtrade.village.Villages;
 
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -106,9 +107,10 @@ public final class MarketBoard {
 		Survey survey = survey(level, board, config);
 		FairTrade.debug("{} opened the market board at {}: {} traders, tier 3 professions {}",
 			player.getScoreboardName(), board, survey.listings().size(), survey.topTierProfessions());
+		BlockPos bell = Markets.nearestBell(level, board, config.marketBoard.bellRadius);
 		Platform.INSTANCE.send(player, new MarketBoardPayload(board, config.marketBoard.radius, survey.listings(),
-			Optional.ofNullable(Markets.view(level, board, config)),
-			Optional.ofNullable(VillageNews.line(level, Markets.nearestBell(level, board, config.marketBoard.bellRadius)))));
+			Optional.ofNullable(Markets.view(level, board, config)), Optional.ofNullable(VillageNews.line(level, bell)),
+			bell != null ? Optional.ofNullable(Villages.name(level, bell)) : Optional.empty()));
 		level.playSound(null, board, SoundEvents.BOOK_PAGE_TURN, SoundSource.BLOCKS, 1.0F, 1.0F);
 		if (survey.topTierProfessions().size() >= UNION_PROFESSIONS) {
 			FairTradeAdvancements.award(player, FairTradeAdvancements.UNION_APPROVES);

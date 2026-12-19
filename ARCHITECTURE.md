@@ -2870,6 +2870,21 @@ Mod Menu / Cloth Config — пока не сделано, опционально
   (`MixinListsTest` следит).
 - Тесты: `WordFilterTest`, `VillageNameMathTest` (и что у каждого номера есть имя в обоих языках), игровой `VillageNamesTest`.
 
+### Имя деревни везде (0.7.0, этап 2)
+
+- Для строки с именем есть два метода. `Villages.name` отвечает только у загруженного колокола и может выдать имя.
+  `Villages.called` отвечает всегда: у незагруженного берёт запись (чанк не грузит), без имени говорит «колокол на X, Z».
+- Вход в деревню: `village/Arrivals`, раз в секунду на сервере, ближайший колокол в `villages.title_radius` (64). Визит
+  считает `core/Visits` (JUnit): заголовок раз за визит, визит окончен вдвое дальше радиуса или через
+  `villages.title_minutes` (10) вне деревни. Визиты не сохраняются. Клиенту с модом `VillageTitlePayload`, без мода строка
+  над хотбаром. Рисует `client/village/VillageTitle` (в `FairTradeClient.drawHud`, у 1.21.1 своя копия класса),
+  выключатель игрока `client.village_titles`.
+- Планшет: `UnionTabletPayload.village` и `Known.where` (имя), `Known.namedBy` (в подсказке строки деревни).
+  `UnionGlancePayload.village`: имя над графиком на листе в руке, а вдали от колоколов деревня, на которую ведёт компас.
+- `VillageInfo.name` (заголовок вкладки Гроссбуха, длинное имя переносится), `MarketBoardPayload.village` (заголовок доски),
+  `ElderSlatePayload.where`, `JadeBellData.village` (первая строка подсказки на колоколе).
+- Тест: игровой `ArrivalsTest`.
+
 ### Колокол деревни нужно заслужить (0.5.0, шаг 5)
 
 - Правило `core/OwnershipMath` (JUnit `OwnershipMathTest`): занять свободный колокол (сохранить законы, пока их никто

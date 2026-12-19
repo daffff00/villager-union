@@ -9,6 +9,11 @@
   its council may, once in 7 days of the game; the tag is spent. The villagers take the name to their next bell, and a
   cracked bell remembers it: its tooltip says whose bell it is. Settings are under Village names. For operators:
   `/fairtrade village name`, `... name <name>`, `... name reset`.
+- **You see where you are.** Come to a village and its name shows at the top of the screen for a few seconds, once a visit.
+  Server settings `villages.announce`, `villages.title_radius` and `villages.title_minutes`; each player turns it off for
+  themselves with `client.village_titles`. Without the mod on the client the name shows over the hotbar.
+- **Names everywhere.** The union tablet (its Villages page, its sheet in the hand and the compass), the ledger's village
+  page, the market board, the elder's slate and Jade on a bell call a village by its name, not by the bell's coordinates.
 - **Banned words for servers.** `villages.banned_words` in `config/fairtrade.json` (empty by default), then `/fairtrade
   reload`: nobody names a village with them, also inside other words, spaced out or with look-alike letters. A name
   given before shows as the made-up one.

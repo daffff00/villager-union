@@ -20,7 +20,7 @@ import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
  * come written, in words or numbers as the player's game mode says.
  *
  * @param bell       the bell it is about, to ask for its journal ({@link UnionJournalRequestPayload})
- * @param village    which village: the bell it is about
+ * @param village    which village: its name
  * @param exact      creative: the numbers are shown
  * @param history    what the village held against the player at the end of each of the last six days, then now
  *                   ({@link GrievanceHistory#DAYS} numbers, oldest first)
@@ -82,14 +82,15 @@ public record UnionTabletPayload(BlockPos bell, Component village, boolean exact
 	/**
 	 * A village that knows the player, on the "Villages" page.
 	 *
-	 * @param where     which village: its bell
+	 * @param where     which village: its name
 	 * @param step      the player's step there ({@link com.vvvlg.fairtrade.core.TrustMath.Step#key})
 	 * @param progress  how far trust is on the way to the next step, in percent
 	 * @param trust     trust itself, in creative mode; 0 in survival
 	 * @param nextAt    the trust the next step starts from, in creative mode; 0 in survival or at the top step
 	 * @param distance  blocks from the player to the bell; 0 for the village the tablet is about; -1 in another world
+	 * @param namedBy   the player who gave the village its name; "" for a made-up one
 	 */
-	public record Known(Component where, String step, int progress, int trust, int nextAt, int distance) {
+	public record Known(Component where, String step, int progress, int trust, int nextAt, int distance, String namedBy) {
 		public static final int ELSEWHERE = -1;
 
 		public static final StreamCodec<RegistryFriendlyByteBuf, Known> CODEC = StreamCodec.composite(
@@ -99,6 +100,7 @@ public record UnionTabletPayload(BlockPos bell, Component village, boolean exact
 			ByteBufCodecs.VAR_INT, Known::trust,
 			ByteBufCodecs.VAR_INT, Known::nextAt,
 			ByteBufCodecs.VAR_INT, Known::distance,
+			ByteBufCodecs.STRING_UTF8, Known::namedBy,
 			Known::new
 		);
 

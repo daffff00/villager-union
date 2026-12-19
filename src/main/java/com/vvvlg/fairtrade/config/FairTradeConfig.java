@@ -637,6 +637,8 @@ public final class FairTradeConfig {
 		public boolean holidayHats = true;
 		/** On a holiday garlands hang over the shops (drawn on this client only). */
 		public boolean holidayGarlands = true;
+		/** The name of a village the player comes to, at the top of the screen. */
+		public boolean villageTitles = true;
 		/** The ledger opens in the hand before its screen does, the tablet is read in the hand itself (26.x). */
 		public boolean handAnimations = true;
 		/** While a blueprint's ghost is shown, the ledger in the hand lies open with the plan of its layer (26.x, with handAnimations). */
@@ -738,6 +740,12 @@ public final class FairTradeConfig {
 		public int nameLength = 32;
 		/** Words no player may name a village with, also inside other words (see {@link WordFilter}); empty allows any. */
 		public List<String> bannedWords = new ArrayList<>();
+		/** A player who comes to a village reads its name. */
+		public boolean announce = true;
+		/** How close to the bell, in blocks, a player has come to the village; twice as far away the visit is over. */
+		public int titleRadius = 64;
+		/** Minutes out of a village until coming back to it is another visit. */
+		public int titleMinutes = 10;
 	}
 
 	/** Some bad deeds count only if a villager saw them: a home wrecked; a killing counts in full only then. */
@@ -1085,6 +1093,8 @@ public final class FairTradeConfig {
 		this.villages.rename = this.villages.rename == null ? VillageNameMath.RenameRight.COUNCIL : this.villages.rename;
 		this.villages.uniqueRadius = Math.clamp(this.villages.uniqueRadius, 0, 100000);
 		this.villages.renameDays = Math.clamp(this.villages.renameDays, 0, 365);
+		this.villages.titleRadius = Math.clamp(this.villages.titleRadius, 0, 256);
+		this.villages.titleMinutes = Math.clamp(this.villages.titleMinutes, 0, 1440);
 		this.villages.nameLength = Math.clamp(this.villages.nameLength, 3, 50);
 		this.villages.bannedWords = this.villages.bannedWords == null ? new ArrayList<>()
 			: new ArrayList<>(this.villages.bannedWords.stream().filter(word -> word != null && !word.isBlank()).toList());

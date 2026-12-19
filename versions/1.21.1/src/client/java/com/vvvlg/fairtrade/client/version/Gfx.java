@@ -141,6 +141,10 @@ public final class Gfx {
 		return this.graphics.guiWidth();
 	}
 
+	public int guiHeight() {
+		return this.graphics.guiHeight();
+	}
+
 	public void item(ItemStack stack, int x, int y) {
 		this.graphics.renderItem(stack, x, y);
 	}

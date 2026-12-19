@@ -19,6 +19,7 @@ import com.vvvlg.fairtrade.shop.rule.ShopCondition;
 import com.vvvlg.fairtrade.shop.rule.ShopRule;
 import com.vvvlg.fairtrade.shop.rule.ShopRuleManager;
 import com.vvvlg.fairtrade.union.Union;
+import com.vvvlg.fairtrade.village.Villages;
 import com.vvvlg.fairtrade.version.ProfessionKeys;
 
 import java.util.ArrayList;
@@ -105,7 +106,8 @@ public final class LedgerCatalog {
 			Optional.ofNullable(Markets.view(level, pos, config)),
 			bell != null ? Union.report(level, bell) : List.of(),
 			villagers,
-			VillageNews.ledger(level, bell)
+			VillageNews.ledger(level, bell),
+			bell != null ? Optional.ofNullable(Villages.name(level, bell)) : Optional.empty()
 		);
 	}
 

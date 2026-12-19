@@ -26,6 +26,11 @@ public final class JadeBellTooltip implements IBlockComponentProvider {
 	@Override
 	public void appendTooltip(ITooltip tooltip, BlockAccessor accessor, IPluginConfig config) {
 		CompoundTag data = accessor.getServerData();
+		Component village = JadeBellData.village(data);
+		if (village != null) {
+			tooltip.add(village.copy().withStyle(ChatFormatting.GOLD));
+		}
+
 		String key = data.getStringOr(VillageTrust.STEP, "");
 		if (key.isEmpty()) {
 			return;
