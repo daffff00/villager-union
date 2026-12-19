@@ -250,6 +250,27 @@ public final class Union {
 		return level.isLoaded(bell) ? at(level, bell) : null;
 	}
 
+	/**
+	 * The union at this bell as far as it can be told without loading the bell's chunk: as {@link #at} while the chunk is
+	 * loaded, else as the level keeps it (nothing kept: no grievances), brought up to today without storing anything. For
+	 * a tablet that hears a far village over its antenna every second.
+	 */
+	public static UnionState heard(ServerLevel level, BlockPos bell) {
+		if (level.isLoaded(bell)) {
+			UnionState state = at(level, bell);
+			return state != null ? state : UnionState.EMPTY;
+		}
+
+		UnionState kept = kept(level, bell);
+		UnionState state = kept != null ? kept : UnionState.EMPTY;
+		long now = Days.today(level);
+		if (state.day() > now && !state.isEmpty()) {
+			state = UnionMath.setBack(state, now);
+		}
+
+		return UnionMath.newDay(state, now, ConfigManager.get().rallies);
+	}
+
 	/** The union at this bell brought up to today, or null if there is no bell there. */
 	public static @Nullable UnionState at(ServerLevel level, BlockPos bell) {
 		UnionState state = peek(level, bell);

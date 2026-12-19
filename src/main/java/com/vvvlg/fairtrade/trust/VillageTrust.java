@@ -361,6 +361,19 @@ public final class VillageTrust {
 	}
 
 	/**
+	 * A player's standing with the village at this bell without loading the bell's chunk: as {@link #view} while the chunk
+	 * is loaded, else as last counted (see {@link #known}); null if trust is off or the village keeps none for the player.
+	 */
+	public static @Nullable View heard(ServerLevel level, BlockPos bell, ServerPlayer player) {
+		if (level.isLoaded(bell)) {
+			return view(level, bell, player);
+		}
+
+		return known(player).stream().filter(known -> known.level() == level && known.bell().equals(bell)).map(Known::view).findFirst()
+			.orElse(null);
+	}
+
+	/**
 	 * Counts a player's standing with the village afresh from the villagers in sight, saves it, and tells the player if
 	 * the step changed. Null if trust is off or there is no bell.
 	 *

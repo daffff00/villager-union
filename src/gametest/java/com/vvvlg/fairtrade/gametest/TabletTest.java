@@ -653,6 +653,15 @@ public class TabletTest implements FabricClientGameTest {
 		require(!heard.blank(), "the antenna did not hear the village's bell from afar: " + heard);
 		context.takeScreenshot("fairtrade_module_antenna");
 		require(BELL.equals(server.computeOnServer(s -> UnionTablet.readsBell(player(s)))), "the antenna's tablet doesn't read the village's bell");
+		// A village far away is heard from what the level keeps, its chunk not loaded for it every second.
+		server.runOnServer(s -> {
+			ServerLevel level = s.overworld();
+			BlockPos away = new BlockPos(96000, 64, 96000);
+			require(!level.isLoaded(away), "the far spot was loaded before the test");
+			require(Union.heard(level, away) != null, "a far village is not heard");
+			VillageTrust.heard(level, away, player(s));
+			require(!level.isLoaded(away), "hearing a far village loaded its chunk");
+		});
 		context.waitTicks(20);
 		use(context);
 		context.waitTicks(20);

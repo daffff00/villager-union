@@ -8,6 +8,8 @@ For Minecraft **26.2**, **26.3** and **1.21.1**, on Fabric and NeoForge. Worlds 
 - **Repeated cures.** The first cure earns the usual discount. Cure the same villager again within three game days
   and that villager suspends your cure discount and adds 10% of the base price for three days. The local union records
   one temporary grievance point. Another repeat restarts the timer. Each healer has a separate timer with each villager.
+  After a repeat, for good, only one cure's worth of that villager's gratitude counts for your prices, so curing it
+  over and over stacks no more discount (`pricing.repeat_cure_gratitude`, 25).
   Settings are under Pricing and Rallies. Existing worlds start tracking cures after the update.
   Thanks to Autismtic for the idea.
 - **New Year in every village.** From December 20 to January 7, by the server's real date, every villager trades 10%
@@ -18,14 +20,14 @@ For Minecraft **26.2**, **26.3** and **1.21.1**, on Fabric and NeoForge. Worlds 
 - **Holiday hats.** On a holiday, villagers wear a holiday hat, drawn by the client only (the setting
   `client.holiday_hats` turns it off). Their own hat or hood goes under it for the time, so nothing sticks out, while
   a mask, glasses, a monocle, an eye patch, a band or a collar stay. Off the holiday, villagers look as always.
-- **Holiday gifts.** Once a holiday, the village's elder (any villager, in a village without one) hands a player it
+- **Holiday gifts.** Once a holiday in every village, its elder (any villager, in a village without one) hands a player it
   knows a wrapped gift when it greets them. The better the village knows you, the better the gift: cookies and bread
   for an acquaintance, then fireworks and emeralds, a cake, and an enchanted book for a keeper. Right-click it in hand
-  to unwrap. What is inside is a loot table per trust step, named in the holiday's file (`gifts`). Who got a gift is
-  kept in the world; next year's holiday gives again. Setting `holidays.gifts`.
+  to unwrap. What is inside is a loot table per trust step, named in the holiday's file (`gifts`). Who got which
+  village's gift is kept in the world; next year's holiday gives again. Setting `holidays.gifts`.
 - **Holiday fair.** Once a day on a holiday, in the morning, two fair traders in holiday hats come to a village's
-  bell when a player is near and leave in the evening. Each sells what a wandering trader does, one thing swapped for a
-  rare offer for emeralds. New Year: a totem of undying and a mending book (one each a fair), a heart of the sea, a
+  bell when a player is near (not in the fair's last hour) and leave in the evening. Each sells what a wandering trader does, one thing swapped for a
+  rare offer for emeralds. New Year: a totem of undying (65 emeralds, a stack and one more) and a mending book (one each a fair), a heart of the sea, a
   music disc, sea lanterns and a stack of rockets. Offers and prices are in the holiday's file (`fair`). Ordinary
   wandering traders are left as they are. Settings: on or off, how many traders, the hours.
 - **Garlands.** On a holiday a garland with blinking lights hangs at every shop. A shop with a sign on a wall gets it
@@ -114,12 +116,13 @@ For Minecraft **26.2**, **26.3** and **1.21.1**, on Fabric and NeoForge. Worlds 
   village. On the New Year about every other wandering trader also sells a couple of them for emeralds, at the top
   of its list (the holiday file's `wares`).
 - **A huge fir in rich villages.** On the New Year a rich village puts up a huge fir, eight blocks tall, by its bell
-  when a player is near: on free level ground (never a path, a field or anything built), dressed with the star,
+  when a player is near: on free level bare ground (earth, grass, sand or snow; never a street, a field or anything
+  built), dressed with the star,
   lights, tinsel and baubles, and shining at night. Its ornaments are the village's and stay on, but you can hang
   your own on the free places. It can't be broken but in creative. After January 7 it goes (your own ornaments
   drop) and comes back next New Year. There is one in the creative tab, but no recipe. Settings
   `holidays.village_fir` and `holidays.village_fir_radius` (how far from the bell it may stand, 12).
-- **Holiday stockings.** A stocking (red and white wool, string) hangs on a wall. Every 3 days of the world
+- **Holiday stockings.** A stocking (red and white wool, string, a gold ingot) hangs on a wall. Every 3 days of the world
   (`holidays.stocking_days`, 0 for never; days slept or skipped with `/time add` count), all year, a small gift turns up in it: sweets, berries, fireworks,
   snowballs, candles, a lantern, an emerald or two, now and then a name tag or a cake, or an ornament for the fir.
   Right-click to take it. What can come is the loot table `fairtrade:holiday/stocking`. The stocking's legs and foot no longer flicker where they met at the ankle.

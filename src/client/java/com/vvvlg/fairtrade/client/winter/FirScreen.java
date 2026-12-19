@@ -40,6 +40,8 @@ public class FirScreen extends Screen {
 	private static final double NEAR = 7.0;
 	private FirPayload fir;
 	private Ornaments.@Nullable Kind picked;
+	/** Whether the camera has been sent to the fir for this screen. */
+	private boolean started;
 	/** Pressed on the strip, a kind is carried: let go over a place, it hangs there. */
 	private boolean carrying;
 	private boolean dragged;
@@ -71,7 +73,9 @@ public class FirScreen extends Screen {
 	@Override
 	protected void init() {
 		super.init();
-		if (this.minecraft.player != null) {
+		// Once: init runs again when the window is resized, and the camera keeps where it was turned and zoomed.
+		if (this.minecraft.player != null && !this.started) {
+			this.started = true;
 			FirView.start(this.fir.foot(), this.fir.height(), this.minecraft.player.getEyePosition());
 		}
 	}

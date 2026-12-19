@@ -17,20 +17,34 @@ import net.minecraft.world.entity.player.Player;
  * @param reputation      the villager's reputation of the player, everything together
  * @param cured           the part of it for curing the villager from a zombie (the major positive gossip)
  * @param heroAmplifier   the player's Hero of the Village level, from 0; -1 without the effect
+ * @param repeated        whether the player cured it again too soon, and the cure discount is off for now
+ * @param stacked         the gratitude that doesn't count for a player who once cured it again too soon (see
+ *                        {@link Cures#stackedGratitude})
  */
-public record VanillaDiscounts(int reputation, int cured, int heroAmplifier, boolean repeated) {
+public record VanillaDiscounts(int reputation, int cured, int heroAmplifier, boolean repeated, int stacked) {
 	public static VanillaDiscounts of(Villager villager, Player player) {
 		MobEffectInstance hero = player.getEffect(MobEffects.HERO_OF_THE_VILLAGE);
 		boolean repeated = Cures.penalized(villager, player.getUUID());
 		// A cure fills both positive gossip slots. Leave trading, penalties and the hero effect intact.
 		int cured = villager.getGossips().getReputation(player.getUUID(),
 			type -> type == GossipType.MAJOR_POSITIVE || repeated && type == GossipType.MINOR_POSITIVE);
-		return new VanillaDiscounts(villager.getPlayerReputation(player), cured, hero != null ? hero.getAmplifier() : -1, repeated);
+		int stacked = repeated ? 0 : Cures.stackedGratitude(villager, player.getUUID());
+		return new VanillaDiscounts(villager.getPlayerReputation(player), cured, hero != null ? hero.getAmplifier() : -1, repeated, stacked);
 	}
 
-	/** Remove the cure before rounding the remaining reputation. Never edit the villager's actual gossip. */
+	/** The reputation that counts for the prices: without the cure while it is off, and without the stacked gratitude. */
+	public int counted() {
+		return this.reputation - this.removed();
+	}
+
+	private int removed() {
+		return (this.repeated ? this.cured : 0) + this.stacked;
+	}
+
+	/** Remove what doesn't count before rounding the remaining reputation. Never edit the villager's actual gossip. */
 	public int correction(float multiplier) {
-		return repeated ? PriceFloor.reputationDiscount(reputation, multiplier) - PriceFloor.reputationDiscount(reputation - cured, multiplier) : 0;
+		int removed = this.removed();
+		return removed > 0 ? PriceFloor.reputationDiscount(this.reputation, multiplier) - PriceFloor.reputationDiscount(this.reputation - removed, multiplier) : 0;
 	}
 
 	public int surcharge(int base) {

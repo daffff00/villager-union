@@ -22,7 +22,6 @@ import java.util.UUID;
 
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.UUIDUtil;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.core.registries.Registries;
@@ -54,22 +53,26 @@ import net.minecraft.world.level.storage.loot.parameters.LootContextParams;
 import org.jspecify.annotations.Nullable;
 
 /**
- * The village's holiday gift (config {@code holidays.gifts}): once a holiday, a player the village knows (by the steps
+ * The village's holiday gift (config {@code holidays.gifts}): once a holiday in each village, a player it knows (by the steps
  * the holiday's file gives gifts for, see {@link Holiday#gifts}) gets a wrapped parcel when a villager greets them on the
  * holiday: the village's elder, or any villager in a village without one. A right-click unwraps it into what the
  * holiday's loot table for the player's step gives. Vanilla items only (a green bundle), so it works with the mod's
  * content off and on clients without the mod. Who got the gift of which holiday is kept in the world.
  */
 public final class HolidayGifts {
-	/** Per player, the last holiday they got a gift of: "file id@year it began". */
+	/** Per player and village, the last holiday the player got that village's gift of: "file id@year it began". */
 	private static final Attachment<Given> GIVEN = Platform.INSTANCE.attachment(FairTrade.id("holiday_gifts"), Given.CODEC);
 	private static final String MARK = "fairtrade_holiday_gift";
 
-	public record Given(Map<UUID, String> players) {
+	/**
+	 * @param villages by "player@dimension@bell", the season of the holiday the player got the village's gift of (kept
+	 *                 per player alone before 0.6.0 came out: those are let go)
+	 */
+	public record Given(Map<String, String> villages) {
 		public static final Codec<Given> CODEC = RecordCodecBuilder.create(i -> i.group(
 			DataFormat.field(),
-			Codec.unboundedMap(UUIDUtil.STRING_CODEC, Codec.STRING).fieldOf("players").forGetter(Given::players)
-		).apply(i, (format, players) -> new Given(players)));
+			Codec.unboundedMap(Codec.STRING, Codec.STRING).optionalFieldOf("villages", Map.of()).forGetter(Given::villages)
+		).apply(i, (format, villages) -> new Given(villages)));
 	}
 
 	private HolidayGifts() {
@@ -88,15 +91,28 @@ public final class HolidayGifts {
 		return entry.id() + "@" + entry.holiday().window().season(Holidays.today(), Year.now().getValue());
 	}
 
-	/** Whether the player got the gift of the holiday that is on; true when none is on. */
-	public static boolean received(MinecraftServer server, UUID player) {
-		HolidayManager.Entry entry = Holidays.activeEntry();
-		return entry == null || season(entry).equals(GIVEN.getOrElse(server.overworld(), new Given(Map.of())).players().get(player));
+	/** The key of a player at a village in what is kept. */
+	private static String key(ServerLevel level, BlockPos bell, UUID player) {
+		return player + "@" + level.dimension().identifier() + "@" + bell.asLong();
 	}
 
-	/** Forgets who got gifts, so everyone gets one again (the debug command); how many players were forgotten. */
+	/** Whether the player got this village's gift of the holiday that is on; true when none is on. */
+	public static boolean received(ServerLevel level, BlockPos bell, UUID player) {
+		HolidayManager.Entry entry = Holidays.activeEntry();
+		return entry == null
+			|| season(entry).equals(GIVEN.getOrElse(level.getServer().overworld(), new Given(Map.of())).villages().get(key(level, bell, player)));
+	}
+
+	/** Whether a village that knows the player still has a gift for them, of the holiday that is on. */
+	public static boolean waiting(ServerPlayer player) {
+		Holiday holiday = Holidays.active();
+		return holiday != null && enabled() && VillageTrust.known(player).stream()
+			.anyMatch(known -> HolidayMath.gift(holiday.gifts(), known.view().step()) != null && !received(known.level(), known.bell(), player.getUUID()));
+	}
+
+	/** Forgets who got gifts, so everyone gets one again (the debug command); how many gifts were forgotten. */
 	public static int forget(MinecraftServer server) {
-		int count = GIVEN.getOrElse(server.overworld(), new Given(Map.of())).players().size();
+		int count = GIVEN.getOrElse(server.overworld(), new Given(Map.of())).villages().size();
 		GIVEN.remove(server.overworld());
 		return count;
 	}
@@ -119,7 +135,7 @@ public final class HolidayGifts {
 	 */
 	public static boolean greeted(Villager villager, ServerLevel level, BlockPos bell, ServerPlayer player) {
 		HolidayManager.Entry entry = enabled() ? Holidays.activeEntry() : null;
-		if (entry == null || !hands(villager, level, bell) || received(level.getServer(), player.getUUID())) {
+		if (entry == null || !hands(villager, level, bell) || received(level, bell, player.getUUID())) {
 			return false;
 		}
 
@@ -128,8 +144,11 @@ public final class HolidayGifts {
 			return false;
 		}
 
-		Map<UUID, String> given = new HashMap<>(GIVEN.getOrElse(level.getServer().overworld(), new Given(Map.of())).players());
-		given.put(player.getUUID(), season(entry));
+		// Last holidays' gifts are let go: only this one's are kept.
+		String season = season(entry);
+		Map<String, String> given = new HashMap<>(GIVEN.getOrElse(level.getServer().overworld(), new Given(Map.of())).villages());
+		given.values().removeIf(kept -> !kept.equals(season));
+		given.put(key(level, bell, player.getUUID()), season);
 		GIVEN.set(level.getServer().overworld(), new Given(given));
 		give(level, player, item(entry.holiday(), table, level.getRandom().nextInt(), villager.getName(), bell));
 		villager.makeSound(SoundEvents.VILLAGER_CELEBRATE);

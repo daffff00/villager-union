@@ -246,7 +246,7 @@ public final class UnionTablet {
 	private static void ring(ServerPlayer player) {
 		ItemStack ringing = TabletModules.find(player.getInventory(), TabletModule.BELL);
 		BlockPos bell = player.isSpectator() || ringing.isEmpty() ? null : bellFor(player.level(), player, ringing);
-		UnionState state = bell != null ? Union.at(player.level(), bell) : null;
+		UnionState state = bell != null ? Union.heard(player.level(), bell) : null;
 		if (state == null) {
 			HEARD.remove(player);
 			return;
@@ -283,7 +283,9 @@ public final class UnionTablet {
 
 		BlockPos linked = tablet.isEmpty() ? null : TabletModules.linked(tablet, level);
 		int range = ConfigManager.get().rallies.tabletLinkRange;
-		return linked != null && (range <= 0 || linked.closerThan(player.blockPosition(), range)) && Union.at(level, linked) != null ? linked : null;
+		// A far village is not loaded to look whether its bell still stands: the antenna hears what the level keeps of it.
+		return linked != null && (range <= 0 || linked.closerThan(player.blockPosition(), range))
+			&& (!level.isLoaded(linked) || Union.at(level, linked) != null) ? linked : null;
 	}
 
 	/** For tests: the bell the tablet in the player's hand reads now. */
@@ -366,7 +368,7 @@ public final class UnionTablet {
 	/** The week, the player's step, the mood and the rally of the nearest bell's village; blank with no bell near. */
 	static UnionGlancePayload glance(ServerLevel level, ServerPlayer player) {
 		BlockPos bell = bellFor(level, player, TabletFitting.held(player));
-		UnionState state = bell != null ? Union.at(level, bell) : null;
+		UnionState state = bell != null ? Union.heard(level, bell) : null;
 		Optional<BlockPos> compass = !holdsWith(player, TabletModule.COMPASS) ? Optional.empty()
 			: Optional.ofNullable(state != null ? bell : nearestKnown(level, player));
 		if (state == null) {
@@ -378,7 +380,7 @@ public final class UnionTablet {
 		Optional<UnionState.Rally> rally = state.rally().filter(r -> r.culprit().equals(player.getUUID()));
 		boolean active = rally.filter(UnionState.Rally::active).isPresent();
 		long today = state.day();
-		VillageTrust.View trust = VillageTrust.view(level, bell, player);
+		VillageTrust.View trust = VillageTrust.heard(level, bell, player);
 		return new UnionGlancePayload(state.historyOf(player.getUUID()).week(today, g.points()), TabletWords.murmurAt(threshold), threshold,
 			trust != null ? trust.step().key() : "", mood(state, player).key(),
 			TabletWords.when(rally.isPresent(), active, today, rallyDay(rally, today)).key(), compass);

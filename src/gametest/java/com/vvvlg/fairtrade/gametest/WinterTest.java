@@ -32,6 +32,7 @@ import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.Display;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.LightLayer;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
@@ -84,6 +85,7 @@ public class WinterTest implements FabricClientGameTest {
 			context.waitTicks(10);
 			this.dress(context, server);
 			this.world(context, server);
+			this.breaking(server);
 			this.stocking(context, server);
 			this.village(context, server);
 		}
@@ -228,6 +230,27 @@ public class WinterTest implements FabricClientGameTest {
 		});
 	}
 
+	/** A fir broken at its top drops one fir in survival and none in creative, its foot going too. */
+	private void breaking(TestServerContext server) {
+		for (GameType mode : List.of(GameType.SURVIVAL, GameType.CREATIVE)) {
+			server.runCommand("kill @e[type=item]");
+			server.runOnServer(s -> {
+				ServerLevel level = s.overworld();
+				Block fir = FairTradeContent.firs().get(1);
+				plant(level, MIDDLE, fir, 2);
+				ServerPlayer player = player(s);
+				player.setGameMode(mode);
+				player.gameMode.destroyBlock(MIDDLE.above());
+				require(level.getBlockState(MIDDLE).isAir(), "the fir's foot stayed when its top was broken in " + mode);
+				int dropped = level.getEntitiesOfClass(ItemEntity.class, new AABB(MIDDLE).inflate(1, 2, 1), item -> item.getItem().is(fir.asItem()))
+					.stream().mapToInt(item -> item.getItem().getCount()).sum();
+				int expected = mode == GameType.SURVIVAL ? 1 : 0;
+				require(dropped == expected, "breaking the fir's top in " + mode + " dropped " + dropped + " firs, not " + expected);
+				player.setGameMode(GameType.SURVIVAL);
+			});
+		}
+	}
+
 	private void stocking(ClientGameTestContext context, TestServerContext server) {
 		server.runOnServer(s -> {
 			ServerLevel level = s.overworld();
@@ -297,6 +320,21 @@ public class WinterTest implements FabricClientGameTest {
 			Arena.build(level, SQUARE, 7, false);
 			level.setBlockAndUpdate(SQUARE, Blocks.BELL.defaultBlockState());
 			Holidays.setTestDate(MonthDay.of(12, 24));
+			// A square paved in stone, a street: no fir goes up on it.
+			VillageFir.update(level, SQUARE, () -> true);
+			require(VillageFir.standing(level, SQUARE) == null, "the village put its fir up on a paved street");
+			// On grass it does (a new bell: the old one has looked for a place today).
+			level.setBlockAndUpdate(SQUARE, Blocks.AIR.defaultBlockState());
+			level.setBlockAndUpdate(SQUARE, Blocks.BELL.defaultBlockState());
+			for (int dx = -7; dx <= 7; dx++) {
+				for (int dz = -7; dz <= 7; dz++) {
+					BlockPos ground = SQUARE.offset(dx, -1, dz);
+					if (level.getBlockState(ground).is(Blocks.STONE)) {
+						level.setBlockAndUpdate(ground, Blocks.GRASS_BLOCK.defaultBlockState());
+					}
+				}
+			}
+
 			VillageFir.update(level, SQUARE, () -> true);
 			foot[0] = VillageFir.standing(level, SQUARE);
 			require(foot[0] != null, "the village put up no fir by its bell");

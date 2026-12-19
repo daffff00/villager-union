@@ -98,6 +98,11 @@ public final class FairTradeConfig {
 		/** A second cure inside this window suspends the cure discount for another full window. */
 		public int repeatCureDays = 3;
 		public double repeatCureMarkup = 0.10;
+		/**
+		 * Once a player has cured the same villager again too soon, of the gratitude (minor positive gossip) the villager feels
+		 * for them only this much counts for its prices: one cure's worth, so curing it over and over stacks no more discount.
+		 */
+		public int repeatCureGratitude = 25;
 	}
 
 	public static final class Multipliers {
@@ -1411,6 +1416,7 @@ public final class FairTradeConfig {
 		p.priceFloorMistreated = clamp(p.priceFloorMistreated, 0.0, 1.0);
 		p.repeatCureDays = Math.max(0, p.repeatCureDays);
 		p.repeatCureMarkup = clamp(p.repeatCureMarkup, 0.0, 1.0);
+		p.repeatCureGratitude = Math.clamp(p.repeatCureGratitude, 0, 200);
 		Multipliers m = p.multipliers;
 		m.inVehicle = clamp(m.inVehicle, 0.01, 64.0);
 		m.confined = clamp(m.confined, 0.01, 64.0);

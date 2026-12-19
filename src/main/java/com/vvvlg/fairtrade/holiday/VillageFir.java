@@ -50,6 +50,8 @@ import org.jspecify.annotations.Nullable;
 public final class VillageFir {
 	/** The villages that put one up: fairtrade:rich_villages (a datapack can add others). */
 	public static final TagKey<Structure> RICH_VILLAGES = TagKey.create(Registries.STRUCTURE, FairTrade.id("rich_villages"));
+	/** The bare ground the fir goes up on. */
+	private static final TagKey<Block> GROUND = TagKey.create(Registries.BLOCK, FairTrade.id("fir_ground"));
 	private static final Attachment<Stand> STAND = Platform.INSTANCE.attachment(FairTrade.id("holiday_fir"), Stand.CODEC);
 	private static final int UPDATE_INTERVAL = 100;
 	private static final int HEIGHT = 8;
@@ -152,7 +154,7 @@ public final class VillageFir {
 
 	/**
 	 * The nearest free place for the fir within this many blocks of the bell: on the ground under the open sky, level
-	 * with the bell give or take a few blocks, not on a path or a field, with room round it up to the top and nobody
+	 * with the bell give or take a few blocks, on bare ground (not a street or a field), with room round it up to the top and nobody
 	 * standing there. Null if there is none.
 	 */
 	static @Nullable BlockPos place(ServerLevel level, BlockPos bell, int radius) {
@@ -182,7 +184,10 @@ public final class VillageFir {
 
 	private static boolean fits(ServerLevel level, BlockPos foot) {
 		BlockState ground = level.getBlockState(foot.below());
-		if (!ground.isFaceSturdy(level, foot.below(), Direction.UP) || ground.is(Blocks.DIRT_PATH) || ground.is(Blocks.FARMLAND)) {
+		// On bare ground (tag fairtrade:fir_ground: earth, grass, sand, snow); never on a street (a path, planks, stone,
+		// gravel) or a field.
+		boolean bare = ground.is(GROUND);
+		if (!bare || !ground.isFaceSturdy(level, foot.below(), Direction.UP) || ground.is(Blocks.DIRT_PATH) || ground.is(Blocks.FARMLAND)) {
 			return false;
 		}
 

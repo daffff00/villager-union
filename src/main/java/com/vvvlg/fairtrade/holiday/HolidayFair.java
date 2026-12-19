@@ -70,7 +70,7 @@ public final class HolidayFair {
 	 * @param item  what is sold, "minecraft:totem_of_undying"; ignored with {@code loot}
 	 * @param count how many of it
 	 * @param loot  a loot table to roll for what is sold instead, "" for none
-	 * @param price emeralds
+	 * @param price emeralds, up to two stacks: over 64, the rest is asked in the second slot
 	 * @param uses  how many times it sells at one fair
 	 */
 	public record Offer(String item, int count, String loot, int price, int uses) {
@@ -78,7 +78,7 @@ public final class HolidayFair {
 			Codec.STRING.optionalFieldOf("item", "").forGetter(Offer::item),
 			Codec.intRange(1, 64).optionalFieldOf("count", 1).forGetter(Offer::count),
 			Codec.STRING.optionalFieldOf("loot", "").forGetter(Offer::loot),
-			Codec.intRange(1, 64).fieldOf("price").forGetter(Offer::price),
+			Codec.intRange(1, 2 * 64).fieldOf("price").forGetter(Offer::price),
 			Codec.intRange(1, 64).optionalFieldOf("uses", 1).forGetter(Offer::uses)
 		).apply(i, Offer::new));
 	}
@@ -115,7 +115,7 @@ public final class HolidayFair {
 		}
 
 		long time = Math.floorMod(level.getOverworldClockTime(), DAY);
-		if (!hours(time)) {
+		if (!hours(time) || late(time)) {
 			return;
 		}
 
@@ -205,7 +205,14 @@ public final class HolidayFair {
 	/** The trade of an offer of the fair; null if what it sells doesn't exist. */
 	public static @Nullable MerchantOffer offer(ServerLevel level, BlockPos bell, Offer offer) {
 		ItemStack sold = sold(level, bell, offer);
-		return sold.isEmpty() ? null : new MerchantOffer(new ItemCost(Items.EMERALD, offer.price()), sold, offer.uses(), 0, 0.0F);
+		if (sold.isEmpty()) {
+			return null;
+		}
+
+		// Over a stack of emeralds: the rest in the second slot.
+		int first = Math.min(offer.price(), 64);
+		Optional<ItemCost> second = offer.price() > first ? Optional.of(new ItemCost(Items.EMERALD, offer.price() - first)) : Optional.empty();
+		return new MerchantOffer(new ItemCost(Items.EMERALD, first), second, sold, offer.uses(), 0, 0.0F);
 	}
 
 	private static ItemStack sold(ServerLevel level, BlockPos bell, Offer offer) {
@@ -235,6 +242,17 @@ public final class HolidayFair {
 		}
 
 		return null;
+	}
+
+	/**
+	 * Too late in the fair's hours for it to open: in its last hour (in the last half of a fair shorter than two hours),
+	 * so that its traders don't come only to leave again at once.
+	 */
+	static boolean late(long clockTime) {
+		FairTradeConfig.Holidays config = ConfigManager.get().holidays;
+		long until = hourTicks(config.fairUntil);
+		long least = Math.min(DAY / 24, (until - hourTicks(config.fairFrom)) / 2);
+		return until - Math.floorMod(clockTime, DAY) < least;
 	}
 
 	/** Whether the clock is in the fair's hours. */

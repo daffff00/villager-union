@@ -137,9 +137,11 @@ public class HolidayGiftTest implements FabricClientGameTest {
 			require(gifts(player) == 1, "the elder's greeting gave " + gifts(player) + " gifts, expected 1 (gesture " + Greetings.current(elder)
 				+ ", bell " + bell + ", choice " + (bell != null ? Greetings.choose(elder, level, bell, player) : null) + ", hands "
 				+ HolidayGifts.hands(elder, level, BELL) + ", table " + HolidayGifts.table(level, BELL, player) + ", received "
-				+ HolidayGifts.received(s, player.getUUID()) + ", sees " + elder.hasLineOfSight(player) + ", distance "
+				+ HolidayGifts.received(level, BELL, player.getUUID()) + ", sees " + elder.hasLineOfSight(player) + ", distance "
 				+ Math.sqrt(elder.distanceToSqr(player)) + ", sleeping " + elder.isSleeping() + ", activity " + elder.getBrain().getActiveNonCoreActivity() + ")");
-			require(HolidayGifts.received(s, player.getUUID()), "the gift isn't kept as received");
+			require(HolidayGifts.received(level, BELL, player.getUUID()), "the gift isn't kept as received");
+			// Each village gives its own: another village's gift is still to come.
+			require(!HolidayGifts.received(level, BELL.offset(200, 0, 0), player.getUUID()), "a gift in one village counts as every village's");
 			require(!HolidayGifts.greeted(this.elder(s), level, BELL, player), "a second gift the same holiday");
 
 			ItemStack gift = ItemStack.EMPTY;

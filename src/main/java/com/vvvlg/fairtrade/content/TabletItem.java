@@ -1,8 +1,10 @@
 package com.vvvlg.fairtrade.content;
 
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.SlotAccess;
+import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.ClickAction;
 import net.minecraft.world.inventory.Slot;
@@ -57,8 +59,10 @@ public class TabletItem extends Item {
 			}
 
 			ItemStack left = slot.safeInsert(taken);
-			if (!left.isEmpty() && !TabletSheets.putOn(tablet, left)) {
-				TabletModules.putOn(tablet, left);
+			// A slot that won't take it: back on the tablet, or, on one holding more papers than it may now, to the player.
+			if (!left.isEmpty() && !TabletSheets.putOn(tablet, left) && !TabletModules.putOn(tablet, left) && player instanceof ServerPlayer server
+				&& !server.getInventory().add(left)) {
+				server.level().addFreshEntity(new ItemEntity(server.level(), server.getX(), server.getY(), server.getZ(), left));
 			}
 
 			player.playSound(SoundEvents.BOOK_PAGE_TURN, 0.8F, 1.0F);

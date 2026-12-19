@@ -135,6 +135,10 @@ public class HolidayFairTest implements FabricClientGameTest {
 				if (offer.getResult().is(Items.TOTEM_OF_UNDYING) || offer.getResult().is(Items.ENCHANTED_BOOK)) {
 					require(offer.getMaxUses() == 1, offer.getResult() + " sells " + offer.getMaxUses() + " times");
 				}
+
+				// A price over a stack: a full stack and the rest in the second slot.
+				int asked = offer.getCostA().getCount() + offer.getCostB().getCount();
+				require(asked == entry.price() && offer.getCostA().getCount() <= 64, entry.item() + " asks " + offer.getCostA() + " and " + offer.getCostB());
 			}
 
 			// An ordinary wandering trader is none of the fair's.

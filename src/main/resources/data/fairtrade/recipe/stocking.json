@@ -7,12 +7,13 @@
 	"key": {
 		"R": "minecraft:red_wool",
 		"W": "minecraft:white_wool",
-		"S": "minecraft:string"
+		"S": "minecraft:string",
+		"G": "minecraft:gold_ingot"
 	},
 	"pattern": [
 		" S ",
 		"WWW",
-		"RR "
+		"RRG"
 	],
 	"result": {
 		"id": "fairtrade:stocking"

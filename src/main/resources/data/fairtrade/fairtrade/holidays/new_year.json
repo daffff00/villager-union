@@ -17,7 +17,7 @@
 		"keeper": "fairtrade:holiday/new_year/keeper"
 	},
 	"fair": [
-		{ "item": "minecraft:totem_of_undying", "price": 40, "uses": 1 },
+		{ "item": "minecraft:totem_of_undying", "price": 65, "uses": 1 },
 		{ "loot": "fairtrade:holiday/new_year/fair_mending", "price": 32, "uses": 1 },
 		{ "item": "minecraft:heart_of_the_sea", "price": 24, "uses": 2 },
 		{ "item": "minecraft:music_disc_cat", "price": 12, "uses": 2 },

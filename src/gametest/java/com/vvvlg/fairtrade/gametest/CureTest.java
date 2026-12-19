@@ -27,6 +27,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.ProblemReporter;
 import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityTypes;
+import net.minecraft.world.entity.ai.gossip.GossipType;
 import net.minecraft.world.entity.monster.zombie.Zombie;
 import net.minecraft.world.entity.monster.zombie.ZombieVillager;
 import net.minecraft.world.entity.npc.villager.Villager;
@@ -72,6 +73,9 @@ public class CureTest implements FabricClientGameTest {
 			server.runCommand("time add " + (days - 1) * 24000);
 			server.runOnServer(s -> {
 				Villager expired = current(s.overworld());
+				check(expired, player(s), 14, 0);
+				// Once cured again too soon, for good: however grateful it is, only one cure's worth counts.
+				expired.getGossips().add(player(s).getUUID(), GossipType.MINOR_POSITIVE, 200);
 				check(expired, player(s), 14, 0);
 				expired.discard();
 				Villager first = cure(s.overworld(), null, player(s).getUUID());

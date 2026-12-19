@@ -139,13 +139,18 @@ public class FirBlock extends Block {
 	}
 
 	/**
-	 * Broken by a player at an upper block: the fir drops here, for one not in creative (the foot drops it by its loot
-	 * table, and the foot goes with the upper blocks without dropping anything).
+	 * Broken by a player at an upper block: the foot goes with it and drops the fir by its loot table, once. In creative
+	 * the foot is taken first without dropping anything, as vanilla does with a tall flower's lower half.
 	 */
 	@Override
 	public BlockState playerWillDestroy(Level level, BlockPos pos, BlockState state, Player player) {
-		if (level instanceof ServerLevel serverLevel && state.getValue(PART) > 0 && !player.isCreative()) {
-			drop(serverLevel, foot(state, pos), new ItemStack(this.asItem()));
+		if (level instanceof ServerLevel serverLevel && state.getValue(PART) > 0 && player.isCreative()) {
+			BlockPos foot = foot(state, pos);
+			BlockState footState = serverLevel.getBlockState(foot);
+			if (footState.is(this) && footState.getValue(PART) == 0) {
+				serverLevel.setBlock(foot, Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL | Block.UPDATE_SUPPRESS_DROPS);
+				serverLevel.levelEvent(player, 2001, foot, Block.getId(footState));
+			}
 		}
 
 		return super.playerWillDestroy(level, pos, state, player);
