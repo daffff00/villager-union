@@ -66,23 +66,34 @@ public final class VillageNameMath {
 	 * @param namedBy   the player who named it, "" for a made-up name
 	 * @param namedDay  the day they did, -1 for a made-up name
 	 * @param goneDay   the day its bell was first missed, -1 while it stands
+	 * @param rank      its rank ({@link RankMath})
 	 */
-	public record Village(long id, Name name, String namedBy, long namedDay, long goneDay) {
+	public record Village(long id, Name name, String namedBy, long namedDay, long goneDay, RankMath.Standing rank) {
 		public static final Codec<Village> CODEC = RecordCodecBuilder.create(instance -> instance.group(
 			DataFormat.<Village>field(),
 			Codec.LONG.optionalFieldOf("id", 0L).forGetter(Village::id),
 			Name.CODEC.fieldOf("name").forGetter(Village::name),
 			Codec.STRING.optionalFieldOf("named_by", "").forGetter(Village::namedBy),
 			Codec.LONG.optionalFieldOf("named_day", -1L).forGetter(Village::namedDay),
-			Codec.LONG.optionalFieldOf("gone_day", -1L).forGetter(Village::goneDay)
-		).apply(instance, (format, id, name, namedBy, namedDay, goneDay) -> new Village(id, name, namedBy, namedDay, goneDay)));
+			Codec.LONG.optionalFieldOf("gone_day", -1L).forGetter(Village::goneDay),
+			RankMath.Standing.CODEC.optionalFieldOf("rank", RankMath.Standing.NONE).forGetter(Village::rank)
+		).apply(instance, (format, id, name, namedBy, namedDay, goneDay, rank) -> new Village(id, name, namedBy, namedDay, goneDay, rank)));
 
 		public static Village made(long id, Name name) {
-			return new Village(id, name, "", -1L, -1L);
+			return new Village(id, name, "", -1L, -1L, RankMath.Standing.NONE);
 		}
 
 		public Village goneSince(long day) {
-			return day == this.goneDay ? this : new Village(this.id, this.name, this.namedBy, this.namedDay, day);
+			return day == this.goneDay ? this : new Village(this.id, this.name, this.namedBy, this.namedDay, day, this.rank);
+		}
+
+		/** The same village under another name. */
+		public Village named(Name name, String by, long day) {
+			return new Village(this.id, name, by, day, this.goneDay, this.rank);
+		}
+
+		public Village ranked(RankMath.Standing rank) {
+			return rank.equals(this.rank) ? this : new Village(this.id, this.name, this.namedBy, this.namedDay, this.goneDay, rank);
 		}
 	}
 

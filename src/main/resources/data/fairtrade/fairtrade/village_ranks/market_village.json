@@ -1,0 +1,9 @@
+{
+	"order": 20,
+	"name": "fairtrade.village.rank.market_village",
+	"adults": 12,
+	"professions": 5,
+	"profession_tier": 2,
+	"required_professions": ["minecraft:cleric"],
+	"max_prisoners": 0
+}

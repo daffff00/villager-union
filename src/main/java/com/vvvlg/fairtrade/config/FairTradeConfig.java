@@ -54,6 +54,7 @@ public final class FairTradeConfig {
 	public Elder elder = new Elder();
 	public Ownership ownership = new Ownership();
 	public Villages villages = new Villages();
+	public Ranks ranks = new Ranks();
 	public Witness witness = new Witness();
 	public Outcast outcast = new Outcast();
 	public Gifts gifts = new Gifts();
@@ -748,6 +749,14 @@ public final class FairTradeConfig {
 		public int titleMinutes = 10;
 	}
 
+	/** What a village is: a hamlet, a village, a market village, a town. What each asks for and gives is in fairtrade/village_ranks. */
+	public static final class Ranks {
+		/** Villages have ranks (villages.enabled has to be on too). */
+		public boolean enabled = true;
+		/** A village below its rank keeps it for this many days, to put things right; then it falls by one rank. */
+		public int fallDays = 3;
+	}
+
 	/** Some bad deeds count only if a villager saw them: a home wrecked; a killing counts in full only then. */
 	public static final class Witness {
 		public boolean enabled = true;
@@ -1086,6 +1095,11 @@ public final class FairTradeConfig {
 
 		this.elder.absentDays = Math.clamp(this.elder.absentDays, 1, 100);
 
+		if (this.ranks == null) {
+			this.ranks = new Ranks();
+		}
+
+		this.ranks.fallDays = Math.clamp(this.ranks.fallDays, 0, 365);
 		if (this.villages == null) {
 			this.villages = new Villages();
 		}

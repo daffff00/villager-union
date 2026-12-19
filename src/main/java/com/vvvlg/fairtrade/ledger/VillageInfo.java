@@ -27,9 +27,11 @@ import net.minecraft.network.codec.StreamCodec;
  * @param villagers  the traders around the player, nearest first
  * @param calendar   today in the village calendar: the date, and at a bell that keeps it the kind of day and the news
  * @param name       what the village is called, if it has a name
+ * @param rank       its rank and what the next one asks for, if it has one
  */
 public record VillageInfo(Optional<BlockPos> bell, String owner, List<String> council, Optional<WorkSchedule> laws, Optional<MarketView> market,
-	List<Component> union, List<Villager> villagers, List<Component> calendar, Optional<Component> name) {
+	List<Component> union, List<Villager> villagers, List<Component> calendar, Optional<Component> name,
+	Optional<RankView> rank) {
 	public static final StreamCodec<RegistryFriendlyByteBuf, VillageInfo> STREAM_CODEC = StreamCodec.composite(
 		ByteBufCodecs.optional(BlockPos.STREAM_CODEC), VillageInfo::bell,
 		ByteBufCodecs.STRING_UTF8, VillageInfo::owner,
@@ -40,11 +42,12 @@ public record VillageInfo(Optional<BlockPos> bell, String owner, List<String> co
 		Villager.STREAM_CODEC.apply(ByteBufCodecs.list()), VillageInfo::villagers,
 		ComponentSerialization.STREAM_CODEC.apply(ByteBufCodecs.list()), VillageInfo::calendar,
 		ByteBufCodecs.optional(ComponentSerialization.STREAM_CODEC), VillageInfo::name,
+		ByteBufCodecs.optional(RankView.STREAM_CODEC), VillageInfo::rank,
 		VillageInfo::new
 	);
 
 	public static final VillageInfo EMPTY = new VillageInfo(Optional.empty(), "", List.of(), Optional.empty(), Optional.empty(), List.of(), List.of(), List.of(),
-		Optional.empty());
+		Optional.empty(), Optional.empty());
 
 	/**
 	 * One trader.

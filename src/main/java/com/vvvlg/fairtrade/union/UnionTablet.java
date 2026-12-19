@@ -493,7 +493,7 @@ public final class UnionTablet {
 
 	private static UnionTabletPayload.Known known(TrustMath math, VillageTrust.View view, ServerLevel level, BlockPos bell, int distance, boolean exact) {
 		boolean top = view.step() == TrustMath.Step.KEEPER;
-		return new UnionTabletPayload.Known(Villages.called(level, bell), view.step().key(),
+		return new UnionTabletPayload.Known(Villages.title(level, bell), view.step().key(),
 			(int) Math.round(view.progress() * 100.0), exact ? (int) Math.floor(view.trust()) : 0,
 			exact && !top ? (int) Math.ceil(math.threshold(view.step().next())) : 0, distance, Villages.namedBy(level, bell));
 	}

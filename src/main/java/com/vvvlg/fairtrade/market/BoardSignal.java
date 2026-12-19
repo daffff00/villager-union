@@ -2,6 +2,7 @@ package com.vvvlg.fairtrade.market;
 
 import com.vvvlg.fairtrade.config.ConfigManager;
 import com.vvvlg.fairtrade.config.FairTradeConfig;
+import com.vvvlg.fairtrade.content.FairTradeContent;
 import com.vvvlg.fairtrade.core.FatigueMath;
 import com.vvvlg.fairtrade.core.TraderFacts;
 import com.vvvlg.fairtrade.laws.Laws;
@@ -94,6 +95,19 @@ public final class BoardSignal {
 		}
 
 		return open;
+	}
+
+	/** Whether a market board stands within this many blocks of the bell, with no other bell nearer to it. Boards count themselves while loaded. */
+	public static boolean standsBy(ServerLevel level, BlockPos bell, int radius) {
+		for (GlobalPos at : COUNTS.keySet()) {
+			BlockPos board = at.pos();
+			if (at.dimension().equals(level.dimension()) && board.closerThan(bell, radius) && level.isLoaded(board)
+				&& level.getBlockState(board).is(FairTradeContent.marketBoard()) && bell.equals(Markets.nearestBell(level, board, radius))) {
+				return true;
+			}
+		}
+
+		return false;
 	}
 
 	/** Forgets the counts: a new world. */

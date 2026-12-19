@@ -897,7 +897,7 @@ public class LedgerBookScreen extends Screen {
 
 		void add(Element element) {
 			// A title keeps at least two lines of what it heads on its page.
-			boolean title = element instanceof LedgerPages.Heading || element instanceof LedgerPages.SubHeading;
+			boolean title = element instanceof LedgerPages.Heading || element instanceof LedgerPages.Title || element instanceof LedgerPages.SubHeading;
 			int needs = element.height() + (title ? 2 * LINE_H : 0);
 			if (this.y > 0 && this.y + needs > TEXT_BOTTOM - TEXT_TOP) {
 				this.breakPage();

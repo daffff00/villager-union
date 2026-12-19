@@ -18,6 +18,7 @@ import com.vvvlg.fairtrade.shop.rule.ShopRuleManager;
 import com.vvvlg.fairtrade.text.ServerText;
 import com.vvvlg.fairtrade.trader.TraderInspector;
 import com.vvvlg.fairtrade.union.Union;
+import com.vvvlg.fairtrade.village.Ranks;
 import com.vvvlg.fairtrade.village.Villages;
 
 import java.util.ArrayList;
@@ -33,6 +34,7 @@ import java.util.WeakHashMap;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
@@ -108,9 +110,14 @@ public final class MarketBoard {
 		FairTrade.debug("{} opened the market board at {}: {} traders, tier 3 professions {}",
 			player.getScoreboardName(), board, survey.listings().size(), survey.topTierProfessions());
 		BlockPos bell = Markets.nearestBell(level, board, config.marketBoard.bellRadius);
+		if (bell != null) {
+			Ranks.count(level, bell);
+		}
+
+		Component village = bell != null ? Villages.name(level, bell) : null;
 		Platform.INSTANCE.send(player, new MarketBoardPayload(board, config.marketBoard.radius, survey.listings(),
 			Optional.ofNullable(Markets.view(level, board, config)), Optional.ofNullable(VillageNews.line(level, bell)),
-			bell != null ? Optional.ofNullable(Villages.name(level, bell)) : Optional.empty()));
+			village != null ? Optional.of(Ranks.titled(level, bell, village)) : Optional.empty()));
 		level.playSound(null, board, SoundEvents.BOOK_PAGE_TURN, SoundSource.BLOCKS, 1.0F, 1.0F);
 		if (survey.topTierProfessions().size() >= UNION_PROFESSIONS) {
 			FairTradeAdvancements.award(player, FairTradeAdvancements.UNION_APPROVES);
@@ -201,7 +208,7 @@ public final class MarketBoard {
 	}
 
 	/** Villagers that actually trade: grown-ups with a real profession. */
-	static boolean isTrader(Villager villager) {
+	public static boolean isTrader(Villager villager) {
 		Holder<VillagerProfession> profession = villager.getVillagerData().profession();
 		return villager.isAlive() && !villager.isBaby() && !profession.is(VillagerProfession.NONE) && !profession.is(VillagerProfession.NITWIT);
 	}

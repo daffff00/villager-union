@@ -5,6 +5,7 @@ import com.vvvlg.fairtrade.FairTrade;
 import com.vvvlg.fairtrade.calendar.Days;
 import com.vvvlg.fairtrade.config.ConfigManager;
 import com.vvvlg.fairtrade.config.FairTradeConfig;
+import com.vvvlg.fairtrade.core.RankMath;
 import com.vvvlg.fairtrade.core.VillageNameMath;
 import com.vvvlg.fairtrade.core.VillageNameMath.Name;
 import com.vvvlg.fairtrade.core.VillageNameMath.Village;
@@ -102,6 +103,11 @@ public final class Villages {
 		return village != null ? text(village.name(), bell) : ServerText.tr("fairtrade.village.unnamed", bell.getX(), bell.getZ());
 	}
 
+	/** "Town of Old Alderbrook": {@link #called} with the village's rank, where it has one. */
+	public static Component title(ServerLevel level, BlockPos bell) {
+		return Ranks.titled(level, bell, called(level, bell));
+	}
+
 	/** The player who gave the village the name it shows; "" for a made-up one. */
 	public static String namedBy(ServerLevel level, BlockPos bell) {
 		Village village = enabled() ? kept(level, bell) : null;
@@ -143,7 +149,8 @@ public final class Villages {
 		}
 	}
 
-	private static @Nullable Village village(ServerLevel level, BlockPos bell) {
+	/** The village at this loaded bell, named if it wasn't yet; null without a bell or with nobody about to name it after. */
+	static @Nullable Village village(ServerLevel level, BlockPos bell) {
 		if (!(level.getBlockEntity(bell) instanceof BellBlockEntity)) {
 			return null;
 		}
@@ -278,8 +285,11 @@ public final class Villages {
 	 */
 	public static void rename(ServerLevel level, BlockPos bell, String name, String by, long day) {
 		Village village = village(level, bell);
-		Name before = village != null ? village.name() : new Name("", 0, "");
-		renamed(level, bell, before, new Village(village != null ? village.id() : level.getRandom().nextLong(), before.withText(name), by, day, -1L), by);
+		if (village == null) {
+			village = Village.made(level.getRandom().nextLong(), new Name("", 0, ""));
+		}
+
+		renamed(level, bell, village.name(), village.named(village.name().withText(name), by, day), by);
 	}
 
 	/** Takes a player's name away: the made-up one is back. False if there is none to go back to (nobody about). */
@@ -290,7 +300,7 @@ public final class Villages {
 			return false;
 		}
 
-		renamed(level, bell, village.name(), Village.made(village.id(), name), by);
+		renamed(level, bell, village.name(), village.named(name, "", -1L), by);
 		return true;
 	}
 
@@ -320,7 +330,7 @@ public final class Villages {
 		return VILLAGES.getOrElse(level, Map.of()).get(key(bell));
 	}
 
-	private static void store(ServerLevel level, BlockPos bell, @Nullable Village village) {
+	static void store(ServerLevel level, BlockPos bell, @Nullable Village village) {
 		Map<String, Village> villages = new HashMap<>(VILLAGES.getOrElse(level, Map.of()));
 		if (village == null) {
 			if (villages.remove(key(bell)) == null) {
@@ -358,8 +368,9 @@ public final class Villages {
 		}
 
 		Village merged = VillageNameMath.merge(kept(level, to), left, VillageTrust.adultsAt(level, to), VillageTrust.adultsAt(fromLevel, from.pos()));
+		Village there = kept(level, to);
 		store(fromLevel, from.pos(), null);
-		store(level, to, merged);
+		store(level, to, there == null ? merged : merged.ranked(RankMath.merge(RankManager.INSTANCE.ladder().ids(), there.rank(), left.rank())));
 		return true;
 	}
 

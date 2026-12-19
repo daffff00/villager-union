@@ -38,7 +38,9 @@ public final class ModProfiler {
 		/** Crafting what sold out and special orders, every villager. */
 		CRAFTING("crafting"),
 		/** The villagers' union: grievances, rallies, petitions, thanks, the golem's warning; and the rallying villagers' walks. */
-		UNION("union");
+		UNION("union"),
+		/** Counting villages for their ranks: once a day a village, and when the ledger or the board opens. */
+		RANKS("ranks");
 
 		private final String key;
 

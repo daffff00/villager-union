@@ -23,7 +23,7 @@ import net.minecraft.world.level.Level;
 import org.jspecify.annotations.Nullable;
 
 /**
- * A player who comes near a village's bell (villages.title_radius) reads the village's name: at the top of the screen with
+ * A player who comes near a village's bell (villages.title_radius) reads what the village is and its name: at the top of the screen with
  * the mod on the client ({@link VillageTitlePayload}), else over the hotbar. Once a visit (see {@link Visits}): again only
  * after going twice as far away, or after villages.title_minutes out of the village. Nothing is saved: on joining the
  * world in a village its name shows.
@@ -32,11 +32,13 @@ public final class Arrivals {
 	private static final int CHECK_TICKS = 20;
 	/** A visit is over this many times the radius away from the bell. */
 	private static final int AWAY = 2;
+	/** A village just found is counted for its rank in a moment: its title waits for that, but not for ever. */
+	private static final long PATIENCE = 400L;
 	/** By the player. */
 	private static final Map<UUID, Traveller> TRAVELLERS = new HashMap<>();
 
-	/** A player on the way: the world they are in and the villages they visit there. */
-	private record Traveller(ResourceKey<Level> world, Visits visits) {
+	/** A player on the way: the world they are in, the villages they visit there, and since when they wait for the rank of one. */
+	private record Traveller(ResourceKey<Level> world, Visits visits, Map<Long, Long> waiting) {
 	}
 
 	private Arrivals() {
@@ -69,7 +71,7 @@ public final class Arrivals {
 		ServerLevel level = player.level();
 		Traveller traveller = TRAVELLERS.get(player.getUUID());
 		if (traveller == null || !traveller.world().equals(level.dimension())) {
-			traveller = new Traveller(level.dimension(), new Visits());
+			traveller = new Traveller(level.dimension(), new Visits(), new HashMap<>());
 			TRAVELLERS.put(player.getUUID(), traveller);
 		}
 
@@ -77,10 +79,19 @@ public final class Arrivals {
 		traveller.visits().leave(now, config.titleMinutes * 60L * 20L, bell -> !BlockPos.of(bell).closerThan(at, (double) config.titleRadius * AWAY));
 		BlockPos bell = Markets.nearestBell(level, at, config.titleRadius);
 		// A bell nobody lives by has no name yet: the title waits for its villagers.
-		return bell != null && Villages.name(level, bell) != null && traveller.visits().arrive(bell.asLong(), now) ? bell : null;
+		if (bell == null || Villages.name(level, bell) == null) {
+			return null;
+		}
+
+		if (!Ranks.known(level, bell) && now - traveller.waiting().computeIfAbsent(bell.asLong(), key -> now) < PATIENCE) {
+			return null;
+		}
+
+		traveller.waiting().remove(bell.asLong());
+		return traveller.visits().arrive(bell.asLong(), now) ? bell : null;
 	}
 
-	/** Shows the player the name of the village at this bell. */
+	/** Shows the player the rank and the name of the village at this bell. */
 	public static void greet(ServerPlayer player, ServerLevel level, BlockPos bell) {
 		Component name = Villages.name(level, bell);
 		if (name == null) {
@@ -88,9 +99,10 @@ public final class Arrivals {
 		}
 
 		if (Platform.INSTANCE.canSend(player, VillageTitlePayload.TYPE)) {
-			Platform.INSTANCE.send(player, new VillageTitlePayload(Component.empty(), name));
+			Component rank = Ranks.name(level, bell);
+			Platform.INSTANCE.send(player, new VillageTitlePayload(rank != null ? rank : Component.empty(), name));
 		} else {
-			player.sendOverlayMessage(name.copy().withStyle(ChatFormatting.GOLD));
+			player.sendOverlayMessage(Ranks.titled(level, bell, name).copy().withStyle(ChatFormatting.GOLD));
 		}
 	}
 

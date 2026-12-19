@@ -397,8 +397,8 @@ public final class VillageTrust {
 		String key = player.toString();
 		List<Villager> adults = new ArrayList<>(Union.villagersOf(level, bell));
 		adults.removeIf(villager -> villager.isBaby() || villager == except);
-		// With somebody by the bell the whole village is in sight, and the count may go down as well as up.
-		boolean whole = level.players().stream().anyMatch(somebody -> !somebody.isSpectator() && somebody.blockPosition().closerThan(bell, WHOLE_VILLAGE));
+		// With the whole village in sight the count may go down as well as up.
+		boolean whole = wholeInSight(level, bell);
 		TrustMath.Village counted = village.counted(adults.size(), whole);
 
 		double cap = ConfigManager.get().affinity.cap;
@@ -584,6 +584,19 @@ public final class VillageTrust {
 		Map<String, TrustMath.Standing> result = new HashMap<>(players);
 		result.put(key, standing);
 		return result;
+	}
+
+	/**
+	 * The village's grown-ups, this many of them found now: with nobody by the bell a part of the village may be out of
+	 * sight, and what was counted before is not lowered.
+	 */
+	public static int grownUps(ServerLevel level, BlockPos bell, int found) {
+		return enabled() && !wholeInSight(level, bell) ? Math.max(found, adultsAt(level, bell)) : found;
+	}
+
+	/** With somebody by the bell the whole village is in sight. */
+	public static boolean wholeInSight(ServerLevel level, BlockPos bell) {
+		return level.players().stream().anyMatch(somebody -> !somebody.isSpectator() && somebody.blockPosition().closerThan(bell, WHOLE_VILLAGE));
 	}
 
 	/**

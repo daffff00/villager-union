@@ -22,6 +22,7 @@ import com.vvvlg.fairtrade.speech.SpeechLines;
 import com.vvvlg.fairtrade.speech.SpeechStyle;
 import com.vvvlg.fairtrade.text.ServerText;
 import com.vvvlg.fairtrade.trader.ConfinementCheck;
+import com.vvvlg.fairtrade.village.Ranks;
 
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -856,6 +857,7 @@ public final class Union {
 			UnionState started = UnionMath.start(state, going, today, tick(level));
 			save(level, bell, started);
 			FairTrade.debug("The village at {} rallies against {}", bell, r.culpritName());
+			Ranks.rallied(level, bell);
 			award(level, r.culprit(), FairTradeAdvancements.FIRST_RALLY);
 			if (going.promiseBroken()) {
 				award(level, r.culprit(), FairTradeAdvancements.BROKEN_PROMISE);
@@ -982,6 +984,19 @@ public final class Union {
 	/** Works a longer day than fair_work_hours, by the laws that govern it. */
 	public static boolean overworked(Villager villager, ServerLevel level, FairTradeConfig config) {
 		return Laws.appliesTo(villager) && Laws.governing(villager, level).schedule().workHours() > config.rallies.fairWorkHours;
+	}
+
+	/** Kept in a boat or locked up, grown-up or child: what a village's rank counts. */
+	public static boolean keptLocked(Villager villager) {
+		FairTradeConfig config = ConfigManager.get();
+		return isPrisoner(villager, config) || isLockedUpChild(villager, config);
+	}
+
+	/** The village of this bell rallies against somebody now, or boycotts somebody. */
+	public static boolean unrest(ServerLevel level, BlockPos bell) {
+		UnionState state = enabled() ? atLoaded(level, bell) : null;
+		return state != null && (state.rally().filter(UnionState.Rally::active).isPresent()
+			|| state.grievances().values().stream().anyMatch(grievance -> grievance.boycotted(state.day())));
 	}
 
 	/** Kept in a boat or locked up; asleep or on sick leave in a small bedroom it isn't. */
@@ -1129,6 +1144,7 @@ public final class Union {
 		RALLY_SINCE.remove(GlobalPos.of(level.dimension(), bell));
 		Breakout.end(level, bell);
 		FairTrade.debug("The rally at {} against {} ends: {}", bell, rally.culpritName(), outcome);
+		Ranks.rallied(level, bell);
 
 		// A kind word for putting things right: a little, and once in met_gossip_days at most (it used to be the most a
 		// villager can say, from every rallier, each time: rallies could be set up for the discount).

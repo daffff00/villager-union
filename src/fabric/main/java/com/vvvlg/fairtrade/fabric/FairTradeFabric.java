@@ -8,6 +8,7 @@ import com.vvvlg.fairtrade.config.ConfigManager;
 import com.vvvlg.fairtrade.content.FairTradeContent;
 import com.vvvlg.fairtrade.network.FairTradeNetwork;
 import com.vvvlg.fairtrade.shop.rule.ShopRuleManager;
+import com.vvvlg.fairtrade.village.RankManager;
 import com.vvvlg.fairtrade.village.VillageNameManager;
 
 import java.util.List;
@@ -54,6 +55,7 @@ public final class FairTradeFabric implements ModInitializer {
 		ResourceLoader.get(PackType.SERVER_DATA).registerReloadListener(FairTrade.id("blueprints"), BlueprintManager.INSTANCE);
 		ResourceLoader.get(PackType.SERVER_DATA).registerReloadListener(FairTrade.id("holidays"), HolidayManager.INSTANCE);
 		ResourceLoader.get(PackType.SERVER_DATA).registerReloadListener(FairTrade.id("village_names"), VillageNameManager.INSTANCE);
+		ResourceLoader.get(PackType.SERVER_DATA).registerReloadListener(FairTrade.id("village_ranks"), RankManager.INSTANCE);
 		CommandRegistrationCallback.EVENT.register(GameEvents::registerCommands);
 		ServerLifecycleEvents.SERVER_STOPPED.register(GameEvents::serverStopped);
 		ServerTickEvents.END_SERVER_TICK.register(GameEvents::serverTick);

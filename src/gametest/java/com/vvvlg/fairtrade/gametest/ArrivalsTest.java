@@ -168,7 +168,8 @@ public class ArrivalsTest implements FabricClientGameTest {
 	}
 
 	private void waitForTitle(ClientGameTestContext context, String when) {
-		for (int waited = 0; waited < 200 && context.computeOnClient(mc -> VillageTitle.shown() == null); waited += 2) {
+		// Up to 20 seconds: a title waits that long for the village's first count, and a village whose villagers stand still (no AI) isn't counted.
+		for (int waited = 0; waited < 500 && context.computeOnClient(mc -> VillageTitle.shown() == null); waited += 2) {
 			context.waitTicks(2);
 		}
 

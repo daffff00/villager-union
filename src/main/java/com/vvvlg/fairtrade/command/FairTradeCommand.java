@@ -16,12 +16,16 @@ import com.vvvlg.fairtrade.debug.ModProfiler;
 import com.vvvlg.fairtrade.inspect.InspectService;
 import com.vvvlg.fairtrade.laws.Laws;
 import com.vvvlg.fairtrade.laws.VillageLaws;
+import com.vvvlg.fairtrade.ledger.RankView;
 import com.vvvlg.fairtrade.network.OpenConfigPayload;
 import com.vvvlg.fairtrade.platform.Platform;
 import com.vvvlg.fairtrade.shop.ShopRegistry;
 import com.vvvlg.fairtrade.text.ServerText;
 import com.vvvlg.fairtrade.union.Petitions;
 import com.vvvlg.fairtrade.union.Union;
+import com.vvvlg.fairtrade.village.Arrivals;
+import com.vvvlg.fairtrade.village.RankManager;
+import com.vvvlg.fairtrade.village.Ranks;
 import com.vvvlg.fairtrade.village.Villages;
 
 import java.util.Comparator;
@@ -29,9 +33,11 @@ import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
 
+import net.minecraft.ChatFormatting;
 import net.minecraft.commands.CommandBuildContext;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
+import net.minecraft.commands.SharedSuggestionProvider;
 import net.minecraft.commands.arguments.EntityArgument;
 import net.minecraft.commands.arguments.coordinates.BlockPosArgument;
 import net.minecraft.core.BlockPos;
@@ -44,7 +50,8 @@ import net.minecraft.world.entity.ai.village.poi.PoiTypes;
 import net.minecraft.world.level.block.entity.BellBlockEntity;
 
 /**
- * /fairtrade inspect [target], config, reload, demo [force], laws release|clear &lt;bell&gt;,
+ * /fairtrade inspect [target], config, reload, demo [force], laws release|clear &lt;bell&gt;, village name [&lt;name&gt;|reset],
+ * village rank [set &lt;rank&gt;], village title,
  * rally [bell] [start &lt;player&gt;|stop|debug|forgive &lt;player&gt;] (the nearest bell without one), rally petition &lt;player&gt;, rally thanks &lt;player&gt;, rally demo [force], blueprint save &lt;name&gt; [&lt;from&gt; &lt;to&gt;] (without them, the corners picked with a stick), blueprint clear,
  * debug village [radius], debug perf [seconds], and the debug panel's commands (see {@link DebugCommands}).
  */
@@ -89,7 +96,15 @@ public final class FairTradeCommand {
 					.then(Commands.literal("reset")
 						.executes(ctx -> nearBell(ctx.getSource(), bell -> resetVillageName(ctx.getSource(), bell))))
 					.then(Commands.argument("name", StringArgumentType.greedyString())
-						.executes(ctx -> nearBell(ctx.getSource(), bell -> renameVillage(ctx.getSource(), bell, StringArgumentType.getString(ctx, "name")))))))
+						.executes(ctx -> nearBell(ctx.getSource(), bell -> renameVillage(ctx.getSource(), bell, StringArgumentType.getString(ctx, "name"))))))
+				.then(Commands.literal("rank")
+					.executes(ctx -> nearBell(ctx.getSource(), bell -> villageRank(ctx.getSource(), bell)))
+					.then(Commands.literal("set")
+						.then(Commands.argument("rank", StringArgumentType.greedyString())
+							.suggests((ctx, builder) -> SharedSuggestionProvider.suggest(RankManager.INSTANCE.ladder().ids(), builder))
+							.executes(ctx -> nearBell(ctx.getSource(), bell -> setVillageRank(ctx.getSource(), bell, StringArgumentType.getString(ctx, "rank")))))))
+				.then(Commands.literal("title")
+					.executes(ctx -> nearBell(ctx.getSource(), bell -> villageTitle(ctx.getSource(), bell)))))
 			.then(Commands.literal("rally")
 				.requires(Commands.hasPermission(Commands.LEVEL_GAMEMASTERS))
 				// Without coordinates: the nearest bell.
@@ -288,7 +303,6 @@ public final class FairTradeCommand {
 		return 1;
 	}
 
-	/** Op tool for a bell whose owner is gone for good: frees it (laws stay), or removes its laws altogether. */
 	private static int villageName(CommandSourceStack source, BlockPos bell) {
 		Component name = Villages.name(source.getLevel(), bell);
 		if (name == null) {
@@ -327,6 +341,44 @@ public final class FairTradeCommand {
 		return villageName(source, bell);
 	}
 
+	/** The village counted now: its rank, and what the next one asks for. */
+	private static int villageRank(CommandSourceStack source, BlockPos bell) {
+		RankView rank = Ranks.view(source.getLevel(), bell);
+		if (rank == null) {
+			source.sendFailure(ServerText.tr("fairtrade.command.village.no_rank"));
+			return 0;
+		}
+
+		source.sendSuccess(() -> Villages.title(source.getLevel(), bell).copy().withStyle(ChatFormatting.GOLD), false);
+		rank.notes().forEach(note -> source.sendSuccess(() -> note.copy().withStyle(ChatFormatting.GRAY), false));
+		source.sendSuccess(rank::heading, false);
+		for (RankView.Line need : rank.needs()) {
+			source.sendSuccess(() -> Component.literal(need.met() ? " \u2714 " : " \u2718 ").append(need.text())
+				.withStyle(need.met() ? ChatFormatting.GREEN : ChatFormatting.RED), false);
+		}
+
+		return 1;
+	}
+
+	/** Gives the village a rank by hand: its file's id, or only the name of the file for a rank of the mod's. */
+	private static int setVillageRank(CommandSourceStack source, BlockPos bell, String rank) {
+		String id = rank.indexOf(':') < 0 ? FairTrade.MOD_ID + ":" + rank : rank;
+		if (!Ranks.give(source.getLevel(), bell, id)) {
+			source.sendFailure(ServerText.tr("fairtrade.command.village.unknown_rank", rank));
+			return 0;
+		}
+
+		source.sendSuccess(() -> ServerText.tr("fairtrade.command.village.rank_set", Villages.title(source.getLevel(), bell)), true);
+		return 1;
+	}
+
+	/** Shows the player the title of the village once more. */
+	private static int villageTitle(CommandSourceStack source, BlockPos bell) throws CommandSyntaxException {
+		Arrivals.greet(source.getPlayerOrException(), source.getLevel(), bell);
+		return 1;
+	}
+
+	/** Op tool for a bell whose owner is gone for good: frees it (laws stay), or removes its laws altogether. */
 	private static int releaseBell(CommandSourceStack source, BlockPos bell, boolean clear) {
 		ServerLevel level = source.getLevel();
 		if (!(level.getBlockEntity(bell) instanceof BellBlockEntity)) {

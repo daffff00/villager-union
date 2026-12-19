@@ -42,6 +42,7 @@ import com.vvvlg.fairtrade.union.ThanksGift;
 import com.vvvlg.fairtrade.union.Union;
 import com.vvvlg.fairtrade.union.UnionTablet;
 import com.vvvlg.fairtrade.village.Arrivals;
+import com.vvvlg.fairtrade.village.Ranks;
 import com.vvvlg.fairtrade.village.Villages;
 
 import net.minecraft.commands.CommandBuildContext;
@@ -251,6 +252,7 @@ public final class GameEvents {
 		HolidayGarlands.clear();
 		BusyPlayers.clear();
 		Arrivals.clear();
+		Ranks.clear();
 		Perks.clear();
 		Repairs.clear();
 		BellLocks.clear();

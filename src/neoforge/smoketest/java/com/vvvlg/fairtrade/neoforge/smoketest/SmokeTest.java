@@ -18,6 +18,8 @@ import com.vvvlg.fairtrade.trader.TradeController;
 import com.vvvlg.fairtrade.trader.TradeSession;
 import com.vvvlg.fairtrade.union.ChildTrace;
 import com.vvvlg.fairtrade.union.Union;
+import com.vvvlg.fairtrade.village.RankManager;
+import com.vvvlg.fairtrade.village.Ranks;
 import com.vvvlg.fairtrade.village.Villages;
 
 import java.io.IOException;
@@ -93,6 +95,7 @@ public final class SmokeTest {
 	private static final BlockPos NAMED = BASE.offset(-4, 0, -4);
 	private static final BlockPos MOVED = BASE.offset(4, 0, -4);
 	private static final String NAME = "Smoke by the River";
+	private static final String TOWN = "fairtrade:town";
 	private static final long SEEN_AT = 1_234_567L;
 	private static final Path EXPECTED = Path.of("fairtrade-smoke.properties");
 
@@ -254,6 +257,12 @@ public final class SmokeTest {
 		this.use(level, player, tag, NAMED, true);
 		this.check(this.isNamed(level, NAMED) && tag.isEmpty(), "the owner's name tag renames the village: " + Villages.kept(level, NAMED) + ", tag " + tag);
 
+		this.check(RankManager.INSTANCE.ladder().ids().equals(List.of("fairtrade:hamlet", "fairtrade:village", "fairtrade:market_village", TOWN)),
+			"the ranks are loaded, the lowest first: " + RankManager.INSTANCE.ladder().ids());
+		Ranks.Count count = Ranks.count(level, BELL);
+		this.check(count != null && count.facts().adults() >= 1 && count.reached() == 0, "a village of one is counted as a hamlet: " + count);
+		this.check(Ranks.give(level, NAMED, TOWN), "a village gets a rank");
+
 		player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.IRON_PICKAXE));
 		player.gameMode.destroyBlock(NAMED);
 		List<ItemEntity> drops = level.getEntitiesOfClass(ItemEntity.class, new AABB(NAMED).inflate(2), item -> item.getItem().is(Items.BELL));
@@ -263,6 +272,7 @@ public final class SmokeTest {
 			"the bell taken down tells its village: " + bell + " " + bell.get(DataComponents.LORE));
 		this.use(level, player, bell, MOVED.below(), false);
 		this.check(this.isNamed(level, MOVED) && Villages.kept(level, NAMED) == null, "put up again the bell brings the name: " + Villages.kept(level, MOVED));
+		this.check(this.isTown(level, MOVED), "and the rank: " + Villages.kept(level, MOVED));
 	}
 
 	/** A boat and a minecart remember who put them down: the village blames them for a child shut in one. */
@@ -296,6 +306,11 @@ public final class SmokeTest {
 		return village != null && village.name().text().equals(NAME);
 	}
 
+	private boolean isTown(ServerLevel level, BlockPos bell) {
+		VillageNameMath.Village village = Villages.kept(level, bell);
+		return village != null && village.rank().rank().equals(TOWN);
+	}
+
 	private void use(ServerLevel level, FakePlayer player, ItemStack stack, BlockPos on, boolean sneaking) {
 		player.setItemInHand(InteractionHand.MAIN_HAND, stack);
 		player.setShiftKeyDown(sneaking);
@@ -315,7 +330,7 @@ public final class SmokeTest {
 			this.check(Ownership.lastSeen(server, SOMEONE).orElse(0L) == SEEN_AT, "the level keeps when a player was last seen");
 			VillageLaws laws = Laws.villageLaws(level, BELL);
 			this.check(laws != null && laws.isOwner(SOMEONE), "the bell keeps its laws: " + laws);
-			this.check(this.isNamed(level, MOVED), "the level keeps the village's name: " + Villages.kept(level, MOVED));
+			this.check(this.isNamed(level, MOVED) && this.isTown(level, MOVED), "the level keeps the village's name and rank: " + Villages.kept(level, MOVED));
 			VillageMarket market = Markets.at(level, BELL);
 			String sticks = expected.getProperty("sticks");
 			this.check(market != null && String.valueOf(market.goods().get(STICK).stock()).equals(sticks),

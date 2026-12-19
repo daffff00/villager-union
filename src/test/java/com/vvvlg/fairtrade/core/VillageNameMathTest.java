@@ -89,8 +89,8 @@ class VillageNameMathTest {
 	void whichNameStays() {
 		Village made = Village.made(1L, Name.made("plains", 1));
 		Village other = Village.made(2L, Name.made("snow", 2));
-		Village given = new Village(3L, Name.made("plains", 3).withText("Carrots"), "Vova", 4L, -1L);
-		Village rival = new Village(4L, new Name("", 0, "Potatoes"), "Petya", 4L, -1L);
+		Village given = new Village(3L, Name.made("plains", 3).withText("Carrots"), "Vova", 4L, -1L, RankMath.Standing.NONE);
+		Village rival = new Village(4L, new Name("", 0, "Potatoes"), "Petya", 4L, -1L, RankMath.Standing.NONE);
 		assertEquals(made, VillageNameMath.merge(null, made.goneSince(9L), 0, 5));
 		assertEquals(given, VillageNameMath.merge(given, made, 1, 50));
 		assertEquals(given, VillageNameMath.merge(made, given, 50, 1));
@@ -102,7 +102,8 @@ class VillageNameMathTest {
 
 	@Test
 	void whatIsSavedComesBack() {
-		for (Village village : List.of(Village.made(7L, Name.made("snow", 2)), new Village(-8L, new Name("", 0, "Морковкино"), "Vova", 12L, 30L))) {
+		for (Village village : List.of(Village.made(7L, Name.made("snow", 2)), new Village(-8L, new Name("", 0, "Морковкино"), "Vova", 12L, 30L,
+			new RankMath.Standing("fairtrade:town", 9L, 2, 11L, 3L, "fairtrade:village")))) {
 			var saved = Village.CODEC.encodeStart(JsonOps.INSTANCE, village).result().orElseThrow();
 			assertEquals(DataFormat.VERSION, saved.getAsJsonObject().get("format").getAsInt());
 			assertEquals(village, Village.CODEC.parse(JsonOps.INSTANCE, saved).result().orElseThrow());

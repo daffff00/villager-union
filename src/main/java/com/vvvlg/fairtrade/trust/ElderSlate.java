@@ -114,7 +114,7 @@ public final class ElderSlate {
 		VillageLaws laws = Ownership.isSolo(level.getServer()) ? null : Ownership.current(level, bell);
 		Component keeper = laws != null && laws.owner().isPresent() ? Component.literal(laws.ownerName()) : Component.empty();
 		TrustMath.Penance penance = Outcasts.penance(level, bell, player);
-		return new ElderSlatePayload(Villages.called(level, bell), Elders.title(elder), exact, keeper, needs,
+		return new ElderSlatePayload(Villages.title(level, bell), Elders.title(elder), exact, keeper, needs,
 			market != null ? market.demand() : List.of(), you(level, bell, player, exact, config), penance != null ? Outcasts.missing(penance) : List.of(),
 			(int) Outcasts.scarDaysLeft(level, bell, player.getUUID()), gifts);
 	}

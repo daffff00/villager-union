@@ -1,0 +1,13 @@
+{
+	"order": 30,
+	"name": "fairtrade.village.rank.town",
+	"adults": 20,
+	"professions": 8,
+	"shops": [
+		{ "tier": 3, "count": 4 }
+	],
+	"laws": true,
+	"board": true,
+	"max_prisoners": 0,
+	"quiet_days": 7
+}

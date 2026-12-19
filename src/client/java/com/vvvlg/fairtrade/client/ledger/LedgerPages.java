@@ -12,6 +12,7 @@ import com.vvvlg.fairtrade.core.FatigueMath;
 import com.vvvlg.fairtrade.core.LeisureMath;
 import com.vvvlg.fairtrade.core.MarketMath;
 import com.vvvlg.fairtrade.ledger.ProfessionInfo;
+import com.vvvlg.fairtrade.ledger.RankView;
 import com.vvvlg.fairtrade.ledger.VillageInfo;
 import com.vvvlg.fairtrade.market.MarketListing;
 import com.vvvlg.fairtrade.market.MarketView;
@@ -159,6 +160,7 @@ final class LedgerPages {
 				() -> flow.text(Component.translatable("fairtrade.ledger.village.no_laws"), LedgerBookScreen.INK_MUTED));
 		}
 
+		village.rank().ifPresent(rank -> rank(flow, rank));
 		if (!village.union().isEmpty()) {
 			flow.gap(3);
 			flow.add(new SubHeading(Component.translatable("fairtrade.ledger.village.union")));
@@ -202,6 +204,21 @@ final class LedgerPages {
 			text.append(listing.open() ? Component.translatable("fairtrade.board.open").withColor(LedgerBookScreen.GOOD)
 				: Component.translatable("fairtrade.state." + listing.traderState().key()).withColor(LedgerBookScreen.BAD));
 			flow.add(new Link(text, listing.icon(), () -> screen.openVillager(listing.entityId())));
+		}
+	}
+
+	/** What the village is, and what the next rank asks for: a tick by what it has, a cross by what it lacks. */
+	private static void rank(Flow flow, RankView rank) {
+		flow.gap(3);
+		flow.add(new SubHeading(Component.translatable("fairtrade.ledger.village.rank", rank.rank())));
+		for (Component note : rank.notes()) {
+			flow.text(note, LedgerBookScreen.INK_MUTED);
+		}
+
+		flow.text(rank.heading(), LedgerBookScreen.INK);
+		for (RankView.Line need : rank.needs()) {
+			flow.bullet(Component.literal(need.met() ? "\u2714" : "\u2718"), need.met() ? LedgerBookScreen.GOOD : LedgerBookScreen.BAD, need.text(),
+				need.met() ? LedgerBookScreen.INK_MUTED : LedgerBookScreen.INK);
 		}
 	}
 
